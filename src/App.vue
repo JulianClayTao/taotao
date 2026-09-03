@@ -1,7 +1,10 @@
 <template>
     <div class="app-container">
         <header class="app-header">
-            <router-link to="/" class="logo">TaoTao Tools</router-link>
+            <router-link to="/" class="logo">
+                <span class="logo-icon">🛠</span>
+                <span class="logo-text">TaoTao Tools</span>
+            </router-link>
         </header>
         <main class="app-main">
             <router-view />
@@ -20,17 +23,27 @@
 
         .app-header {
             height: 56px;
-            background: #fff;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
             display: flex;
             align-items: center;
-            padding: 0 24px;
+            padding: 0 28px;
             flex-shrink: 0;
 
             .logo {
-                font-size: 20px;
-                font-weight: 700;
-                color: #409eff;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+
+                .logo-icon {
+                    font-size: 22px;
+                }
+
+                .logo-text {
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: #e0e6ed;
+                    letter-spacing: 0.5px;
+                }
             }
         }
 

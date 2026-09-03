@@ -10,8 +10,10 @@
   },
   "dependencies": {
     "element-plus": "^2.14.3",
+    "imagequant": "^0.1.2",
     "sass": "^1.102.0",
     "three": "^0.185.1",
+    "vite-plugin-wasm": "^3.6.0",
     "vue": "^3.5.39",
     "vue-router": "^4.6.4"
   },

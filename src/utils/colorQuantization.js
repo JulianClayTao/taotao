@@ -6,9 +6,9 @@ import * as THREE from 'three';
  */
 export const ColorQuantization = {
     /**
-     * 从模型中提取所有贴图像素数据
+     * 从模型中提取所有贴图像素数据（保存原始数据用于后续重复操作）
      * @param {THREE.Group} model - Three.js 模型
-     * @returns {Array<{mesh: THREE.Mesh, pixels: Uint8ClampedArray, width: number, height: number}>}
+     * @returns {Array<{material, pixels: Uint8ClampedArray, width: number, height: number}>}
      */
     extractTextures(model) {
         const textureDataList = [];
@@ -23,9 +23,7 @@ export const ColorQuantization = {
                         const imageData = this._getTextureImageData(texture);
                         if (imageData) {
                             textureDataList.push({
-                                mesh: child,
                                 material,
-                                texture,
                                 pixels: imageData.data,
                                 width: imageData.width,
                                 height: imageData.height
@@ -37,6 +35,38 @@ export const ColorQuantization = {
         });
 
         return textureDataList;
+    },
+
+    /**
+     * 从原始模型中提取并缓存原始像素数据
+     * 在加载模型后调用一次，后续量化和修改颜色都基于此数据
+     * @param {THREE.Group} model - 原始模型
+     * @returns {Array<{pixels: Uint8ClampedArray, width: number, height: number}>}
+     */
+    cacheOriginalPixels(model) {
+        const cache = [];
+
+        model.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+
+                materials.forEach((material) => {
+                    if (material.map) {
+                        const imageData = this._getTextureImageData(material.map);
+                        if (imageData) {
+                            // 深拷贝像素数据，防止原始数据被修改
+                            cache.push({
+                                pixels: new Uint8ClampedArray(imageData.data),
+                                width: imageData.width,
+                                height: imageData.height
+                            });
+                        }
+                    }
+                });
+            }
+        });
+
+        return cache;
     },
 
     /**
@@ -56,36 +86,78 @@ export const ColorQuantization = {
     },
 
     /**
-     * 执行颜色量化
+     * 执行颜色量化（基于缓存的原始像素数据）
      * @param {THREE.Group} model - 克隆后的模型
      * @param {number} colorCount - 目标颜色数量 (4, 6, 8, 12)
-     * @returns {THREE.Group} 量化后的模型
+     * @param {Array} pixelCache - 缓存的原始像素数据
+     * @returns {{ model: THREE.Group, palette: Array }} 量化后的模型及调色板
      */
-    quantize(model, colorCount) {
-        const textureDataList = this.extractTextures(model);
+    quantize(model, colorCount, pixelCache) {
+        let finalPalette = [];
+        let cacheIndex = 0;
 
-        textureDataList.forEach((item) => {
-            const { pixels, width, height, material } = item;
+        model.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
 
-            // 采样颜色
-            const colors = this._sampleColors(pixels);
+                materials.forEach((material) => {
+                    if (material.map && cacheIndex < pixelCache.length) {
+                        const { pixels, width, height } = pixelCache[cacheIndex];
+                        cacheIndex++;
 
-            // 获取实际需要的颜色数量
-            const uniqueColors = this._getUniqueColors(colors);
-            const actualColorCount = Math.min(colorCount, uniqueColors.length);
+                        // 采样颜色
+                        const colors = this._sampleColors(pixels);
 
-            if (actualColorCount <= 1) return;
+                        // 获取实际需要的颜色数量
+                        const uniqueColors = this._getUniqueColors(colors);
+                        const actualColorCount = Math.min(colorCount, uniqueColors.length);
 
-            // K-Means 聚类
-            const palette = this._kMeans(colors, actualColorCount);
+                        if (actualColorCount <= 1) return;
 
-            // 应用量化后的颜色到像素
-            const quantizedPixels = this._applyPalette(pixels, palette);
+                        // K-Means 聚类
+                        const palette = this._kMeans(colors, actualColorCount);
+                        finalPalette = palette;
 
-            // 创建新纹理
-            const newTexture = this._createTexture(quantizedPixels, width, height);
-            material.map = newTexture;
-            material.needsUpdate = true;
+                        // 应用量化后的颜色到像素
+                        const quantizedPixels = this._applyPalette(pixels, palette);
+
+                        // 创建新纹理
+                        const newTexture = this._createTexture(quantizedPixels, width, height);
+                        material.map = newTexture;
+                        material.needsUpdate = true;
+                    }
+                });
+            }
+        });
+
+        return { model, palette: finalPalette };
+    },
+
+    /**
+     * 用自定义调色板重新应用到模型（基于缓存的原始像素数据）
+     * @param {THREE.Group} model - 克隆后的模型
+     * @param {Array} customPalette - 自定义 RGB 调色板 [[r,g,b], ...]
+     * @param {Array} pixelCache - 缓存的原始像素数据
+     */
+    applyCustomPalette(model, customPalette, pixelCache) {
+        let cacheIndex = 0;
+
+        model.traverse((child) => {
+            if (child.isMesh && child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+
+                materials.forEach((material) => {
+                    if (material.map && cacheIndex < pixelCache.length) {
+                        const { pixels, width, height } = pixelCache[cacheIndex];
+                        cacheIndex++;
+
+                        const quantizedPixels = this._applyPalette(pixels, customPalette);
+                        const newTexture = this._createTexture(quantizedPixels, width, height);
+                        material.map = newTexture;
+                        material.needsUpdate = true;
+                    }
+                });
+            }
         });
 
         return model;
@@ -96,11 +168,11 @@ export const ColorQuantization = {
      */
     _sampleColors(pixels) {
         const colors = [];
-        const step = Math.max(1, Math.floor(pixels.length / 4 / 10000)); // 最多采样10000个像素
+        const step = Math.max(1, Math.floor(pixels.length / 4 / 10000));
 
         for (let i = 0; i < pixels.length; i += 4 * step) {
             const a = pixels[i + 3];
-            if (a < 128) continue; // 跳过半透明像素
+            if (a < 128) continue;
             colors.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
         }
 
@@ -135,13 +207,10 @@ export const ColorQuantization = {
     _kMeans(colors, k) {
         if (colors.length === 0) return [];
 
-        // 使用 K-Means++ 初始化质心
         let centroids = this._kMeansPPInit(colors, k);
-
         const maxIterations = 20;
 
         for (let iter = 0; iter < maxIterations; iter++) {
-            // 分配每个颜色到最近的质心
             const clusters = Array.from({ length: k }, () => []);
 
             colors.forEach((color) => {
@@ -159,7 +228,6 @@ export const ColorQuantization = {
                 clusters[minIdx].push(color);
             });
 
-            // 更新质心
             const newCentroids = clusters.map((cluster, idx) => {
                 if (cluster.length === 0) return centroids[idx];
 
@@ -177,7 +245,6 @@ export const ColorQuantization = {
                 ];
             });
 
-            // 检查收敛
             let converged = true;
             for (let i = 0; i < k; i++) {
                 if (this._colorDistance(centroids[i], newCentroids[i]) > 1) {
@@ -198,12 +265,9 @@ export const ColorQuantization = {
      */
     _kMeansPPInit(colors, k) {
         const centroids = [];
-
-        // 随机选取第一个质心
         centroids.push(colors[Math.floor(Math.random() * colors.length)]);
 
         for (let i = 1; i < k; i++) {
-            // 计算每个点到最近质心的距离
             const distances = colors.map((color) => {
                 let minDist = Infinity;
                 centroids.forEach((centroid) => {
@@ -213,7 +277,6 @@ export const ColorQuantization = {
                 return minDist;
             });
 
-            // 按距离概率选择下一个质心
             const totalDist = distances.reduce((a, b) => a + b, 0);
             let random = Math.random() * totalDist;
             let selectedIdx = 0;
@@ -255,7 +318,6 @@ export const ColorQuantization = {
             const a = pixels[i + 3];
 
             if (a < 128) {
-                // 保持透明像素不变
                 result[i] = r;
                 result[i + 1] = g;
                 result[i + 2] = b;
@@ -263,7 +325,6 @@ export const ColorQuantization = {
                 continue;
             }
 
-            // 找到最近的调色板颜色
             let minDist = Infinity;
             let bestColor = palette[0];
 

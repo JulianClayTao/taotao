@@ -10,6 +10,11 @@ const routes = [
         path: '/color-quantization',
         name: 'ColorQuantization',
         component: () => import('@/views/ColorQuantization.vue')
+    },
+    {
+        path: '/fcol-generate',
+        name: 'FcolGenerate',
+        component: () => import('@/views/FcolGenerate.vue')
     }
 ];
 
