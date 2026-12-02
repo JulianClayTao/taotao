@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-    import { Brush, ArrowRight, Document } from '@element-plus/icons-vue';
+    import { Brush, ArrowRight, Document, View, Monitor } from '@element-plus/icons-vue';
 
     const tools = [
         {
@@ -36,6 +36,18 @@
             description: '上传GLB模型，自动量化并生成FCOL格式文件，支持可选网格修复',
             path: '/fcol-generate',
             icon: Document
+        },
+        {
+            name: 'FCOL 模型查看器',
+            description: '上传GLB模型和FCOL文件，按颜色分组渲染3D模型，支持多方案切换与面分布查看',
+            path: '/fcol-viewer',
+            icon: View
+        },
+        {
+            name: 'OpenSCAD 查看器',
+            description: '编写或上传OpenSCAD脚本，实时编译并渲染3D模型',
+            path: '/scad-viewer',
+            icon: Monitor
         }
     ];
 </script>

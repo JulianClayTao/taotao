@@ -15,6 +15,16 @@ const routes = [
         path: '/fcol-generate',
         name: 'FcolGenerate',
         component: () => import('@/views/FcolGenerate.vue')
+    },
+    {
+        path: '/fcol-viewer',
+        name: 'FcolViewer',
+        component: () => import('@/views/FcolViewer.vue')
+    },
+    {
+        path: '/scad-viewer',
+        name: 'ScadViewer',
+        component: () => import('@/views/ScadViewer.vue')
     }
 ];
 

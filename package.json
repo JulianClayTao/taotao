@@ -11,6 +11,7 @@
   "dependencies": {
     "element-plus": "^2.14.3",
     "imagequant": "^0.1.2",
+    "openscad-wasm": "^0.0.4",
     "sass": "^1.102.0",
     "three": "^0.185.1",
     "vite-plugin-wasm": "^3.6.0",

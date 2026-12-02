@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FCOL v1.0 Viewer</title>
+    <style>
+      body {
+        font-family: monospace;
+        background: #1a1a1a;
+        color: #e0e0e0;
+        margin: 0;
+        padding: 20px;
+      }
+      h1 {
+        color: #88c0d0;
+        margin-bottom: 4px;
+      }
+      .sub {
+        color: #616e88;
+        font-size: 13px;
+        margin-bottom: 24px;
+      }
+
+      .drop-zone {
+        border: 2px dashed #4c566a;
+        border-radius: 8px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color 0.2s;
+        margin-bottom: 24px;
+      }
+      .drop-zone:hover,
+      .drop-zone.drag-over {
+        border-color: #88c0d0;
+      }
+      .drop-zone input {
+        display: none;
+      }
+      .drop-zone label {
+        cursor: pointer;
+        color: #88c0d0;
+      }
+
+      .card {
+        background: #2e3440;
+        border-radius: 8px;
+        padding: 16px 20px;
+        margin-bottom: 16px;
+      }
+      .card h2 {
+        margin: 0 0 12px;
+        font-size: 14px;
+        color: #81a1c1;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 8px;
+      }
+      .meta-item {
+        background: #3b4252;
+        border-radius: 4px;
+        padding: 8px 12px;
+      }
+      .meta-item .label {
+        font-size: 11px;
+        color: #616e88;
+        margin-bottom: 2px;
+      }
+      .meta-item .value {
+        font-size: 16px;
+        font-weight: bold;
+        color: #eceff4;
+      }
+
+      .scheme-tabs {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      .scheme-tab {
+        padding: 4px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        background: #3b4252;
+        border: 2px solid transparent;
+        font-size: 13px;
+      }
+      .scheme-tab.active {
+        border-color: #88c0d0;
+        color: #88c0d0;
+      }
+
+      /* color table */
+      .color-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .color-table th {
+        text-align: left;
+        font-size: 11px;
+        color: #616e88;
+        padding: 4px 8px;
+        border-bottom: 1px solid #3b4252;
+      }
+      .color-table td {
+        padding: 6px 8px;
+        vertical-align: middle;
+      }
+      .color-row {
+        cursor: pointer;
+      }
+      .color-row:hover td {
+        background: #373e4d;
+      }
+      .color-row.open td {
+        background: #323849;
+      }
+
+      .swatch-cell {
+        width: 36px;
+        height: 24px;
+        border-radius: 3px;
+        display: inline-block;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .hex-cell {
+        color: #d8dee9;
+        font-size: 13px;
+      }
+      .rgb-cell {
+        color: #81a1c1;
+        font-size: 12px;
+      }
+      .idx-cell {
+        color: #616e88;
+        font-size: 12px;
+      }
+      .cnt-cell {
+        color: #eceff4;
+        font-size: 13px;
+        text-align: right;
+      }
+      .pct-cell {
+        color: #a3be8c;
+        font-size: 12px;
+        min-width: 52px;
+      }
+      .arrow {
+        color: #616e88;
+        font-size: 11px;
+        user-select: none;
+      }
+
+      .bar-wrap {
+        width: 120px;
+        background: #3b4252;
+        border-radius: 3px;
+        height: 7px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 3px;
+      }
+
+      /* detail row */
+      .detail-row {
+        display: none;
+      }
+      .detail-row.open {
+        display: table-row;
+      }
+      .detail-cell {
+        padding: 0 8px 12px 8px;
+        background: #2a2f3d;
+        border-bottom: 1px solid #3b4252;
+      }
+      .detail-inner {
+        padding: 12px;
+      }
+
+      .face-list {
+        background: #1e222d;
+        border-radius: 4px;
+        padding: 10px 12px;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 12px;
+        color: #88c0d0;
+        line-height: 1.7;
+        word-break: break-all;
+        white-space: normal;
+      }
+      .face-num {
+        display: inline-block;
+        background: #2e3440;
+        border-radius: 3px;
+        padding: 1px 5px;
+        margin: 2px;
+        color: #88c0d0;
+      }
+      .face-num:hover {
+        background: #3b4252;
+        cursor: default;
+      }
+
+      .detail-meta {
+        font-size: 12px;
+        color: #616e88;
+        margin-bottom: 8px;
+      }
+      .detail-meta span {
+        color: #d8dee9;
+      }
+
+      .btn {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 4px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        cursor: pointer;
+        background: #3b4252;
+        border: 1px solid #4c566a;
+        color: #d8dee9;
+      }
+      .btn:hover {
+        background: #4c566a;
+      }
+      .btn.copied {
+        background: #2e6b4a;
+        color: #a3be8c;
+      }
+
+      .flag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .flag-badge {
+        padding: 2px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        background: #3b4252;
+        color: #d8dee9;
+      }
+      .flag-badge.active {
+        background: #88c0d0;
+        color: #2e3440;
+      }
+
+      .error {
+        color: #bf616a;
+        padding: 12px;
+        background: #2e3440;
+        border-radius: 8px;
+      }
+      #output {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>FCOL v1.0 Viewer</h1>
+    <p class="sub">
+      Drop or select a <code>.fcol</code> file to inspect its contents.
+    </p>
+
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept=".fcol" />
+      <label for="fileInput"
+        >Click to open or drag &amp; drop a <strong>.fcol</strong> file
+        here</label
+      >
+    </div>
+
+    <div id="output">
+      <div class="card">
+        <h2>File Header</h2>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <div class="label">ASCII Magic</div>
+            <div class="value" id="metaMagic">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Format Version</div>
+            <div class="value" id="metaFmtVer">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Creator Version</div>
+            <div class="value" id="metaCreVer">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Face Count</div>
+            <div class="value" id="metaFaces">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Scheme Count</div>
+            <div class="value" id="metaSchemes">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Bits / Face</div>
+            <div class="value" id="metaBits">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Flags</h2>
+        <div class="flag-list" id="flagList"></div>
+      </div>
+
+      <div class="card">
+        <h2>Palette &amp; Face Distribution</h2>
+        <p style="font-size: 12px; color: #616e88; margin: 0 0 12px">
+          点击颜色行展开查看该颜色对应的面编号列表。
+        </p>
+        <div class="scheme-tabs" id="schemeTabs"></div>
+        <div id="paletteWrap"></div>
+      </div>
+    </div>
+
+    <div id="errorBox" style="display: none"></div>
+
+    <script>
+      // =============================================================================
+      // SECTION 1: FCOL v1.0 BINARY FORMAT CONSTANTS
+      // =============================================================================
+
+      const MAGIC = 'CREATITY_FCOL';
+      const ASCII_HDR_LEN = 32; // bytes
+      const BIN_HDR_LEN = 28; // bytes
+      const SCHEME_TBL_OFF = ASCII_HDR_LEN + BIN_HDR_LEN; // = 60
+
+      const FLAG_CRC = 0x0001;
+      const FLAG_NAMES = [
+        'CRC present',
+        'Compressed',
+        'Has LOD',
+        'Extended palette'
+      ];
+
+      // =============================================================================
+      // SECTION 2: LOW-LEVEL UTILITIES
+      // =============================================================================
+
+      /**
+       * Standard CRC-32 (IEEE 802.3 / 0xEDB88320 reflected polynomial).
+       * @param {Uint8Array} bytes
+       * @returns {number} unsigned 32-bit CRC
+       */
+      const _crc32Table = (() => {
+        const t = new Uint32Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let j = 0; j < 8; j++)
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          t[i] = c;
+        }
+        return t;
+      })();
+
+      function crc32(bytes) {
+        let c = 0xffffffff;
+        for (const b of bytes) c = _crc32Table[(c ^ b) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      }
+
+      /** Format a 32-bit number as hex string. */
+      function hex32(n) {
+        return '0x' + (n >>> 0).toString(16).padStart(8, '0');
+      }
+
+      /** Decode a packed version field (high byte = major, low byte = minor). */
+      function hexVer(n) {
+        return `${(n >> 8) & 0xff}.${n & 0xff}`;
+      }
+
+      /** Convert separate R, G, B bytes to CSS hex color string. */
+      function toHex(r, g, b) {
+        return (
+          '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')
+        );
+      }
+
+      // =============================================================================
+      // SECTION 3: FCOL BINARY PARSER  (pure — no DOM access)
+      // =============================================================================
+
+      /**
+       * Unpack tightly-packed face indices from a byte array.
+       *
+       * Layout (4-bit mode):  byte[0] = face[0] in low nibble, face[1] in high nibble
+       * Layout (8-bit mode):  byte[i] = face[i]
+       *
+       * @param {Uint8Array} bytes   - full file byte array
+       * @param {number}     offset  - start offset inside `bytes`
+       * @param {number}     bits    - bits per face index (4 or 8)
+       * @param {number}     count   - number of face indices to unpack
+       * @returns {number[]}
+       */
+      function unpackFaceIndices(bytes, offset, bits, count) {
+        const out = [];
+        if (bits === 8) {
+          for (let i = 0; i < count; i++) out.push(bytes[offset + i]);
+        } else {
+          // 4-bit: two indices per byte, low nibble first
+          const byteCount = Math.ceil((count * 4) / 8);
+          for (let b = 0; b < byteCount; b++) {
+            const byte = bytes[offset + b];
+            out.push(byte & 0x0f);
+            out.push((byte >> 4) & 0x0f);
+          }
+          out.length = count; // trim padding nibble for odd face counts
+        }
+        return out;
+      }
+
+      /**
+       * Parse an FCOL v1.0 binary buffer.
+       *
+       * Returns a plain object with all decoded fields:
+       * {
+       *   asciiHdr   : string,      // trimmed ASCII header (magic + version string)
+       *   faceCount  : number,
+       *   schemeCount: number,
+       *   bitsPerFace: number,      // 4 or 8
+       *   paletteOff : number,      // byte offset of palette block
+       *   faceDataOff: number,      // byte offset of face-index block
+       *   fmtVer     : number,      // format version (packed, decode with hexVer())
+       *   creVer     : number,      // creator version (packed)
+       *   flags      : number,      // bitmask — see FLAG_* constants
+       *   schemes    : Array<{
+       *     colorCount  : number,
+       *     palette     : [r,g,b][],   // length == colorCount
+       *     faceIndices : number[],    // length == faceCount; value = palette index per face
+       *     facesByColor: number[][],  // facesByColor[ci] = list of face IDs assigned to color ci
+       *   }>
+       * }
+       *
+       * Throws Error on any format violation (wrong magic, bad bits, bad offsets, CRC mismatch).
+       *
+       * @param {ArrayBuffer} buffer
+       * @returns {object}
+       */
+      function parseFcol(buffer) {
+        const data = new DataView(buffer);
+        const bytes = new Uint8Array(buffer);
+        const len = buffer.byteLength;
+
+        // ── Layer 1: minimum size ──────────────────────────────────────────────────
+        if (len < ASCII_HDR_LEN + BIN_HDR_LEN)
+          throw new Error(`File too small (${len} bytes)`);
+
+        // ── Layer 2: magic bytes ───────────────────────────────────────────────────
+        const magic = String.fromCharCode(...bytes.slice(0, MAGIC.length));
+        if (magic !== MAGIC) throw new Error(`Invalid magic: "${magic}"`);
+
+        const asciiHdr = String.fromCharCode(
+          ...bytes.slice(0, ASCII_HDR_LEN)
+        ).replace(/\0/g, '');
+
+        // ── Layer 3: binary header ─────────────────────────────────────────────────
+        let off = ASCII_HDR_LEN;
+        const faceCount = data.getUint32(off, true);
+        off += 4;
+        const schemeCount = data.getUint16(off, true);
+        off += 2;
+        const bitsPerFace = data.getUint8(off);
+        off += 1;
+        off += 1; // reserved byte
+        const paletteOff = data.getUint32(off, true);
+        off += 4;
+        const faceDataOff = data.getUint32(off, true);
+        off += 4;
+        const fmtVer = data.getUint16(off, true);
+        off += 2;
+        const creVer = data.getUint16(off, true);
+        off += 2;
+        const flags = data.getUint16(off, true);
+
+        // ── Layer 4: field sanity ──────────────────────────────────────────────────
+        if (bitsPerFace !== 4 && bitsPerFace !== 8)
+          throw new Error(`Invalid bitsPerFace: ${bitsPerFace}`);
+        if (!(paletteOff < faceDataOff && faceDataOff < len))
+          throw new Error(
+            `Invalid offsets (paletteOff=${paletteOff}, faceDataOff=${faceDataOff}, fileLen=${len})`
+          );
+
+        // ── Layer 5: optional CRC32 ────────────────────────────────────────────────
+        if (flags & FLAG_CRC) {
+          const stored = data.getUint32(len - 4, true);
+          const computed = crc32(bytes.slice(0, len - 4));
+          if (stored !== computed)
+            throw new Error(
+              `CRC mismatch: stored=${hex32(stored)} computed=${hex32(computed)}`
+            );
+        }
+
+        // ── Layer 6: scheme color-count table ─────────────────────────────────────
+        const schemeColorCounts = [];
+        for (let i = 0; i < schemeCount; i++)
+          schemeColorCounts.push(bytes[SCHEME_TBL_OFF + i]);
+
+        // ── Decode per-scheme palette + face indices ───────────────────────────────
+        const paletteSlots = 1 << bitsPerFace; // 16 (4-bit) or 256 (8-bit)
+        const perSchemeFaceBytes = Math.ceil((faceCount * bitsPerFace) / 8);
+
+        const schemes = [];
+        for (let i = 0; i < schemeCount; i++) {
+          const count = schemeColorCounts[i];
+
+          // Read palette: paletteSlots entries allocated, but only `count` are used
+          const palette = [];
+          const palOff = paletteOff + i * paletteSlots * 3;
+          for (let j = 0; j < count; j++) {
+            const o = palOff + j * 3;
+            palette.push([bytes[o], bytes[o + 1], bytes[o + 2]]);
+          }
+
+          // Unpack face indices for this scheme
+          const fiOff = faceDataOff + i * perSchemeFaceBytes;
+          const faceIndices = unpackFaceIndices(
+            bytes,
+            fiOff,
+            bitsPerFace,
+            faceCount
+          );
+
+          // Build reverse map: color index → list of face IDs
+          const facesByColor = Array.from({ length: count }, () => []);
+          for (let f = 0; f < faceIndices.length; f++) {
+            const ci = faceIndices[f];
+            if (ci < count) facesByColor[ci].push(f);
+          }
+
+          schemes.push({
+            colorCount: count,
+            palette,
+            faceIndices,
+            facesByColor
+          });
+        }
+
+        return {
+          asciiHdr,
+          faceCount,
+          schemeCount,
+          bitsPerFace,
+          paletteOff,
+          faceDataOff,
+          fmtVer,
+          creVer,
+          flags,
+          schemes
+        };
+      }
+
+      // =============================================================================
+      // SECTION 4: DOM RENDERING  (uses parsed data from parseFcol())
+      // =============================================================================
+
+      const PREVIEW_LIMIT = 100; // max face IDs shown inline before "... N more"
+
+      /**
+       * Populate the output panel with parsed FCOL document data.
+       * @param {object} parsed  - value returned by parseFcol()
+       */
+      function renderDocument(parsed) {
+        document.getElementById('metaMagic').textContent = parsed.asciiHdr;
+        document.getElementById('metaFmtVer').textContent = hexVer(
+          parsed.fmtVer
+        );
+        document.getElementById('metaCreVer').textContent = hexVer(
+          parsed.creVer
+        );
+        document.getElementById('metaFaces').textContent =
+          parsed.faceCount.toLocaleString();
+        document.getElementById('metaSchemes').textContent = parsed.schemeCount;
+        document.getElementById('metaBits').textContent = parsed.bitsPerFace;
+
+        // Flags
+        const flagList = document.getElementById('flagList');
+        flagList.innerHTML =
+          parsed.flags === 0
+            ? `<span class="flag-badge">none</span>`
+            : FLAG_NAMES.map(
+                (name, i) =>
+                  `<span class="flag-badge${(parsed.flags >> i) & 1 ? ' active' : ''}">${name}</span>`
+              ).join('');
+
+        // Scheme selector tabs
+        const tabs = document.getElementById('schemeTabs');
+        tabs.innerHTML = '';
+        parsed.schemes.forEach((s, i) => {
+          const t = document.createElement('div');
+          t.className = 'scheme-tab' + (i === 0 ? ' active' : '');
+          t.textContent = `Scheme ${i}  (${s.colorCount} colors)`;
+          t.onclick = () => {
+            document
+              .querySelectorAll('.scheme-tab')
+              .forEach((el) => el.classList.remove('active'));
+            t.classList.add('active');
+            renderScheme(s, parsed.faceCount);
+          };
+          tabs.appendChild(t);
+        });
+
+        if (parsed.schemes.length > 0)
+          renderScheme(parsed.schemes[0], parsed.faceCount);
+
+        document.getElementById('output').style.display = 'block';
+      }
+
+      /**
+       * Render the color palette table for one scheme.
+       * Colors are sorted by face count descending.
+       *
+       * @param {object} scheme     - one element of parsed.schemes
+       * @param {number} totalFaces - parsed.faceCount (used for percentage)
+       */
+      function renderScheme(scheme, totalFaces) {
+        const wrap = document.getElementById('paletteWrap');
+
+        // Sort colors by descending face count
+        const order = scheme.palette
+          .map((_, i) => i)
+          .sort(
+            (a, b) =>
+              scheme.facesByColor[b].length - scheme.facesByColor[a].length
+          );
+
+        let rows = '';
+        for (const ci of order) {
+          const [r, g, b] = scheme.palette[ci];
+          const hex = toHex(r, g, b);
+          const faces = scheme.facesByColor[ci];
+          const count = faces.length;
+          const pct = totalFaces > 0 ? (count / totalFaces) * 100 : 0;
+          const barW = Math.round(pct);
+
+          rows += `
+      <tr class="color-row" data-ci="${ci}" onclick="toggleDetail(this, event)">
+        <td class="arrow">▶</td>
+        <td class="idx-cell">${ci}</td>
+        <td><span class="swatch-cell" style="background:${hex}"></span></td>
+        <td class="hex-cell">${hex}</td>
+        <td class="rgb-cell">rgb(${r},&nbsp;${g},&nbsp;${b})</td>
+        <td class="cnt-cell">${count.toLocaleString()}</td>
+        <td class="pct-cell">${pct.toFixed(1)}%</td>
+        <td><div class="bar-wrap"><div class="bar-fill" style="width:${barW}%;background:${hex};opacity:.85"></div></div></td>
+      </tr>
+      <tr class="detail-row" id="detail-${ci}">
+        <td class="detail-cell" colspan="8">
+          <div class="detail-inner" id="detail-inner-${ci}"></div>
+        </td>
+      </tr>`;
+        }
+
+        wrap.innerHTML = `
+    <table class="color-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>#</th>
+          <th>Color</th>
+          <th>HEX</th>
+          <th>RGB</th>
+          <th style="text-align:right">Faces</th>
+          <th>%</th>
+          <th>Distribution</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+        // Attach scheme reference for detail rendering and copy actions
+        wrap._scheme = scheme;
+        wrap._totalFaces = totalFaces;
+      }
+
+      /**
+       * Toggle the face-list detail row for a clicked color row.
+       * Face badges are rendered lazily on first open.
+       *
+       * @param {HTMLElement} row   - the clicked <tr class="color-row">
+       * @param {Event}       event - the click event (unused, reserved)
+       */
+      function toggleDetail(row, event) {
+        const ci = parseInt(row.dataset.ci);
+        const detailRow = document.getElementById(`detail-${ci}`);
+        const inner = document.getElementById(`detail-inner-${ci}`);
+        const wrap = document.getElementById('paletteWrap');
+        const scheme = wrap._scheme;
+
+        const isOpen = detailRow.classList.contains('open');
+
+        // Close all open rows first
+        document
+          .querySelectorAll('.detail-row.open')
+          .forEach((r) => r.classList.remove('open'));
+        document.querySelectorAll('.color-row.open').forEach((r) => {
+          r.classList.remove('open');
+          r.querySelector('.arrow').textContent = '▶';
+        });
+
+        if (!isOpen) {
+          row.classList.add('open');
+          row.querySelector('.arrow').textContent = '▼';
+          detailRow.classList.add('open');
+
+          // Lazy render: build face list only once per color per scheme
+          if (!inner._rendered) {
+            inner._rendered = true;
+            renderFaceDetail(inner, scheme, ci);
+          }
+        }
+      }
+
+      /**
+       * Render face-number badges inside an already-open detail cell.
+       * Shows the first PREVIEW_LIMIT face IDs; remaining count noted below.
+       *
+       * @param {HTMLElement} container - the detail-inner <div>
+       * @param {object}      scheme    - current scheme object
+       * @param {number}      ci        - color index (palette slot)
+       */
+      function renderFaceDetail(container, scheme, ci) {
+        const faces = scheme.facesByColor[ci];
+        const [r, g, b] = scheme.palette[ci];
+        const hex = toHex(r, g, b);
+
+        const preview = faces.slice(0, PREVIEW_LIMIT);
+        const remaining = faces.length - preview.length;
+
+        const badgeHTML = preview
+          .map((f) => `<span class="face-num">${f}</span>`)
+          .join('');
+
+        const moreNote =
+          remaining > 0
+            ? `<div style="margin-top:8px;font-size:11px;color:#616e88">... 还有 ${remaining.toLocaleString()} 个面编号</div>`
+            : '';
+
+        container.innerHTML = `
+    <div class="detail-meta">
+      颜色 <strong style="color:${hex}">${hex}</strong>
+      rgb(${r}, ${g}, ${b}) &nbsp;|&nbsp;
+      共 <span>${faces.length.toLocaleString()}</span> 个面 &nbsp;|&nbsp;
+      显示前 <span>${preview.length}</span> 个
+    </div>
+    <div class="face-list">${badgeHTML}${moreNote}</div>
+    <button class="btn" onclick="copyFaces(${ci}, this)">复制全部面编号</button>
+    <button class="btn" onclick="copyFaces(${ci}, this, true)">复制为 JSON 数组</button>`;
+      }
+
+      /**
+       * Copy all face indices for a color to the clipboard.
+       *
+       * @param {number}      ci     - color index
+       * @param {HTMLElement} btn    - the button element (for feedback)
+       * @param {boolean}     asJson - true → JSON array, false → comma-separated
+       */
+      function copyFaces(ci, btn, asJson) {
+        const wrap = document.getElementById('paletteWrap');
+        const faces = wrap._scheme.facesByColor[ci];
+        const text = asJson ? JSON.stringify(faces) : faces.join(', ');
+        navigator.clipboard.writeText(text).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = '已复制!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied');
+          }, 1500);
+        });
+      }
+
+      // =============================================================================
+      // SECTION 5: ERROR DISPLAY
+      // =============================================================================
+
+      function showError(msg) {
+        const box = document.getElementById('errorBox');
+        box.style.display = 'block';
+        box.innerHTML = `<div class="error">⚠ ${msg}</div>`;
+        document.getElementById('output').style.display = 'none';
+      }
+
+      // =============================================================================
+      // SECTION 6: FILE HANDLING  (wires DOM events → parseFcol → renderDocument)
+      // =============================================================================
+
+      /**
+       * Entry point: read a File object, parse it, and render the result.
+       * @param {File} file
+       */
+      function handleFile(file) {
+        document.getElementById('errorBox').style.display = 'none';
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            renderDocument(parseFcol(e.target.result));
+          } catch (err) {
+            showError(err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      // File input
+      document.getElementById('fileInput').addEventListener('change', (e) => {
+        if (e.target.files[0]) handleFile(e.target.files[0]);
+      });
+
+      // Drag-and-drop
+      const dz = document.getElementById('dropZone');
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('drag-over');
+      });
+      dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('drag-over');
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+    </script>
+  </body>
+</html>
