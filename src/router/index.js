@@ -22,6 +22,11 @@ const routes = [
         component: () => import('@/views/FcolViewer.vue')
     },
     {
+        path: '/3mf-viewer',
+        name: 'ThreeMfViewer',
+        component: () => import('@/views/ThreeMfViewer.vue')
+    },
+    {
         path: '/scad-viewer',
         name: 'ScadViewer',
         component: () => import('@/views/ScadViewer.vue')

@@ -1,9 +1,12 @@
 <template>
     <div class="home-page">
+        <!-- 首页标题 -->
         <div class="page-header">
             <h1 class="page-title">工具列表</h1>
             <p class="page-subtitle">选择一个工具开始使用</p>
         </div>
+
+        <!-- 工具入口 -->
         <div class="tools-grid">
             <router-link v-for="tool in tools" :key="tool.path" :to="tool.path" class="tool-card">
                 <div class="tool-icon">
@@ -22,34 +25,9 @@
 </template>
 
 <script setup>
-    import { Brush, ArrowRight, Document, View, Monitor } from '@element-plus/icons-vue';
+    import { ArrowRight } from '@element-plus/icons-vue';
 
-    const tools = [
-        {
-            name: '3D模型颜色量化',
-            description: '上传GLB模型，将贴图颜色量化为指定数量的色彩，支持4/6/8/12色',
-            path: '/color-quantization',
-            icon: Brush
-        },
-        {
-            name: '生成 FCOL 文件',
-            description: '上传GLB模型，自动量化并生成FCOL格式文件，支持可选网格修复',
-            path: '/fcol-generate',
-            icon: Document
-        },
-        {
-            name: 'FCOL 模型查看器',
-            description: '上传GLB模型和FCOL文件，按颜色分组渲染3D模型，支持多方案切换与面分布查看',
-            path: '/fcol-viewer',
-            icon: View
-        },
-        {
-            name: 'OpenSCAD 查看器',
-            description: '编写或上传OpenSCAD脚本，实时编译并渲染3D模型',
-            path: '/scad-viewer',
-            icon: Monitor
-        }
-    ];
+    import { tools } from '@/config/tools';
 </script>
 
 <style lang="scss" scoped>
