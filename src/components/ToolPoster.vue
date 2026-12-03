@@ -2,8 +2,8 @@
     <router-link
         :to="tool.path"
         :data-tool-path="tool.path"
-        class="tool-poster"
-        :class="{ cover: featured }"
+        class="tool-poster catalog-rim"
+        :class="{ cover: featured, landscape }"
         :style="{ '--shell': tool.posterColor }"
     >
         <!-- 卡壳上沿的格式标识与防滑纹 -->
@@ -35,7 +35,8 @@
 
     defineProps({
         tool: { type: Object, required: true },
-        featured: Boolean
+        featured: Boolean,
+        landscape: Boolean
     });
 </script>
 
@@ -55,11 +56,10 @@
         border-radius: 8px 16px 7px 7px;
         color: #231f29;
 
-        &::before {
+        &::before,
+        &::after {
             content: '';
             position: absolute;
-            z-index: -1;
-            inset: 0;
             clip-path: polygon(
                 0 0,
                 calc(100% - 20px) 0,
@@ -68,8 +68,14 @@
                 100% 100%,
                 0 100%
             );
-            border: 2px solid var(--rim);
             border-radius: inherit;
+            pointer-events: none;
+        }
+
+        &::before {
+            z-index: -1;
+            inset: 0;
+            border: 2px solid var(--rim);
             background: linear-gradient(
                 135deg,
                 color-mix(in srgb, var(--shell) 32%, var(--ui-panel)),
@@ -78,6 +84,11 @@
             box-shadow:
                 inset 2px 2px 0 #c7fbff33,
                 inset -3px -4px 0 #16172155;
+        }
+
+        // 卡壳遮住光层的中部，只露出同形的外沿和右上缺口。
+        &::after {
+            z-index: -2;
         }
 
         &:focus-visible {
@@ -229,16 +240,48 @@
             }
 
             span {
-                width: 30%;
-                height: 9px;
-                border: solid #38343d;
-                border-width: 3px 5px 0;
+                position: relative;
+                width: 34%;
+                height: 12px;
+                border: solid var(--ui-base);
+                border-width: 2px 4px 1px;
                 background: repeating-linear-gradient(
                     90deg,
-                    #b19448 0 2px,
-                    #ecd478 2px 6px,
-                    #534c38 6px 8px
+                    color-mix(in srgb, var(--ui-line) 50%, var(--ui-base)) 0 6px,
+                    var(--ui-base) 6px 8px
                 );
+
+                &::after {
+                    content: '';
+                    position: absolute;
+                    inset: 0;
+                    background: repeating-linear-gradient(
+                        90deg,
+                        #fffbea 0 2px,
+                        var(--ui-contact) 2px 6px,
+                        var(--ui-base) 6px 8px
+                    );
+                    box-shadow: 0 0 5px var(--ui-contact);
+                    // 留出辉光空间，熄灭时连同辉光一起裁掉。
+                    clip-path: inset(
+                        -6px calc(100% + 6px - var(--rim-power, 0) * (100% + 12px)) -6px -6px
+                    );
+                    @media (prefers-reduced-motion: no-preference) {
+                        transition: clip-path calc(var(--rim-power, 0) * 240ms) linear;
+                    }
+                }
+            }
+        }
+
+        &.landscape .label {
+            grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 4fr);
+
+            .caption {
+                align-self: stretch;
+                align-content: center;
+                padding: clamp(8px, 2cqi, 18px);
+                border-top: 0;
+                border-left: 2px solid var(--ui-base);
             }
         }
 

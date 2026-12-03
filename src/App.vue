@@ -1,32 +1,95 @@
 <template>
     <div class="app-container">
         <!-- 品牌标识与工具页返回入口 -->
-        <header class="app-header" :class="{ 'catalog-header': $route.path === '/' }">
-            <router-link v-if="$route.path === '/'" to="/" class="logo">
-                <span class="logo-icon" aria-hidden="true">
-                    <el-icon :size="16"><Tools /></el-icon>
-                </span>
-                <span class="logo-text">TaoTao Tools</span>
+        <header class="app-header" :class="{ 'catalog-header': shownRoute.path === '/' }">
+            <router-link
+                v-if="shownRoute.path === '/'"
+                v-panel-press
+                to="/"
+                class="logo panel-control"
+                aria-label="TaoTao Tools 首页"
+            >
+                <BrandMarquee />
             </router-link>
 
-            <router-link v-else to="/" class="back-link">
+            <router-link
+                v-else
+                to="/"
+                class="back-link"
+                @click.capture.left.exact="navigationAction.returnToCatalog"
+            >
                 <el-icon :size="18" aria-hidden="true"><Back /></el-icon>
                 返回工具库
             </router-link>
+
+            <!-- 首页顶栏的本地时钟 -->
+            <DigitalClock v-if="shownRoute.path === '/'" />
         </header>
 
         <!-- 当前页面 -->
-        <main class="app-main" :class="{ 'tool-workspace': $route.path !== '/' }">
-            <router-view />
+        <main class="app-main" :class="{ 'tool-workspace': shownRoute.path !== '/' }">
+            <router-view v-slot="{ Component }" :route="shownRoute">
+                <component :is="Component" ref="page" />
+            </router-view>
         </main>
     </div>
 </template>
 
 <script setup>
-    import { Back, Tools } from '@element-plus/icons-vue';
+    import { watch, nextTick, shallowRef } from 'vue';
+    import { useRouter } from 'vue-router';
+    import { Back } from '@element-plus/icons-vue';
+
+    import BrandMarquee from '@/components/BrandMarquee.vue';
+    import DigitalClock from '@/components/DigitalClock.vue';
+
+    import { vPanelPress } from '@/utils/panelPress';
+    import { playSlotTransition } from '@/services/revealWorkspace';
+
+    const router = useRouter();
+    const shownRoute = shallowRef(router.currentRoute.value);
+    const page = shallowRef(null);
+
+    watch(router.currentRoute, async (to, from, onCleanup) => {
+        if (to.name !== 'Home' || !from.matched.length || from.name === 'Home') {
+            shownRoute.value = to;
+            return;
+        }
+        // 等旧编辑页被捕获，再挂载已恢复筛选和滚动位置的目录。
+        await playSlotTransition(
+            to.path,
+            async () => {
+                shownRoute.value = to;
+                await nextTick();
+                return page.value?.getReturnPoint?.();
+            },
+            onCleanup
+        );
+        if (router.currentRoute.value === to) page.value?.highlightReturn?.(from.path);
+    });
+
+    const navigationAction = {
+        returnToCatalog(event) {
+            const previous = router.options.history.state.back;
+            if (!previous || router.resolve(previous).name !== 'Home') return;
+            event.preventDefault();
+            router.back();
+        }
+    };
 </script>
 
 <style lang="scss" scoped>
+    @keyframes workspace-on {
+        from {
+            opacity: 0.35;
+            clip-path: inset(0 0 12% 0);
+        }
+        to {
+            opacity: 1;
+            clip-path: inset(0);
+        }
+    }
+
     .app-container {
         width: 100%;
         height: 100%;
@@ -50,7 +113,7 @@
             flex-shrink: 0;
 
             &.catalog-header {
-                height: 48px;
+                height: clamp(58px, calc(12.6vw + 10px), 100px);
                 padding-inline: max(clamp(16px, 3.4vw, 52px), calc((100% - 1432px) / 2));
                 gap: 18px;
                 background: transparent;
@@ -61,6 +124,20 @@
                     flex: 1;
                     height: 4px;
                     border-block: 1px solid var(--ui-line);
+                    order: 1;
+                }
+
+                > .clock {
+                    order: 2;
+                }
+
+                @media (max-width: 420px) {
+                    gap: 8px;
+                    justify-content: space-between;
+
+                    &::after {
+                        display: none;
+                    }
                 }
             }
 
@@ -70,31 +147,11 @@
             }
 
             .logo {
-                display: inline-flex;
+                display: flex;
                 align-items: center;
-                gap: 10px;
-                color: var(--ui-text);
-
-                .logo-icon {
-                    display: grid;
-                    place-items: center;
-                    width: 28px;
-                    height: 29px;
-                    padding-bottom: 3px;
-                    border-radius: 3px;
-                    clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
-                    background:
-                        repeating-linear-gradient(90deg, #81efe4 0 2px, #234350 2px 3px) center
-                            bottom / 15px 4px no-repeat,
-                        #74cdd0;
-                    box-shadow: inset -2px -2px #33858d;
-                    color: var(--ui-on-accent);
-                }
-
-                .logo-text {
-                    font: 800 17px/1 var(--arcade-mono);
-                    letter-spacing: -0.025em;
-                }
+                width: clamp(138px, 40vw, 274px);
+                min-width: 0;
+                min-height: 44px;
             }
 
             .back-link {
@@ -122,6 +179,12 @@
         .app-main {
             flex: 1;
             overflow: hidden;
+
+            @media (prefers-reduced-motion: no-preference) {
+                &.tool-workspace {
+                    animation: workspace-on var(--workspace-fade-time, 260ms) ease-out;
+                }
+            }
         }
     }
 </style>

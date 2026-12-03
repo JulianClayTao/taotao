@@ -8,6 +8,7 @@ const routes = [
         name: 'Home',
         component: () => import('@/views/Home.vue')
     },
+    { path: '/model-editor', redirect: { name: 'WebglEditor' } },
     ...tools.map(({ path, routeName, component }) => ({ path, name: routeName, component }))
 ];
 

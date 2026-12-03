@@ -7,6 +7,7 @@
             :to="tool.path"
             :data-tool-path="tool.path"
             class="entry"
+            :class="{ 'catalog-rim': layout === 'grid' }"
             :style="{ '--shell': tool.posterColor, '--art-ink': tool.posterInk }"
             @pointerenter="emit('preview', tool.path)"
             @focus="emit('preview', tool.path)"
@@ -41,6 +42,49 @@
 </script>
 
 <style lang="scss" scoped>
+    @keyframes row-signal {
+        from,
+        to {
+            background-image: linear-gradient(
+                90deg,
+                transparent,
+                var(--ui-accent) 55%,
+                var(--ui-contact) 86%,
+                #fffbea 95%,
+                transparent
+            );
+        }
+        from {
+            background-position: -40% center;
+        }
+        to {
+            background-position: 140% center;
+        }
+    }
+
+    @mixin select-row {
+        --cursor-visible: 1;
+        background-color: var(--ui-raised);
+        border-color: color-mix(in srgb, var(--ui-accent) 55%, var(--ui-line));
+
+        .launch {
+            background-color: var(--ui-contact);
+            box-shadow: 0 0 6px color-mix(in srgb, var(--ui-contact) 55%, transparent);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            &::before {
+                animation: row-signal 680ms ease-out;
+            }
+
+            .launch {
+                transition:
+                    background-color 100ms 520ms,
+                    box-shadow 100ms 520ms;
+            }
+        }
+    }
+
     .directory {
         display: grid;
 
@@ -138,6 +182,16 @@
                 background: linear-gradient(155deg, var(--ui-raised), var(--ui-panel) 55%);
                 color: var(--ui-text);
 
+                // 只显示四周的灯带，中间的图文保持原有亮度。
+                &::after {
+                    padding: 4px;
+                    border-radius: 12px;
+                    mask:
+                        linear-gradient(#000 0 0) content-box,
+                        linear-gradient(#000 0 0);
+                    mask-composite: exclude;
+                }
+
                 .thumbnail {
                     aspect-ratio: 2.2;
                     border: 1px solid var(--ui-base);
@@ -181,6 +235,21 @@
                 background-image: linear-gradient(175deg, #ffffff05, transparent 45%, #0d0b1217);
                 color: var(--ui-text);
 
+                // 信号沿底部留白传到启动键，主题文字上方保持清晰。
+                &::before {
+                    content: '';
+                    position: absolute;
+                    inset-inline: 14px calc(clamp(16px, 2vw, 28px) + 12px);
+                    bottom: 5px;
+                    height: 3px;
+                    border-radius: 2px;
+                    background-color: var(--ui-line);
+                    background-size: 28% 100%;
+                    background-repeat: no-repeat;
+                    pointer-events: none;
+                    opacity: var(--cursor-visible, 0);
+                }
+
                 // 光标占用封面左侧的留白，切换选中行时内容保持对齐。
                 &::after {
                     content: '';
@@ -201,22 +270,13 @@
                 @media (hover: hover) {
                     &:hover {
                         --drop-shadow: 2px 1px 3px -1px #090814b3, 4px 2px 6px -3px #9389ad80;
-                        --cursor-visible: 1;
+                        @include select-row;
                     }
                 }
 
                 &:focus-visible,
                 &:active {
-                    --cursor-visible: 1;
-                }
-
-                &:hover,
-                &:focus-visible {
-                    background-color: var(--ui-raised);
-
-                    .launch {
-                        background: #b8fff7;
-                    }
+                    @include select-row;
                 }
 
                 .thumbnail {

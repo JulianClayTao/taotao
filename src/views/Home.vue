@@ -2,6 +2,7 @@
     <div class="home-shell">
         <!-- 固定的三维背景与独立滚动的工具目录 -->
         <CatalogScene
+            ref="catalogScene"
             :anchor="cartridgeSlot"
             :covers="previewCovers"
             :insert-path="insertPath"
@@ -10,14 +11,24 @@
         <div class="home-page">
             <div class="gallery">
                 <!-- 标题与布局切换 -->
-                <header class="gallery-header">
+                <header class="gallery-header" :inert="!!launch">
                     <div class="gallery-title">
-                        <h1>工具库</h1>
+                        <h1>
+                            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                                <path fill="currentColor" d="M2 3H23L29 9V27H26V30H2Z" />
+                                <path class="label-window" d="M6 6H20L24 10V19H6Z" />
+                                <path class="label-mark" d="M9 9H18V12H9ZM9 14H15V16H9Z" />
+                                <path class="contacts" d="M8 24H23" stroke-dasharray="3 1" />
+                            </svg>
+                            工具库
+                        </h1>
                         <span ref="cartridgeSlot" class="cartridge-slot" aria-hidden="true"></span>
                         <div class="layout-switch" role="group" aria-label="工具布局">
                             <button
                                 v-for="option in toolLayouts"
                                 :key="option.value"
+                                v-panel-press
+                                class="panel-control"
                                 type="button"
                                 :aria-pressed="layout === option.value"
                                 @click="layoutAction.select(option.value)"
@@ -32,10 +43,17 @@
 
                     <!-- 分类与搜索 -->
                     <div class="gallery-controls">
-                        <div class="categories" role="group" aria-label="工具分类">
+                        <div
+                            ref="categoryBar"
+                            class="categories"
+                            role="group"
+                            aria-label="工具分类"
+                        >
                             <button
-                                v-for="category in categories"
+                                v-for="category in toolCategories"
                                 :key="category.value"
+                                v-panel-press
+                                class="panel-control"
                                 type="button"
                                 :aria-pressed="selectedCategory === category.value"
                                 @click="selectedCategory = category.value"
@@ -60,6 +78,7 @@
                 <section
                     ref="results"
                     class="gallery-results"
+                    :class="{ launching: launch }"
                     aria-label="工具目录"
                     tabindex="0"
                     @click.capture="launchAction.open"
@@ -71,23 +90,11 @@
                     </div>
 
                     <!-- 街机卡带展架 -->
-                    <div v-else-if="layout === 'poster'" class="poster-wall">
-                        <div
-                            v-for="group in posterGroups"
-                            :key="group[0].path"
-                            class="poster-group"
-                            :class="{ spread: group.length === POSTERS_PER_SPREAD }"
-                        >
-                            <ToolPoster
-                                v-for="(tool, index) in group"
-                                :key="tool.path"
-                                :tool="tool"
-                                :featured="index === 0 && group.length === POSTERS_PER_SPREAD"
-                                @pointerenter="previewAction.select(tool.path)"
-                                @focus="previewAction.select(tool.path)"
-                            />
-                        </div>
-                    </div>
+                    <PosterWall
+                        v-else-if="layout === 'poster'"
+                        :tools="visibleTools"
+                        @preview="previewAction.select"
+                    />
 
                     <!-- 等宽卡片或紧凑列表 -->
                     <ToolDirectory
@@ -99,36 +106,43 @@
                 </section>
             </div>
         </div>
+
+        <!-- 三种布局共用从启动箭头到卡槽的通电过程 -->
+        <LaunchCircuit
+            v-if="launch"
+            v-bind="launch.circuit"
+            @arrived="insertPath = launch.path"
+            @complete="launchAction.enter"
+        />
     </div>
 </template>
 
 <script setup>
-    import { ref, computed, onBeforeMount, onBeforeUnmount } from 'vue';
-    import { useRouter } from 'vue-router';
+    import { ref, computed, onMounted, onBeforeMount, onBeforeUnmount } from 'vue';
+    import { useRouter, loadRouteLocation } from 'vue-router';
     import { Search } from '@element-plus/icons-vue';
 
-    import ToolPoster from '@/components/ToolPoster.vue';
+    import PosterWall from '@/components/PosterWall.vue';
     import CatalogScene from '@/components/CatalogScene.vue';
+    import LaunchCircuit from '@/components/LaunchCircuit.vue';
     import ToolDirectory from '@/components/ToolDirectory.vue';
 
-    import { tools, toolLayouts, TOOL_INSERT_MS } from '@/config/tools';
+    import { tools, toolLayouts, TOOL_INSERT_MS, toolCategories } from '@/config/tools';
+    import { getToolCover } from '@/utils/toolCover';
+    import { vPanelPress } from '@/utils/panelPress';
+    import { revealWorkspace } from '@/services/revealWorkspace';
+    import '@/styles/catalogLights.scss';
 
     const LAYOUT_KEY = 'taotao.tools.layout';
-    const POSTERS_PER_SPREAD = 5;
-    const categoryCounts = new Map();
-    for (const tool of tools) {
-        categoryCounts.set(tool.category, (categoryCounts.get(tool.category) ?? 0) + 1);
-    }
-    const categories = [
-        { value: '', label: '全部工具', count: tools.length },
-        ...Array.from(categoryCounts, ([value, count]) => ({ value, label: value, count }))
-    ];
-
+    const catalogScene = ref(null);
+    const categoryBar = ref(null);
     const cartridgeSlot = ref(null);
     const results = ref(null);
     const router = useRouter();
+    const catalogHistory = router.options.history;
+    const returnPosition = catalogHistory.state.catalogPosition;
     const insertPath = ref('');
-    let insertTimer;
+    const launch = ref(null);
     let arrowAnimation;
     const keyword = ref('');
     const layout = ref('poster');
@@ -155,16 +169,14 @@
         return [front, back].filter(Boolean);
     });
 
-    const posterGroups = computed(() => {
-        // 每五张组成一版，不足一版的结果按普通列宽排布。
-        const groups = [];
-        for (let start = 0; start < visibleTools.value.length; start += POSTERS_PER_SPREAD) {
-            groups.push(visibleTools.value.slice(start, start + POSTERS_PER_SPREAD));
-        }
-        return groups;
-    });
-
     onBeforeMount(() => {
+        if (returnPosition) {
+            layout.value = returnPosition.layout;
+            keyword.value = returnPosition.keyword;
+            selectedCategory.value = returnPosition.category;
+            previewPath.value = returnPosition.path;
+            return;
+        }
         try {
             const saved = localStorage.getItem(LAYOUT_KEY);
             if (toolLayouts.some((option) => option.value === saved)) {
@@ -175,14 +187,30 @@
         }
     });
 
+    onMounted(() => {
+        if (!returnPosition) return;
+        const panel = results.value;
+        panel.scrollTop = returnPosition.top;
+        categoryBar.value.scrollLeft = returnPosition.categoryLeft;
+        const link = panel.querySelector(`[data-tool-path="${CSS.escape(returnPosition.path)}"]`);
+        if (!link) return;
+        link.focus({ preventScroll: true });
+        // 视口尺寸发生变化时，保证原先进入的工具仍在结果区内。
+        const card = link.getBoundingClientRect();
+        const area = panel.getBoundingClientRect();
+        if (card.bottom <= area.top || card.top >= area.bottom) {
+            link.scrollIntoView({ block: 'nearest' });
+        }
+    });
+
     onBeforeUnmount(() => {
-        clearTimeout(insertTimer);
+        launch.value = null;
         arrowAnimation?.cancel();
     });
 
     const previewAction = {
         select(path) {
-            if (insertPath.value) return;
+            if (launch.value) return;
             const front = previewCovers.value[0];
             if (front?.path === path) return;
             arrowAnimation?.cancel();
@@ -191,7 +219,7 @@
         },
 
         power(path) {
-            if (insertPath.value || path !== previewCovers.value[0]?.path) return;
+            if (launch.value || path !== previewCovers.value[0]?.path) return;
             const arrow = results.value?.querySelector(
                 `[data-tool-path="${CSS.escape(path)}"] .tool-launch`
             );
@@ -223,15 +251,59 @@
                 link.target === '_blank'
             )
                 return;
+            if (launch.value) {
+                event.preventDefault();
+                return;
+            }
+            const path = link.dataset.toolPath;
+            const slot = cartridgeSlot.value.getBoundingClientRect();
+            const target = catalogScene.value?.getLaunchPoint();
+            // 快照随这条工具库历史记录保存，工具页刷新后也能按原位置返回。
+            catalogHistory.replace(catalogHistory.location, {
+                catalogPosition: {
+                    layout: layout.value,
+                    keyword: keyword.value,
+                    category: selectedCategory.value,
+                    path,
+                    slotX: target && slot.width ? (target.x - slot.left) / slot.width : 0.5,
+                    slotY: target && slot.height ? (target.y - slot.top) / slot.height : 0.5,
+                    top: results.value.scrollTop,
+                    categoryLeft: categoryBar.value.scrollLeft
+                }
+            });
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
             event.preventDefault();
-            if (insertPath.value) return;
-            const path = link.dataset.toolPath;
             previewAction.select(path);
-            insertPath.value = path;
+            const arrow = link.querySelector('.tool-launch');
+            const source = (arrow ?? link).getBoundingClientRect();
+            const area = results.value.getBoundingClientRect();
+            const header = cartridgeSlot.value.closest('header').getBoundingClientRect();
+            const viewport = { width: window.innerWidth, height: window.innerHeight };
+            // 大卡片的箭头可能在滚动区外，电流从用户实际能看到的位置出发。
+            const arrowY = source.top + source.height / 2;
+            const start = { x: source.left + source.width / 2, y: arrowY };
+            if (arrowY < area.top || arrowY > area.bottom) {
+                if (event.detail) {
+                    start.x = event.clientX;
+                    start.y = event.clientY;
+                }
+                start.y = Math.max(area.top + 3, Math.min(area.bottom - 3, start.y));
+            }
+            launch.value = {
+                path,
+                // 让懒加载与通电并行；预载失败时仍交给正常路由处理。
+                ready: loadRouteLocation(router.resolve(path)).catch(() => {}),
+                circuit: {
+                    start,
+                    end: target ?? { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 },
+                    rail: Math.min(viewport.width - 4, Math.max(start.x + 4, header.right + 10)),
+                    viewport,
+                    cover: target ? '' : getToolCover(previewCovers.value[0])
+                }
+            };
             arrowAnimation?.cancel();
-            arrowAnimation = link.querySelector('.tool-launch')?.animate(
+            arrowAnimation = arrow?.animate(
                 [
                     { backgroundColor: 'var(--ui-contact)' },
                     {
@@ -242,14 +314,20 @@
                 ],
                 { duration: TOOL_INSERT_MS, easing: 'ease-out', fill: 'forwards' }
             );
-            insertTimer = setTimeout(async () => {
-                try {
-                    await router.push(path);
-                } finally {
-                    insertPath.value = '';
-                    arrowAnimation?.cancel();
-                }
-            }, TOOL_INSERT_MS);
+        },
+
+        async enter() {
+            const pending = launch.value;
+            if (!pending) return;
+            try {
+                await pending.ready;
+                if (launch.value !== pending) return;
+                await revealWorkspace(router, pending.path, pending.circuit.end);
+            } finally {
+                launch.value = null;
+                insertPath.value = '';
+                arrowAnimation?.cancel();
+            }
         }
     };
 
@@ -270,6 +348,35 @@
             selectedCategory.value = '';
         }
     };
+
+    const returnAction = {
+        getReturnPoint() {
+            const slot = cartridgeSlot.value.getBoundingClientRect();
+            return {
+                x: slot.left + slot.width * (returnPosition?.slotX ?? 0.5),
+                y: slot.top + slot.height * (returnPosition?.slotY ?? 0.5)
+            };
+        },
+
+        highlightReturn(path) {
+            if (launch.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+                return;
+            const link = results.value.querySelector(`[data-tool-path="${CSS.escape(path)}"]`);
+            if (!link) return;
+            previewAction.select(path);
+            previewAction.power(path);
+            link.animate(
+                [
+                    { boxShadow: 'inset 0 0 0 2px var(--ui-contact)' },
+                    { boxShadow: 'inset 0 0 0 1px var(--ui-accent)', offset: 0.55 },
+                    {}
+                ],
+                { duration: 520, easing: 'ease-out' }
+            );
+        }
+    };
+
+    defineExpose(returnAction);
 </script>
 
 <style lang="scss" scoped>
@@ -290,6 +397,7 @@
             --side-space: clamp(16px, 3.4vw, 52px);
             height: 100%;
             display: grid;
+            grid-template-columns: minmax(0, 1fr);
             grid-template-rows: auto minmax(0, 1fr);
             width: min(100%, 1536px);
             margin-inline: auto;
@@ -301,6 +409,9 @@
             overflow-y: auto;
             overscroll-behavior-y: contain;
             scrollbar-width: none;
+            &.launching {
+                overflow: hidden;
+            }
             padding: clamp(18px, 1.6vw, 24px) var(--side-space) 40px;
             scroll-padding-block: 12px;
 
@@ -342,67 +453,135 @@
                 }
 
                 h1 {
-                    display: flex;
+                    position: relative;
+                    isolation: isolate;
+                    display: inline-flex;
                     align-items: center;
-                    gap: 14px;
-                    font-size: clamp(29px, 3vw, 44px);
+                    gap: 12px;
+                    padding: 9px 22px 13px 14px;
+                    font-size: clamp(28px, 3vw, 44px);
+                    font-style: oblique 6deg;
                     font-weight: 900;
-                    letter-spacing: 0.025em;
+                    letter-spacing: 0.04em;
                     line-height: 1.2;
                     color: var(--ui-text);
+                    text-shadow: 2px 3px var(--ui-line);
 
                     &::before {
                         content: '';
-                        width: 23px;
-                        height: 0.72em;
-                        transform: skewX(-18deg);
-                        background: linear-gradient(
-                            90deg,
-                            var(--ui-accent) 0 6px,
-                            transparent 6px 9px,
-                            #50a5bd 9px 15px,
-                            transparent 15px 18px,
-                            #37627c 18px
+                        position: absolute;
+                        z-index: -1;
+                        inset: 0;
+                        clip-path: polygon(
+                            9px 0,
+                            100% 0,
+                            100% calc(100% - 12px),
+                            calc(100% - 12px) 100%,
+                            0 100%,
+                            0 9px
                         );
+                        background: linear-gradient(112deg, var(--ui-selected), var(--ui-base) 90%);
+                        box-shadow:
+                            inset 3px 0 var(--ui-accent),
+                            inset 0 1px var(--ui-line),
+                            inset 0 -3px var(--ui-line);
+                    }
+
+                    svg {
+                        width: 0.84em;
+                        height: 0.84em;
+                        color: var(--ui-accent);
+                        transform: rotate(-7deg);
+
+                        .label-window {
+                            fill: var(--ui-base);
+                        }
+
+                        .label-mark {
+                            fill: var(--ui-text);
+                        }
+
+                        .contacts {
+                            stroke: var(--ui-contact);
+                            stroke-width: 4;
+                        }
                     }
                 }
 
                 .layout-switch {
                     display: flex;
-                    gap: 4px;
-                    padding: 4px;
+                    gap: 3px;
+                    padding: 5px;
                     border: 1px solid var(--ui-line);
-                    border-radius: 6px;
-                    background: var(--ui-base);
+                    border-radius: 9px;
+                    background: linear-gradient(var(--ui-raised), var(--ui-panel));
+                    box-shadow:
+                        inset 0 1px var(--ui-line),
+                        0 2px var(--ui-base);
 
                     button {
                         display: flex;
                         justify-content: center;
                         align-items: center;
-                        gap: 6px;
-                        min-height: 33px;
-                        padding: 0 clamp(8px, 1vw, 16px);
-                        border: 1px solid transparent;
-                        border-radius: 3px;
-                        background: var(--ui-panel);
+                        gap: 7px;
+                        min-height: 40px;
+                        padding: 0 clamp(7px, 0.85vw, 13px);
+                        border: 0;
+                        border-radius: 4px;
+                        background: transparent;
                         color: var(--ui-muted);
                         cursor: pointer;
                         font: inherit;
                         font-size: 13px;
                         font-weight: 600;
 
-                        &:hover {
+                        .el-icon {
+                            width: 26px;
+                            height: 26px;
+                            border: 2px solid var(--ui-base);
+                            border-radius: 50%;
                             background: var(--ui-raised);
+                            box-shadow:
+                                inset 0 1px var(--ui-muted),
+                                inset 0 -3px var(--ui-line),
+                                0 1px var(--ui-line);
+                            font-size: 13px;
+                            outline: 1px solid
+                                color-mix(
+                                    in srgb,
+                                    var(--ui-accent) calc(var(--panel-light) * 80%),
+                                    transparent
+                                );
+                            outline-offset: 1px;
+                            transform: translateY(calc(var(--panel-motion) * 3px))
+                                scale(calc(1 - var(--panel-motion) * 0.16));
+
+                            &::after {
+                                content: '';
+                                position: absolute;
+                                inset: -3px;
+                                border: 2px solid var(--ui-contact);
+                                border-radius: 50%;
+                                opacity: var(--panel-charge);
+                                transform: scale(calc(1.65 - var(--panel-motion) * 0.65));
+                                pointer-events: none;
+                            }
                         }
 
+                        &:hover,
                         &[aria-pressed='true'] {
-                            border-color: var(--ui-accent);
+                            background: var(--ui-base);
+                            color: var(--ui-text);
+                        }
+
+                        &[aria-pressed='true'] .el-icon {
                             background: var(--ui-accent);
                             color: var(--ui-on-accent);
-                        }
-
-                        &:active {
-                            transform: translateY(1px);
+                            box-shadow:
+                                inset 0 1px var(--ui-text),
+                                inset 0 -2px
+                                    color-mix(in srgb, var(--ui-accent) 52%, var(--ui-base)),
+                                0 0 5px var(--ui-selected);
                         }
                     }
                 }
@@ -426,39 +605,85 @@
                     button {
                         display: inline-flex;
                         align-items: center;
-                        gap: 7px;
-                        min-height: 34px;
-                        padding: 0 10px;
-                        border: 1px solid var(--ui-line);
-                        border-radius: 4px;
-                        background: var(--ui-panel);
+                        position: relative;
+                        isolation: isolate;
+                        gap: 8px;
+                        min-height: 36px;
+                        padding: 0 13px 0 10px;
+                        border: 0;
+                        background: transparent;
                         color: var(--ui-muted);
                         cursor: pointer;
                         font: inherit;
                         font-size: 13px;
                         font-weight: 600;
+                        white-space: nowrap;
+
+                        &::before {
+                            content: '';
+                            position: absolute;
+                            inset: 0;
+                            z-index: -1;
+                            clip-path: polygon(
+                                0 0,
+                                calc(100% - 7px) 0,
+                                100% 7px,
+                                100% 100%,
+                                0 100%
+                            );
+                            background: var(--ui-raised);
+                            box-shadow: inset 0 -2px var(--ui-line);
+                        }
 
                         span {
-                            min-width: 1.5em;
+                            min-width: 1.6em;
                             border-radius: 2px;
-                            background: var(--ui-raised);
-                            font:
-                                700 11px/1.55 Consolas,
-                                monospace;
+                            background: var(--ui-base);
+                            font: 700 12px/1.5 var(--arcade-mono);
+                            font-variant-numeric: tabular-nums;
                             text-align: center;
+                            outline: 1px solid
+                                color-mix(
+                                    in srgb,
+                                    var(--ui-contact) calc(var(--panel-light) * 80%),
+                                    transparent
+                                );
+                        }
+
+                        &::after {
+                            content: '';
+                            position: absolute;
+                            inset: auto 0 0;
+                            height: 3px;
+                            background: linear-gradient(
+                                90deg,
+                                var(--ui-accent) 60%,
+                                var(--ui-contact)
+                            );
+                            box-shadow: 0 0 4px var(--ui-accent);
+                            opacity: min(1, var(--panel-charge) * 6);
+                            transform-origin: left;
+                            transform: scaleX(calc(1 - var(--panel-motion) * 0.95));
+                            pointer-events: none;
                         }
 
                         &:hover {
-                            background: var(--ui-raised);
+                            color: var(--ui-text);
+                            &::before {
+                                box-shadow: inset 0 -2px var(--ui-muted);
+                            }
                         }
 
                         &[aria-pressed='true'] {
-                            border-color: #44868c;
-                            background: var(--ui-selected);
                             color: var(--ui-text);
 
+                            &::before {
+                                background: var(--ui-selected);
+                                box-shadow: inset 0 -3px var(--ui-accent);
+                            }
+
                             span {
-                                background: var(--ui-accent);
+                                background: var(--ui-contact);
                                 color: var(--ui-on-accent);
                             }
                         }
@@ -517,38 +742,6 @@
             }
         }
 
-        .poster-wall {
-            --gutter: clamp(10px, 1.15vw, 18px);
-            display: grid;
-            gap: var(--gutter);
-
-            .poster-group {
-                display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-                grid-auto-rows: clamp(260px, 22vw, 330px);
-                gap: var(--gutter);
-
-                &.spread {
-                    grid-template-columns: repeat(12, minmax(0, 1fr));
-                    grid-auto-rows: clamp(252px, 20vw, 320px);
-
-                    > * {
-                        grid-column: span 3;
-                    }
-
-                    > :first-child {
-                        grid-column: span 5;
-                        grid-row: span 2;
-                    }
-
-                    > :nth-child(2),
-                    > :nth-child(5) {
-                        grid-column: span 4;
-                    }
-                }
-            }
-        }
-
         .empty-state {
             padding: 72px 12px;
             border-top: 1px solid var(--ui-line);
@@ -571,22 +764,6 @@
             outline-offset: 2px;
         }
 
-        @media (max-width: 960px) {
-            .poster-wall .poster-group.spread {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                grid-auto-rows: 240px;
-
-                > :nth-child(n) {
-                    grid-column: span 1;
-                    grid-row: auto;
-                }
-
-                > :first-child {
-                    grid-row: span 2;
-                }
-            }
-        }
-
         @media (max-width: 600px) {
             .gallery-header {
                 .gallery-title {
@@ -600,20 +777,18 @@
 
                     .layout-switch {
                         grid-column: 1 / -1;
-                        justify-self: start;
+                        justify-content: space-around;
                     }
 
                     h1 {
-                        gap: 9px;
-
-                        &::before {
-                            width: 15px;
-                        }
+                        gap: 6px;
+                        padding: 7px 11px 9px 8px;
                     }
 
                     .layout-switch button {
+                        flex: 1;
                         gap: 4px;
-                        padding-inline: 7px;
+                        padding-inline: 3px;
                     }
                 }
 
@@ -624,40 +799,24 @@
                     gap: 10px;
 
                     .categories {
-                        display: grid;
-                        grid-template-columns: repeat(auto-fit, minmax(min(100%, 122px), 1fr));
+                        flex: none;
+                        flex-wrap: nowrap;
+                        overflow-x: auto;
+                        scrollbar-width: none;
+                        padding: 3px;
                         gap: 6px;
 
                         button {
-                            justify-content: space-between;
+                            flex-shrink: 0;
+                            &:focus-visible {
+                                outline-offset: 0;
+                            }
                         }
                     }
 
                     .tool-search {
                         width: 100%;
                     }
-                }
-            }
-
-            .poster-wall .poster-group {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                grid-auto-rows: clamp(175px, 47vw, 235px);
-
-                &.spread {
-                    grid-auto-rows: clamp(175px, 47vw, 235px);
-
-                    > :first-child {
-                        grid-column: 1 / -1;
-                        grid-row: auto;
-                        min-height: 0;
-                    }
-
-                    grid-template-rows: clamp(340px, 100vw, 500px);
-                }
-
-                &:has(> :only-child) {
-                    grid-template-columns: 1fr;
-                    grid-auto-rows: 270px;
                 }
             }
         }

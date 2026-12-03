@@ -12,7 +12,7 @@ export const SceneManager = {
      * @param {HTMLElement} container - 挂载容器
      * @returns {object} 场景上下文对象
      */
-    create(container) {
+    create(container, renderer = new THREE.WebGLRenderer({ antialias: true })) {
         const width = container.clientWidth;
         const height = container.clientHeight;
 
@@ -22,7 +22,6 @@ export const SceneManager = {
         const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
         camera.position.set(3, 3, 3);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(width, height);
         renderer.setPixelRatio(window.devicePixelRatio);
         renderer.outputColorSpace = THREE.SRGBColorSpace;

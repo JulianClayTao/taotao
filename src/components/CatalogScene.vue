@@ -77,6 +77,10 @@
     });
 
     const renderAction = {
+        getLaunchPoint() {
+            return contextLost ? null : scene?.getLaunchPoint();
+        },
+
         resize() {
             const { clientWidth, clientHeight } = canvas.value;
             if (!clientWidth || !clientHeight || contextLost) return;
@@ -140,6 +144,8 @@
             renderAction.resize();
         }
     };
+
+    defineExpose({ getLaunchPoint: renderAction.getLaunchPoint });
 </script>
 
 <style scoped>

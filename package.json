@@ -17,7 +17,7 @@
         "openscad-wasm": "^0.0.4",
         "sass": "^1.102.0",
         "saxes": "^6.0.0",
-        "three": "^0.185.1",
+        "three": "0.187.0",
         "vite-plugin-wasm": "^3.6.0",
         "vue": "^3.5.39",
         "vue-router": "^4.6.4"

@@ -1,0 +1,134 @@
+@property --panel-charge {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+}
+
+.panel-control {
+    --panel-hover: 0;
+    --panel-motion: var(--panel-charge);
+    --panel-light: max(var(--panel-hover), var(--panel-charge));
+
+    @media (hover: hover) {
+        &:hover {
+            --panel-hover: 1;
+        }
+    }
+
+    &:focus-visible {
+        --panel-hover: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        --panel-motion: 0;
+    }
+}
+
+@property --catalog-beam-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 180deg;
+}
+
+@property --slot-radius {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 32px;
+}
+
+@keyframes open-workspace {
+    from {
+        --slot-radius: var(--slot-aperture, 32px);
+    }
+    to {
+        --slot-radius: var(--slot-extent);
+    }
+}
+
+// 新旧画面共用同一个半径，中间露出的窄边延续卡槽的金色光环。
+:root[data-workspace-reveal] {
+    --workspace-fade-time: 0ms;
+
+    &::view-transition-image-pair(root) {
+        background: var(--ui-contact);
+        animation: open-workspace 440ms cubic-bezier(0.3, 0, 0.2, 1) both;
+    }
+
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+        animation: none;
+        mix-blend-mode: normal;
+    }
+
+    &[data-workspace-reveal='/']::view-transition-image-pair(root) {
+        --slot-aperture: 0px;
+        animation-direction: reverse;
+        animation-duration: 380ms;
+    }
+
+    &:not([data-workspace-reveal='/'])::view-transition-old(root),
+    &[data-workspace-reveal='/']::view-transition-new(root) {
+        mask-image: radial-gradient(
+            circle at var(--slot-center),
+            transparent var(--slot-radius),
+            #000 calc(var(--slot-radius) + 4px)
+        );
+    }
+
+    &:not([data-workspace-reveal='/'])::view-transition-new(root),
+    &[data-workspace-reveal='/']::view-transition-old(root) {
+        clip-path: circle(var(--slot-radius) at var(--slot-center));
+    }
+}
+
+@keyframes catalog-rim-trace {
+    from,
+    to {
+        background-image: conic-gradient(
+            from var(--catalog-beam-angle),
+            transparent 0deg 218deg,
+            var(--ui-accent) 294deg 318deg,
+            var(--ui-contact) 336deg 348deg,
+            #fffbea 352deg 359deg,
+            transparent 360deg
+        );
+    }
+
+    to {
+        --catalog-beam-angle: 540deg;
+    }
+}
+
+// 卡带和网格卡各自定义轮廓，外沿使用同一束灯光。
+.catalog-rim {
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -4px;
+        pointer-events: none;
+        background-color: color-mix(in srgb, var(--ui-accent) 46%, var(--ui-base));
+        opacity: var(--rim-power, 0);
+    }
+
+    @mixin power-on {
+        --rim-power: 1;
+        z-index: 1;
+
+        @media (prefers-reduced-motion: no-preference) {
+            &::after {
+                animation: catalog-rim-trace 1350ms linear 100ms;
+            }
+        }
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            @include power-on;
+        }
+    }
+
+    &:focus-visible,
+    &:active {
+        @include power-on;
+    }
+}

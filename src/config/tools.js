@@ -4,6 +4,7 @@ import gearArt from '@/assets/arcade/gear.webp';
 import meshArt from '@/assets/arcade/mesh.webp';
 import vaseArt from '@/assets/arcade/vase.webp';
 import layersArt from '@/assets/arcade/layers.webp';
+import mahjongArt from '@/assets/arcade/mahjong.webp';
 import paletteArt from '@/assets/arcade/palette.webp';
 
 export const TOOL_INSERT_MS = 200;
@@ -70,5 +71,45 @@ export const tools = [
         format: 'SCAD',
         cartridgeArt: gearArt,
         posterColor: '#c9dcdf'
+    },
+    {
+        name: '3D 模型编辑器 · WebGL',
+        description: '在 WebGL 视口中导入、移动、旋转和缩放模型。',
+        path: '/model-editor/webgl',
+        routeName: 'WebglEditor',
+        component: () => import('@/views/WebglEditor.vue'),
+        category: '模型处理',
+        format: 'STL · GLB · GLTF · OBJ · 3MF · FBX',
+        posterColor: '#80c5bd'
+    },
+    {
+        name: '3D 模型编辑器 · WebGPU',
+        description: '使用支持 WebGPU 的设备导入和编辑模型。',
+        path: '/model-editor/webgpu',
+        routeName: 'WebgpuEditor',
+        component: () => import('@/views/WebgpuEditor.vue'),
+        category: '模型处理',
+        format: 'STL · GLB · GLTF · OBJ · 3MF · FBX',
+        posterColor: '#b0b8ed'
+    },
+    {
+        name: '单机麻将',
+        description: '在三维牌桌上与三家电脑打遵义捉鸡麻将。',
+        path: '/mahjong',
+        routeName: 'MahjongGame',
+        component: () => import('@/views/MahjongGame.vue'),
+        category: '游戏',
+        cartridgeArt: mahjongArt,
+        posterColor: '#7caf92'
     }
+];
+
+const categoryCounts = new Map();
+for (const tool of tools) {
+    categoryCounts.set(tool.category, (categoryCounts.get(tool.category) ?? 0) + 1);
+}
+
+export const toolCategories = [
+    { value: '', label: '全部工具', count: tools.length },
+    ...Array.from(categoryCounts, ([value, count]) => ({ value, label: value, count }))
 ];

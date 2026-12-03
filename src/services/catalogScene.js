@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 
-import { createCartridge, loadCartridgeLabel } from './cartridgeMesh';
 import { TOOL_INSERT_MS } from '@/config/tools';
+import { createCartridge, loadCartridgeLabel } from './cartridgeMesh';
 import { getToolCover } from '@/utils/toolCover';
 
 const MOTION_PERIOD = 32;
 const DEPTH = 8;
+const FRONT_X = -0.62;
 const SWAP_SECONDS = 0.48;
 
 function createContours() {
@@ -186,7 +187,21 @@ export function createCatalogScene(canvas, onArtworkReady, onSettled) {
         setInsertion(path) {
             insertPath = path;
             insertStart = performance.now();
-            if (path) applyCovers();
+            if (path) {
+                applyCovers();
+                powerStart = sceneTime;
+            }
+        },
+
+        getLaunchPoint() {
+            if (!display.visible || !cartridges[0].group.visible) return null;
+            // 使用前排卡带的落位中心，换卡途中点击也能指向最终位置。
+            const target = display.localToWorld(new THREE.Vector3(FRONT_X, 0, 0.2)).project(camera);
+            const bounds = canvas.getBoundingClientRect();
+            return {
+                x: bounds.left + ((target.x + 1) * bounds.width) / 2,
+                y: bounds.top + ((1 - target.y) * bounds.height) / 2
+            };
         },
 
         resize(width, height) {
@@ -242,7 +257,7 @@ export function createCatalogScene(canvas, onArtworkReady, onSettled) {
                 const swing = i === 0 ? arc : -arc;
                 const phase = angle + depth * 1.6;
                 group.position.set(
-                    depth * 1.36 - 0.62 + swing * 1.12,
+                    depth * 1.36 + FRONT_X + swing * 1.12,
                     0.09 * Math.sin(phase) + depth * 0.16 + swing * 0.08,
                     -depth * 0.85 + swing * 0.42
                 );
