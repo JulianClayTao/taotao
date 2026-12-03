@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ImagequantImage, Imagequant } from 'imagequant';
+
+import { findTexturedMesh } from './quantization/findTexturedMesh.js';
 
 /**
  * 单 Mesh 贴图颜色量化（使用 libimagequant-wasm）：
@@ -17,7 +18,7 @@ export const QuantizeModel = {
         const scene = await this._loadModel(url);
         scene.updateMatrixWorld(true);
 
-        const target = this._findTexturedMesh(scene);
+        const target = findTexturedMesh(scene);
         if (!target) throw new Error('模型中没有找到带贴图的 Mesh');
 
         const { mesh, texture } = target;
@@ -27,6 +28,7 @@ export const QuantizeModel = {
         if (!uvAttr) throw new Error('模型缺少 UV 属性');
 
         // ===== 1. 使用 imagequant 量化贴图得到调色板 =====
+        const { Imagequant, ImagequantImage } = await import('imagequant');
         const rgba = new Uint8Array(pixels.buffer);
         const iqImage = new ImagequantImage(rgba, width, height, 0);
         const iq = new Imagequant();
@@ -81,7 +83,13 @@ export const QuantizeModel = {
 
         // ===== 2. UV 光栅化：面片 → 像素标签投票 =====
         const faceLabels = this._resolveFaceLabels(
-            mesh.geometry, uvAttr, texture, labelMap, width, height, palette.length
+            mesh.geometry,
+            uvAttr,
+            texture,
+            labelMap,
+            width,
+            height,
+            palette.length
         );
 
         // ===== 3. 重建 geometry.groups =====
@@ -101,8 +109,14 @@ export const QuantizeModel = {
         return {
             mesh: quantizedMesh,
             palette: paletteInfo,
-            debugLabelMap: { labels: labelMap, coverage: new Uint8Array(width * height).fill(1), width, height, palette },
-            debugOriginalImage: this._getTextureDataUrl(texture)
+            debugLabelMap: {
+                labels: labelMap,
+                coverage: new Uint8Array(width * height).fill(1),
+                width,
+                height,
+                palette
+            },
+            debugOriginalImage: await this._getTextureDataUrl(texture)
         };
     },
 
@@ -123,10 +137,17 @@ export const QuantizeModel = {
         const faceCount = index ? index.count / 3 : position.count / 3;
         const votes = new Uint32Array(faceCount * paletteCount);
 
-        this._rasterizeUvTriangles(geometry, uvAttr, texture, mapWidth, mapHeight, (face, pixel) => {
-            const label = labelMap[pixel];
-            if (label < paletteCount) votes[face * paletteCount + label]++;
-        });
+        this._rasterizeUvTriangles(
+            geometry,
+            uvAttr,
+            texture,
+            mapWidth,
+            mapHeight,
+            (face, pixel) => {
+                const label = labelMap[pixel];
+                if (label < paletteCount) votes[face * paletteCount + label]++;
+            }
+        );
 
         const result = new Uint8Array(faceCount);
         for (let face = 0; face < faceCount; face++) {
@@ -147,8 +168,14 @@ export const QuantizeModel = {
                 const uv2 = this._getUv(uvAttr, i2);
                 const cx = (uv0.x + uv1.x + uv2.x) / 3;
                 const cy = (uv0.y + uv1.y + uv2.y) / 3;
-                const px = Math.min(mapWidth - 1, Math.max(0, Math.floor(((cx % 1 + 1) % 1) * mapWidth)));
-                const py = Math.min(mapHeight - 1, Math.max(0, Math.floor(((cy % 1 + 1) % 1) * mapHeight)));
+                const px = Math.min(
+                    mapWidth - 1,
+                    Math.max(0, Math.floor((((cx % 1) + 1) % 1) * mapWidth))
+                );
+                const py = Math.min(
+                    mapHeight - 1,
+                    Math.max(0, Math.floor((((cy % 1) + 1) % 1) * mapHeight))
+                );
                 result[face] = labelMap[py * mapWidth + px];
             } else {
                 result[face] = bestLabel;
@@ -209,9 +236,18 @@ export const QuantizeModel = {
             const uv1 = this._getUv(uvAttr, i1);
             const uv2 = this._getUv(uvAttr, i2);
 
-            const a = { x: ((uv0.x % 1 + 1) % 1) * (width - 1), y: ((uv0.y % 1 + 1) % 1) * (height - 1) };
-            const b = { x: ((uv1.x % 1 + 1) % 1) * (width - 1), y: ((uv1.y % 1 + 1) % 1) * (height - 1) };
-            const c = { x: ((uv2.x % 1 + 1) % 1) * (width - 1), y: ((uv2.y % 1 + 1) % 1) * (height - 1) };
+            const a = {
+                x: (((uv0.x % 1) + 1) % 1) * (width - 1),
+                y: (((uv0.y % 1) + 1) % 1) * (height - 1)
+            };
+            const b = {
+                x: (((uv1.x % 1) + 1) % 1) * (width - 1),
+                y: (((uv1.y % 1) + 1) % 1) * (height - 1)
+            };
+            const c = {
+                x: (((uv2.x % 1) + 1) % 1) * (width - 1),
+                y: (((uv2.y % 1) + 1) % 1) * (height - 1)
+            };
 
             const denom = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
             if (Math.abs(denom) < 1e-10) continue;
@@ -251,37 +287,28 @@ export const QuantizeModel = {
         });
     },
 
-    _findTexturedMesh(scene) {
-        let result = null;
-        scene.traverse((child) => {
-            if (result || !child.isMesh || !child.material) return;
-            const materials = Array.isArray(child.material) ? child.material : [child.material];
-            const material = materials.find((m) => m?.map);
-            if (material) result = { mesh: child, texture: material.map };
-        });
-        return result;
-    },
-
     _getTextureImageData(texture) {
         const image = texture.image;
         if (!image) throw new Error('贴图图片尚未加载');
-        const canvas = document.createElement('canvas');
-        canvas.width = image.width || image.naturalWidth;
-        canvas.height = image.height || image.naturalHeight;
+        const canvas = new OffscreenCanvas(image.width, image.height);
         const ctx = canvas.getContext('2d', { willReadFrequently: true, colorSpace: 'srgb' });
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         return ctx.getImageData(0, 0, canvas.width, canvas.height, { colorSpace: 'srgb' });
     },
 
-    _getTextureDataUrl(texture) {
+    async _getTextureDataUrl(texture) {
         const image = texture.image;
         if (!image) return '';
-        const canvas = document.createElement('canvas');
-        canvas.width = image.width || image.naturalWidth;
-        canvas.height = image.height || image.naturalHeight;
+        const canvas = new OffscreenCanvas(image.width, image.height);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL();
+        const blob = await canvas.convertToBlob();
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+        });
     },
 
     _getUvAttribute(geometry, texture) {

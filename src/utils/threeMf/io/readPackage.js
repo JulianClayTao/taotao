@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from 'three/addons/libs/fflate.module.js';
 import { attr, readXml, readModel } from './modelXml.js';
 import { rgba, buildMesh } from './paintMesh.js';
 import { MODEL_PART, RELATIONSHIPS_PART } from '../config/format.js';
+import { filamentPalette } from './filamentPalette.js';
 
 const SETTINGS_PARTS = new Set([
     RELATIONSHIPS_PART,
@@ -41,10 +42,11 @@ function slicerSettings(parts) {
         const match = strFromU8(prusaConfig).match(/^\s*;?\s*filament_colour\s*=\s*([^\r\n]+)/im);
         palette = match?.[1].trim().split(';');
     }
-    const filaments = (palette ?? []).map((color) => (color ? rgba(color) : undefined));
+    const physical = (palette ?? []).map((color) => (color ? rgba(color) : undefined));
+    const colorAt = filamentPalette(physical, config.mixed_filament_definitions);
     const objects = new Map();
     const metadata = parts.get('metadata/model_settings.config');
-    if (!metadata) return { filaments, objects };
+    if (!metadata) return { colorAt, objects };
     let object, part;
     readXml(
         metadata,
@@ -66,7 +68,7 @@ function slicerSettings(parts) {
             if (tag.local === 'object') object = null;
         }
     );
-    return { filaments, objects };
+    return { colorAt, objects };
 }
 
 export function readPackage(bytes) {
@@ -130,7 +132,7 @@ export function readPackage(bytes) {
             const variant = key + ':' + slot;
             if (!meshIds.has(variant)) {
                 meshIds.set(variant, meshes.length);
-                meshes.push(buildMesh(object, source.properties, settings.filaments, slot));
+                meshes.push(buildMesh(object, source.properties, settings.colorAt, slot));
             }
             instances.push({
                 mesh: meshIds.get(variant),

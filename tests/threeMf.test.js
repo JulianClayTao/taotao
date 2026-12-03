@@ -71,6 +71,30 @@ test('paint_color 按指定边和子节点顺序切分，并保持相邻面的�
     assert.deepEqual(roundtrip.colors, mesh.colors);
 });
 
+test('MakeNow 实体槽和虚拟槽按声明顺序解析，默认耗材和逐面颜色可往返', () => {
+    const triangles = [face + '/>', face + ' paint_color="3C"/>', face + ' paint_color="4"/>'];
+    const settings = {
+        filament_colour: ['#ff0000', '#00ff00', '#0000ff', '#ffffff'],
+        mixed_filament_definitions:
+            '1,2,1,1,75,0,g,w,m2,d0,o0,u9,c,p0,e0,i0;' +
+            '1,2,1,1,50,0,g1|2|3,w10/30/60,m0,d0,o0,u2,c,p0,e0,i0'
+    };
+    const parts = {
+        '3D/3dmodel.model': `<model xmlns="${CORE}"><resources><object id="1"><mesh>${vertices}<triangles>${triangles.join('')}</triangles></mesh></object></resources>${build}</model>`,
+        'Metadata/model_settings.config':
+            '<config><object id="1"><metadata key="extruder" value="5"/></object></config>',
+        'Metadata/project_settings.config': JSON.stringify(settings)
+    };
+    const document = readPackage(archive(parts));
+    const expected = [0x40bf00ff, 0x1a4d99ff, 0xff0000ff].flatMap((color) => Array(3).fill(color));
+    assert.deepEqual([...document.meshes[0].colors], expected);
+    assert.deepEqual(readPackage(writePackage(document)), document);
+
+    settings.mixed_filament_definitions = '1,7,1,1,75,0,g,w,m2';
+    parts['Metadata/project_settings.config'] = JSON.stringify(settings);
+    assert.throws(() => readPackage(archive(parts)), /无效的实体耗材槽/);
+});
+
 test('Core 基础材质与无涂色网格独立于切片器工程配置', () => {
     const document = readPackage(
         archive({

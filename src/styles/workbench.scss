@@ -265,30 +265,155 @@
         border: 1px solid #955863;
     }
 
-    @media (max-width: 720px) {
-        .scad-page,
-        .fcol-page,
-        .quant-page,
-        .viewer-page:has(> .config-panel) {
+    // 桌面把主要空间留给预览或任务结果，代码编辑器和调色表需要更宽的操作栏。
+    .tool-layout {
+        --sidebar-width: clamp(238px, 19vw, 280px);
+        display: grid;
+        grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 10px;
+        height: 100%;
+        padding: 10px 12px;
+        overflow: hidden;
+
+        &.scad-page {
+            --sidebar-width: clamp(284px, 24vw, 350px);
+        }
+        &.viewer-page {
+            --sidebar-width: clamp(266px, 22vw, 312px);
+        }
+
+        > .config-panel,
+        > .side-panel,
+        > .preview-panel,
+        > .canvas-area,
+        > .progress-panel {
+            min-width: 0;
+            min-height: 0;
+            margin: 0;
+            border: 1px solid var(--ui-line);
+            border-radius: 12px;
+            background: var(--ui-panel);
+        }
+        > .config-panel,
+        > .side-panel {
+            width: auto;
+            padding: 0;
+            overflow: auto;
+            .panel-block {
+                padding: 16px;
+                margin: 0;
+                & + .panel-block {
+                    border-top: 1px solid var(--ui-line);
+                }
+            }
+            .option-row {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 4px;
+            }
+            .el-upload {
+                width: 100%;
+            }
+            .el-upload-dragger {
+                padding: 16px 10px;
+            }
+            .file-name,
+            .upload-text {
+                overflow-wrap: anywhere;
+            }
+            .example-btns .el-button {
+                margin: 0;
+            }
+            .color-table {
+                th,
+                td {
+                    padding: 5px;
+                }
+            }
+            .block-header {
+                flex-wrap: wrap;
+                gap: 4px;
+            }
+        }
+        > .preview-panel,
+        > .canvas-area {
+            overflow: hidden;
+            .preview-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 6px;
+                padding: 10px 14px;
+                border-bottom: 1px solid var(--ui-line);
+                h3 {
+                    font-size: 14px;
+                }
+                .render-status,
+                .mesh-info {
+                    font-size: 12px;
+                    color: var(--ui-muted);
+                }
+            }
+        }
+        > .preview-panel {
+            display: flex;
+            flex-direction: column;
+            .viewer-container {
+                position: relative;
+                flex: 1;
+                min-height: 0;
+                overflow: hidden;
+            }
+        }
+        > .progress-panel {
+            overflow: auto;
+            .panel-header {
+                padding: 18px 20px 0;
+            }
+            .steps-container,
+            .log-section {
+                padding: 16px 20px;
+            }
+            .step-detail,
+            .log-msg {
+                overflow-wrap: anywhere;
+            }
+        }
+        &.quant-page {
+            .upload-icon {
+                font-size: 24px;
+            }
+            .upload-text {
+                font-size: 14px;
+                margin-top: 6px;
+            }
+            .view-tabs {
+                white-space: nowrap;
+            }
+        }
+
+        @media (max-width: 760px) {
+            display: flex;
             flex-direction: column;
             overflow-y: auto;
-
+            padding: 8px;
             > .config-panel,
-            > .side-panel {
-                width: 100%;
-                margin: 0;
-                overflow: visible;
-            }
-
-            > .preview-panel,
-            > .canvas-area {
-                flex: none;
-                height: max(280px, 48vh);
-            }
-
+            > .side-panel,
             > .progress-panel {
                 flex: none;
                 overflow: visible;
+            }
+            > .preview-panel,
+            > .canvas-area {
+                order: -1;
+                flex: none;
+                height: clamp(280px, 55vh, 540px);
+            }
+            .canvas-area .face-count-badge {
+                bottom: auto;
+                top: 12px;
             }
         }
     }

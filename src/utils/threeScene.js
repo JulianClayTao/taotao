@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 /**
  * Three.js 场景管理工具
@@ -150,18 +150,15 @@ export const ModelLoader = {
         ctx.model = model;
         ctx.scene.add(model);
 
-        // 自动适配相机位置
+        ModelLoader.fitCamera(ctx, model);
+    },
+
+    fitCamera(ctx, model, scale = 2, direction = [1, 0.6, 1]) {
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
-        const maxDim = Math.max(size.x, size.y, size.z);
-        const distance = maxDim * 2;
-
-        ctx.camera.position.set(
-            center.x + distance,
-            center.y + distance * 0.6,
-            center.z + distance
-        );
+        const distance = Math.max(size.x, size.y, size.z) * scale;
+        ctx.camera.position.copy(center).addScaledVector(new THREE.Vector3(...direction), distance);
         ctx.controls.target.copy(center);
         ctx.controls.update();
     },

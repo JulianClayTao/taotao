@@ -5,13 +5,19 @@ import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
     plugins: [vue(), wasm()],
+    worker: { format: 'es', plugins: () => [wasm()] },
     // Worker 只在打开文件时启动，提前处理其依赖，避免首次导入触发开发页面刷新。
     optimizeDeps: {
         include: [
             'saxes',
+            'imagequant',
             'manifold-3d',
+            'openscad-wasm',
             'three/addons/libs/fflate.module.js',
-            'three/addons/loaders/STLLoader.js'
+            'three/addons/loaders/STLLoader.js',
+            'three/examples/jsm/loaders/STLLoader.js',
+            'three/examples/jsm/loaders/GLTFLoader.js',
+            'three/examples/jsm/controls/OrbitControls.js'
         ]
     },
     resolve: {
@@ -26,7 +32,7 @@ export default defineConfig({
                 changeOrigin: true
             }
         },
-        open:true,
-        host:'0.0.0.0'
+        open: true,
+        host: '0.0.0.0'
     }
 });

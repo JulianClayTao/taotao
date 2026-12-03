@@ -61,13 +61,13 @@ function averageColor(a, b) {
     return color;
 }
 
-export function buildMesh(object, resources, filaments, defaultSlot) {
+export function buildMesh(object, resources, colorAt, defaultSlot) {
     const { positions: source, indices: faces, paint, styles } = object.mesh;
     const positions = source.slice();
     const midpoints = new Map();
     const leaves = [],
         shades = [];
-    const fallback = filaments[defaultSlot - 1] ?? rgba('#bfc4cc');
+    const fallback = colorAt(defaultSlot) ?? rgba('#bfc4cc');
     const parsed = new Map();
     const edge = (a, b) => (a < b ? a + '/' + b : b + '/' + a);
 
@@ -123,7 +123,7 @@ export function buildMesh(object, resources, filaments, defaultSlot) {
                 shades.push(local.get(a), local.get(b), local.get(c));
                 return;
             }
-            const color = slot ? filaments[slot - 1] : colors[0];
+            const color = slot ? colorAt(slot) : colors[0];
             if (color === undefined) throw new Error('工程缺少涂色使用的耗材颜色：' + slot);
             shades.push(color, color, color);
         });

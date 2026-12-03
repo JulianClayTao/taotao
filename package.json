@@ -5,6 +5,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
+        "check:rules": "node scripts/checkRules.js",
+        "prebuild": "npm run check:rules",
         "build": "vite build",
         "preview": "vite preview"
     },
