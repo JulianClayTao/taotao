@@ -1,0 +1,295 @@
+// 工具共用深色工作面板与青色操作键，调色板保留模型原色。
+#app .tool-workspace {
+    --el-color-primary: var(--ui-accent);
+    --el-text-color-regular: var(--ui-muted);
+    --el-fill-color-blank: var(--ui-base);
+    --el-border-color: var(--ui-line);
+    --el-border-radius-base: 5px;
+    color: var(--ui-text);
+
+    .fcol-page,
+    .quant-page {
+        background: transparent;
+    }
+
+    .config-panel,
+    .side-panel,
+    .toolbar {
+        background: var(--ui-panel);
+        color: var(--ui-text);
+        border-color: var(--ui-line);
+        border-top: 2px solid #438794;
+    }
+
+    .panel-title,
+    .toolbar h2 {
+        border-inline-start: 3px solid var(--ui-accent);
+        padding-inline-start: 9px;
+        color: var(--ui-text);
+        font-size: clamp(21px, 1.65vw, 26px);
+        line-height: 1.3;
+        font-weight: 800;
+    }
+
+    .panel-desc,
+    .toolbar p,
+    .empty-hint p {
+        color: var(--ui-muted);
+        font-size: var(--card-copy-size);
+        line-height: 1.6;
+    }
+
+    .block-label {
+        color: var(--ui-accent);
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .preview-header,
+    .knit-tools {
+        background: var(--ui-raised);
+        border-color: var(--ui-line);
+
+        h3,
+        label,
+        .mesh-info,
+        .render-status {
+            color: var(--ui-text);
+        }
+    }
+
+    .el-upload-dragger {
+        border: 1px dashed #507486;
+        border-radius: 6px;
+        background: var(--ui-base);
+        box-shadow: inset 1px 2px #040b14;
+
+        &:hover,
+        &.is-dragover {
+            border-color: var(--ui-accent);
+            background: var(--ui-selected);
+        }
+    }
+
+    .upload-text,
+    .upload-hint,
+    .example-label,
+    .option-hint,
+    .step-detail,
+    .info-label {
+        color: var(--ui-muted);
+    }
+
+    .upload-icon,
+    .file-name {
+        color: var(--ui-accent);
+    }
+
+    .editor-wrap {
+        border-color: var(--ui-line);
+        &:focus-within {
+            outline: 2px solid var(--ui-accent);
+        }
+        .el-textarea__inner {
+            background: var(--ui-base);
+            color: var(--ui-text);
+            &::placeholder {
+                color: var(--ui-muted);
+            }
+        }
+    }
+
+    .el-button:not(.is-text),
+    .upload-btn,
+    .switch-btn,
+    .scheme-tab,
+    .download-link {
+        border: 1px solid var(--ui-line);
+        border-radius: 5px;
+        background: var(--ui-raised);
+        color: var(--ui-text);
+        box-shadow: inset 0 -2px #101d26;
+        font-weight: 600;
+
+        &:hover:enabled {
+            background: var(--ui-selected);
+            border-color: var(--ui-accent);
+            color: var(--ui-text);
+        }
+    }
+
+    .el-button--primary:not(.is-text),
+    .switch-btn.active,
+    .scheme-tab.active,
+    .tab-btn.active,
+    .download-link {
+        border-color: var(--ui-accent);
+        background: var(--ui-accent);
+        color: var(--ui-on-accent);
+        box-shadow: inset 0 -2px #3d9f9d;
+
+        &:hover:enabled,
+        &:any-link:hover {
+            background: #9efbef;
+            color: var(--ui-on-accent);
+        }
+    }
+
+    .el-button.is-disabled,
+    .el-button:disabled {
+        opacity: 1;
+        background: #182632;
+        border-color: #374854;
+        box-shadow: none;
+        color: #95a7b1;
+    }
+
+    button:focus-visible,
+    .download-link:focus-visible {
+        outline: 2px solid var(--ui-accent);
+        outline-offset: 2px;
+    }
+
+    .progress-panel {
+        .panel-title,
+        .block-label {
+            color: var(--ui-text);
+        }
+        .step-item {
+            background: var(--ui-panel);
+            border-color: var(--ui-line);
+            border-radius: 8px;
+
+            &.step-running {
+                border-left: 5px solid var(--ui-accent);
+            }
+            &.step-done {
+                border-left: 5px solid #6dcfaa;
+            }
+            &.step-error {
+                border-left: 5px solid #f2979b;
+            }
+            h3 {
+                color: var(--ui-text);
+                font-size: 16px;
+            }
+            .step-dot,
+            .step-status {
+                border-radius: 4px;
+                background: var(--ui-raised);
+                color: var(--ui-muted);
+            }
+            .step-status.running {
+                background: var(--ui-selected);
+                color: var(--ui-accent);
+            }
+            .step-status.done,
+            .done-icon {
+                color: #94e4bd;
+            }
+            .step-status.error,
+            .step-error {
+                color: #ffa7ad;
+            }
+        }
+    }
+
+    .view-tabs {
+        background: var(--ui-base);
+        border-radius: 6px;
+
+        .tab-btn {
+            border-radius: 3px;
+            color: var(--ui-muted);
+
+            &.active {
+                color: var(--ui-on-accent);
+            }
+        }
+    }
+
+    .canvas-area .empty-state {
+        h2 {
+            color: var(--ui-text);
+        }
+        p,
+        .empty-icon {
+            color: var(--ui-muted);
+        }
+    }
+
+    .info-item,
+    .color-table-wrap,
+    .color-table th {
+        background: var(--ui-panel);
+        border-color: var(--ui-line);
+    }
+
+    .info-value,
+    .hex-cell,
+    .cnt-cell {
+        color: var(--ui-text);
+    }
+
+    .color-table th,
+    .idx-cell {
+        color: var(--ui-muted);
+    }
+
+    .color-row {
+        &:hover,
+        &.highlight {
+            background: var(--ui-selected);
+        }
+    }
+
+    .flag-badge {
+        background: var(--ui-raised);
+        color: var(--ui-muted);
+        &.active {
+            background: var(--ui-selected);
+            color: var(--ui-accent);
+        }
+    }
+
+    .status-msg {
+        background: #133029;
+        color: #94e4bd;
+        border-color: #376c58;
+    }
+
+    .status-msg.error,
+    .notice.error {
+        background: #382129;
+        color: #ffa7ad;
+        border: 1px solid #955863;
+    }
+
+    @media (max-width: 720px) {
+        .scad-page,
+        .fcol-page,
+        .quant-page,
+        .viewer-page:has(> .config-panel) {
+            flex-direction: column;
+            overflow-y: auto;
+
+            > .config-panel,
+            > .side-panel {
+                width: 100%;
+                margin: 0;
+                overflow: visible;
+            }
+
+            > .preview-panel,
+            > .canvas-area {
+                flex: none;
+                height: max(280px, 48vh);
+            }
+
+            > .progress-panel {
+                flex: none;
+                overflow: visible;
+            }
+        }
+    }
+}

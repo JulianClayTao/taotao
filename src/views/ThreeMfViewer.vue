@@ -75,7 +75,7 @@
             class="preview"
             :aria-busy="state.busy"
             :element-loading-text="state.message"
-            element-loading-background="rgba(245, 247, 250, 0.84)"
+            element-loading-background="rgba(8, 15, 24, 0.84)"
             @dragover.prevent
             @drop.prevent="fileAction.drop"
         >
@@ -128,6 +128,7 @@
     onMounted(() => {
         try {
             ctx = SceneManager.create(viewport.value);
+            ctx.scene.background.set(0x151b22);
             ctx.scene.add(new HemisphereLight(0xffffff, 0xd9d9dd, 1.35));
             plate = new Mesh(
                 new BoxGeometry(1, 1, 1),

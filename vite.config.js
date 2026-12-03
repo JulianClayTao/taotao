@@ -25,6 +25,8 @@ export default defineConfig({
                 target: 'http://172.21.10.8:9001',
                 changeOrigin: true
             }
-        }
+        },
+        open:true,
+        host:'0.0.0.0'
     }
 });

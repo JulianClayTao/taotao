@@ -1,3 +1,24 @@
+:root {
+    color-scheme: dark;
+    --ui-base: #080f18;
+    --ui-panel: #101d2b;
+    --ui-raised: #192c3c;
+    --ui-selected: #123943;
+    --ui-line: #345061;
+    --ui-text: #edf6fc;
+    --ui-muted: #b0c3d2;
+    --ui-accent: #6de6db;
+    --ui-contact: #ffdf88;
+    --ui-on-accent: #06262a;
+    --ui-backdrop:
+        linear-gradient(#6ad6db08 1px, transparent 1px) 0 0 / 48px 48px,
+        linear-gradient(90deg, #6ad6db08 1px, transparent 1px) 0 0 / 48px 48px,
+        radial-gradient(ellipse at 82% 0%, #122b3a, transparent 58%), var(--ui-base);
+    --card-title-size: clamp(19px, 1.5vw, 24px);
+    --card-copy-size: 14px;
+    --arcade-mono: Consolas, 'Courier New', monospace;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -14,7 +35,8 @@ body,
         -apple-system,
         BlinkMacSystemFont,
         sans-serif;
-    background-color: #f0f2f5;
+    background-color: var(--ui-base);
+    color: var(--ui-text);
 }
 
 a {
@@ -29,7 +51,7 @@ a {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #c0c4cc;
+    background: #425e71;
     border-radius: 3px;
 }
 
