@@ -4,6 +4,7 @@
         <aside class="desk">
             <div class="setup">
                 <h1>麻将牌室</h1>
+                <OpponentLevel v-model="state.difficulty" />
                 <label
                     >地方玩法<select aria-label="地方玩法"
                         ><option>遵义麻将</option
@@ -132,6 +133,7 @@
 <script setup>
     import { computed, reactive, shallowRef, onBeforeUnmount } from 'vue';
 
+    import OpponentLevel from '@/components/games/OpponentLevel.vue';
     import RoundResult from '@/components/mahjong/RoundResult.vue';
     import MahjongTable from '@/components/mahjong/MahjongTable.vue';
 
@@ -146,7 +148,7 @@
         dealComplete,
         resolveClaims
     } from '@/services/mahjong/round';
-    import { chooseAction, chooseDiscard } from '@/utils/mahjong/opponent';
+    import { chooseAction, chooseDiscard, visibleCounts } from '@/utils/mahjong/opponent';
 
     const LABELS = {
         win: '胡牌',
@@ -156,7 +158,13 @@
         pong: '碰牌',
         pass: '过'
     };
-    const state = reactive({ black: true, fast: false, sound: true, selected: null });
+    const state = reactive({
+        difficulty: 'medium',
+        black: true,
+        fast: false,
+        sound: true,
+        selected: null
+    });
     const round = shallowRef(null);
     const art = createTileArt();
     const pictures = art.map((canvas) => canvas.toDataURL());
@@ -258,15 +266,34 @@
                     const options = choices(g, seat);
                     if (!options.length) continue;
                     if (seat === 0 && !forced.value) return;
-                    act(g, seat, chooseAction(g.players[seat], options));
+                    act(
+                        g,
+                        seat,
+                        chooseAction(
+                            g.players[seat],
+                            options,
+                            state.difficulty,
+                            visibleCounts(g.players, seat)
+                        )
+                    );
                 }
                 resolveClaims(g);
             } else if (g.phase === 'turn') {
                 const seat = g.actor,
                     player = g.players[seat];
-                const action = chooseAction(player, choices(g, seat));
+                const action = chooseAction(
+                    player,
+                    choices(g, seat),
+                    state.difficulty,
+                    visibleCounts(g.players, seat)
+                );
                 if (action) act(g, seat, action);
-                else if (seat !== 0) discard(g, seat, chooseDiscard(player));
+                else if (seat !== 0)
+                    discard(
+                        g,
+                        seat,
+                        chooseDiscard(player, state.difficulty, visibleCounts(g.players, seat))
+                    );
             }
             gameAction.refresh(id);
         },

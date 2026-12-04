@@ -32,7 +32,7 @@
 <script setup>
     import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 
-    import { TOOL_INSERT_MS } from '@/config/tools';
+    import { TOOL_INSERT_MS, TOOL_TRAVEL_MS } from '@/config/tools';
 
     const props = defineProps({
         start: { type: Object, required: true },
@@ -42,7 +42,6 @@
         cover: { type: String, default: '' }
     });
 
-    const TRAVEL_MS = 700;
     const animations = [];
     const trail = ref(null);
     const pulse = ref(null);
@@ -58,7 +57,7 @@
     });
 
     onMounted(async () => {
-        const travel = { duration: TRAVEL_MS, easing: 'ease-in-out', fill: 'forwards' };
+        const travel = { duration: TOOL_TRAVEL_MS, easing: 'ease-in-out', fill: 'forwards' };
         const head = pulse.value.animate({ strokeDashoffset: ['0.05', '-1'] }, travel);
         animations.push(head, trail.value.animate({ strokeDashoffset: ['1', '0'] }, travel));
         try {

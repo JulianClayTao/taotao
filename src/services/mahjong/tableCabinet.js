@@ -58,7 +58,7 @@ function rimGeometry(width, length) {
     return geometry;
 }
 
-export function addTableCabinet(scene, theme, keep) {
+export function addTableCabinet(scene, theme, keep, { dial = true, floorShadow = true } = {}) {
     function layer(width, length, bottom, height, cut, color, metalness) {
         const shape = new THREE.Shape(cutCorners(width, length, cut));
         const geometry = keep(
@@ -89,7 +89,7 @@ export function addTableCabinet(scene, theme, keep) {
     const shell = layer(width, length, bottom, 0.53, 0.55, theme.raised, 0.46);
     shell.castShadow = true;
     layer(20.94, 17.84, -0.4, 0.08, 0.54, theme.accent, 0.35);
-    layer(3.28, 2.07, 0.008, 0.04, 0.08, theme.line, 0.36);
+    if (dial) layer(3.28, 2.07, 0.008, 0.04, 0.08, theme.line, 0.36);
 
     const enamel = new THREE.Color(theme.line).lerp(new THREE.Color(theme.accent), 0.04);
     const rail = new THREE.Mesh(
@@ -116,6 +116,7 @@ export function addTableCabinet(scene, theme, keep) {
     }
     scene.add(keep(contacts));
 
+    if (!floorShadow) return rail;
     const floor = new THREE.Mesh(
         keep(new THREE.PlaneGeometry(130, 130)),
         keep(new THREE.ShadowMaterial({ opacity: 0.28, depthWrite: false }))

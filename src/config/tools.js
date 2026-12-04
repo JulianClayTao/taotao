@@ -1,5 +1,6 @@
 import { Cpu, Grid, List } from '@element-plus/icons-vue';
 
+import { arcadeGames } from '@/config/arcadeGames';
 import gearArt from '@/assets/arcade/gear.webp';
 import meshArt from '@/assets/arcade/mesh.webp';
 import vaseArt from '@/assets/arcade/vase.webp';
@@ -8,6 +9,7 @@ import mahjongArt from '@/assets/arcade/mahjong.webp';
 import paletteArt from '@/assets/arcade/palette.webp';
 
 export const TOOL_INSERT_MS = 200;
+export const TOOL_TRAVEL_MS = 700;
 
 export const toolLayouts = [
     { value: 'poster', label: '卡带', icon: Cpu },
@@ -101,7 +103,17 @@ export const tools = [
         category: '游戏',
         cartridgeArt: mahjongArt,
         posterColor: '#7caf92'
-    }
+    },
+    ...arcadeGames.map((game) => ({
+        name: game.name,
+        description: game.description,
+        path: '/games/' + game.id,
+        routeName: 'arcade-' + game.id,
+        component: () => import('@/views/ArcadeGame.vue'),
+        category: '游戏',
+        cartridgeArt: game.art,
+        posterColor: game.accent
+    }))
 ];
 
 const categoryCounts = new Map();

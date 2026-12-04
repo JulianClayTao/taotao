@@ -1,0 +1,586 @@
+.arcade-match {
+    --trim: color-mix(in srgb, var(--game-ink) 42%, #263238);
+    --surface: color-mix(in srgb, var(--game-ink) 5%, var(--ui-panel));
+    display: grid;
+    gap: 12px;
+    padding: clamp(12px, 2vw, 30px);
+    margin: 0 auto;
+    width: 100%;
+    max-width: 1800px;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-color: var(--trim) var(--ui-base);
+    align-content: start;
+    color: var(--ui-text);
+    background:
+        radial-gradient(
+            ellipse at 80% 5%,
+            color-mix(in srgb, var(--game-ink) 9%, transparent),
+            transparent 55%
+        ),
+        var(--ui-base);
+    h1,
+    h2,
+    h3,
+    p,
+    ol {
+        margin: 0;
+    }
+    small,
+    .arena-bar,
+    .panel-head h3,
+    .chronicle h3 {
+        font-family: var(--arcade-mono);
+        letter-spacing: 0.1em;
+    }
+    small {
+        color: var(--game-ink);
+        font-size: 0.76rem;
+    }
+    button,
+    select {
+        font: inherit;
+        padding: 7px 12px;
+        color: var(--ui-text);
+        background: var(--ui-raised);
+        border: 1px solid var(--trim);
+        border-radius: 4px;
+        &:focus-visible {
+            outline: 2px solid var(--ui-accent);
+            outline-offset: 3px;
+        }
+    }
+    button {
+        cursor: pointer;
+        &:hover,
+        &.current {
+            border-color: var(--ui-accent);
+            color: var(--ui-accent);
+        }
+    }
+    .match-banner,
+    .situation,
+    .commands,
+    .chronicle,
+    .arena {
+        min-width: 0;
+        border: 1px solid var(--trim);
+        background-color: var(--surface);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .match-banner {
+        grid-area: banner;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        position: relative;
+        isolation: isolate;
+        .banner-art {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(90deg, #0e161bec 8%, #0c151d9e 65%, #0c141e38),
+                var(--scene-art) center 38% / cover;
+            z-index: -1;
+        }
+        .banner-title {
+            flex: 1;
+            min-width: 112px;
+            h1 {
+                font:
+                    bold clamp(27px, 3.1vw, 52px)/1.16 Georgia,
+                    'Songti SC',
+                    serif;
+                letter-spacing: 0.09em;
+                margin: 5px 0;
+                color: #fff6e8;
+            }
+            p {
+                font-size: 0.9rem;
+                color: #e5ded1;
+            }
+        }
+        .menu {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+    }
+    .arena {
+        grid-area: arena;
+        position: relative;
+        isolation: isolate;
+        height: clamp(420px, 68dvh, 800px);
+        background: var(--ui-panel);
+        .arena-bar {
+            display: flex;
+            justify-content: space-between;
+            position: absolute;
+            z-index: 1;
+            top: 0;
+            width: 100%;
+            padding: 8px 14px;
+            pointer-events: none;
+            background: linear-gradient(#0c151eeb, transparent);
+            color: #f2eadf;
+            font-size: 11px;
+        }
+        .event-caption {
+            position: absolute;
+            bottom: 7px;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: 92%;
+            width: max-content;
+            padding: 3px 12px;
+            font-size: 12px;
+            color: #f3ece0;
+            background: #101821e8;
+            border-left: 3px solid var(--game-ink);
+            pointer-events: none;
+            animation: caption-in 0.32s ease-out;
+        }
+        .result-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: grid;
+            gap: 10px;
+            text-align: center;
+            min-width: 190px;
+            padding: 20px;
+            background: #101923f5;
+            border: 2px solid var(--game-ink);
+            box-shadow: 0 10px 40px #0009;
+            strong {
+                color: var(--game-ink);
+                font-size: 1.5rem;
+            }
+        }
+    }
+    .situation,
+    .commands,
+    .chronicle {
+        padding: 15px;
+        p,
+        li {
+            font-size: 0.88rem;
+            color: var(--ui-muted);
+            line-height: 1.55;
+        }
+        p {
+            margin-top: 6px;
+        }
+        h3 {
+            font-size: 0.92rem;
+            color: var(--game-ink);
+        }
+    }
+    .situation {
+        grid-area: status;
+        border-top: 3px solid var(--game-ink);
+        h2 {
+            font-size: clamp(17px, 1.5vw, 24px);
+            margin: 7px 0;
+        }
+        b {
+            font-size: 0.88rem;
+        }
+    }
+    .commands {
+        grid-area: command;
+        .panel-head,
+        .hand,
+        .action-list {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .panel-head {
+            justify-content: space-between;
+        }
+        .hand,
+        .action-list {
+            margin-top: 8px;
+        }
+        .action-list button {
+            font-size: 0.84rem;
+        }
+        .keyboard {
+            margin-top: 10px;
+            font-size: 0.84rem;
+            summary {
+                cursor: pointer;
+                color: var(--ui-accent);
+            }
+            label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                margin: 8px 0;
+            }
+            select {
+                max-width: 72%;
+            }
+        }
+    }
+    .chronicle {
+        grid-area: log;
+        ol {
+            list-style: none;
+            padding: 0;
+            overflow: auto;
+            max-height: 245px;
+            margin-top: 7px;
+            scrollbar-color: var(--trim) transparent;
+        }
+        li {
+            padding: 6px 0;
+            border-bottom: 1px solid #ffffff12;
+        }
+        li:first-child {
+            color: var(--ui-text);
+        }
+    }
+    dialog {
+        position: fixed;
+        margin: auto;
+        background: var(--ui-panel);
+        color: var(--ui-text);
+        border: 1px solid var(--game-ink);
+        border-radius: 6px;
+        width: min(440px, 90vw);
+        padding: 24px;
+        &::backdrop {
+            background: #050b13ba;
+        }
+        p {
+            margin: 14px 0;
+            line-height: 1.85;
+        }
+        button + button {
+            margin-left: 8px;
+        }
+    }
+    &.layout-kingdoms {
+        dialog {
+            .general-picker {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+            details {
+                margin: 12px 0;
+                summary {
+                    cursor: pointer;
+                    color: var(--game-ink);
+                }
+            }
+        }
+        grid-template-columns: minmax(190px, 1fr) minmax(0, 3fr);
+        grid-template-areas: 'banner arena' 'status arena' 'log arena' 'command command';
+        // 情报和战报按比例分配剩余高度，轮次切换不会触发牌桌重新取景。
+        grid-template-rows: max-content minmax(90px, 0.85fr) minmax(54px, 1.15fr) max-content;
+        .arena {
+            align-self: stretch;
+            height: auto;
+        }
+        .situation {
+            overflow-y: auto;
+        }
+        .chronicle {
+            display: flex;
+            flex-direction: column;
+            ol {
+                min-height: 0;
+                max-height: none;
+            }
+        }
+        .match-banner {
+            align-items: end;
+            min-height: 160px;
+            .banner-title {
+                flex-basis: 100%;
+            }
+        }
+        .commands {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-rows: 38px 64px 48px;
+            align-content: start;
+            align-items: center;
+            border-top: 3px double var(--game-ink);
+            .panel-head {
+                grid-area: 1 / 1;
+                justify-content: start;
+            }
+            > p {
+                grid-area: 1 / 2;
+                min-width: 0;
+                margin: 0 0 0 8px;
+                text-align: right;
+            }
+            .hand,
+            .action-list {
+                grid-column: 1 / -1;
+                margin: 0;
+                padding: 4px;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                button {
+                    flex: none;
+                }
+            }
+            .hand {
+                grid-row: 2;
+            }
+            .action-list {
+                grid-row: 3;
+            }
+            .hand button {
+                background: linear-gradient(135deg, #f2d8a7, #cea16b);
+                color: #493020;
+                border: 2px double #885638;
+                min-height: 54px;
+                font-family: serif;
+                font-weight: bold;
+                &.current {
+                    outline: 2px solid var(--ui-accent);
+                }
+            }
+        }
+    }
+    &.layout-werewolf {
+        &.daylight .arena {
+            border-color: #caaa88;
+        }
+        grid-template-columns: minmax(155px, 0.85fr) minmax(0, 3fr) minmax(190px, 1fr);
+        grid-template-areas: 'banner arena log' 'status arena log' 'command command log';
+        grid-template-rows: auto 1fr auto;
+        .match-banner {
+            min-height: 220px;
+            align-items: end;
+            border-radius: 52px 52px 6px 6px;
+        }
+        .arena {
+            border-radius: 90px 90px 6px 6px;
+        }
+        .chronicle ol {
+            max-height: 62dvh;
+        }
+    }
+    &.layout-xiangqi {
+        grid-template-columns: minmax(165px, 1fr) minmax(0, 2.6fr) minmax(170px, 1fr);
+        grid-template-areas: 'banner arena status' 'command arena log';
+        grid-template-rows: auto 1fr;
+        .match-banner {
+            min-height: 190px;
+            border-top: 5px double var(--game-ink);
+        }
+        .arena {
+            height: clamp(500px, 84dvh, 920px);
+            border: 5px double #a67955;
+        }
+        .chronicle {
+            align-self: start;
+        }
+    }
+    &.layout-junqi {
+        grid-template-columns: minmax(0, 2.4fr) minmax(220px, 1fr);
+        grid-template-areas: 'banner banner' 'arena status' 'arena command' 'arena log';
+        grid-template-rows: auto auto auto 1fr;
+        .match-banner {
+            min-height: 95px;
+        }
+        .arena {
+            background-position: 36% 50%;
+            border: 4px double var(--trim);
+        }
+        .situation,
+        .chronicle {
+            border-left: 4px solid var(--trim);
+        }
+    }
+    &.layout-chess {
+        grid-template-columns: minmax(0, 2.4fr) minmax(225px, 1fr);
+        grid-template-areas: 'status banner' 'arena log' 'arena command';
+        grid-template-rows: auto 1fr auto;
+        .situation {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .arena {
+            border-radius: 3px;
+            background-position: 50% 36%;
+        }
+        .chronicle ol {
+            max-height: 38dvh;
+        }
+    }
+    &.layout-gomoku {
+        grid-template-columns: minmax(0, 2.7fr) minmax(200px, 1fr);
+        grid-template-areas: 'arena banner' 'arena status' 'arena command' 'log log';
+        grid-template-rows: auto auto 1fr auto;
+        .arena {
+            border: 1px solid #6fcece;
+            box-shadow: inset 0 0 28px #46d2e655;
+        }
+        .match-banner {
+            min-height: 145px;
+        }
+        .chronicle {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            ol {
+                display: flex;
+                gap: 16px;
+                white-space: nowrap;
+                margin: 0;
+            }
+        }
+    }
+    &.layout-go {
+        grid-template-columns: minmax(165px, 1fr) minmax(0, 3fr);
+        grid-template-areas: 'banner banner' 'status arena' 'command arena' 'log arena';
+        grid-template-rows: auto auto auto 1fr;
+        .match-banner {
+            border-width: 0 0 1px;
+            border-radius: 0;
+        }
+        .banner-title {
+            display: flex;
+            gap: 16px;
+            align-items: baseline;
+            flex-wrap: wrap;
+        }
+        .arena {
+            background-position: center bottom;
+            border: 5px solid #484b3d;
+        }
+    }
+    @media (max-width: 850px) {
+        &[class*='layout-'] {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: 'banner banner' 'arena arena' 'status command' 'log log';
+            grid-template-rows: auto;
+            .match-banner {
+                min-height: 80px;
+                border-radius: 5px;
+            }
+            .arena {
+                height: clamp(375px, 65dvh, 650px);
+                border-radius: 5px;
+            }
+            .chronicle ol {
+                max-height: 140px;
+            }
+        }
+    }
+    @media (max-width: 540px) {
+        &[class*='layout-'] {
+            padding: 8px;
+            gap: 7px;
+            grid-template-columns: 100%;
+            grid-template-areas: 'banner' 'status' 'arena' 'command' 'log';
+            .match-banner,
+            .situation,
+            .commands,
+            .chronicle {
+                padding: 10px;
+            }
+            .situation {
+                display: block;
+                h2 {
+                    margin: 3px 0;
+                }
+            }
+            .arena {
+                height: clamp(325px, 54dvh, 550px);
+            }
+            .arena-bar {
+                font-size: 10px;
+            }
+            .commands button {
+                min-height: 36px;
+            }
+        }
+    }
+    @media (max-width: 850px) {
+        &.layout-kingdoms {
+            grid-template-areas: 'banner banner' 'arena arena' 'command command' 'status log';
+            grid-template-rows: repeat(4, max-content);
+        }
+        &.layout-werewolf {
+            grid-template-areas: 'banner status' 'arena arena' 'command log';
+        }
+        &.layout-junqi {
+            grid-template-areas: 'banner banner' 'status command' 'arena arena' 'log log';
+        }
+        &.layout-chess {
+            grid-template-areas: 'banner status' 'arena arena' 'log command';
+        }
+        &.layout-gomoku {
+            grid-template-areas: 'banner status' 'arena arena' 'command command' 'log log';
+        }
+    }
+    @media (max-width: 540px) {
+        &.layout-kingdoms {
+            .arena {
+                height: clamp(250px, 78vw, 385px);
+            }
+            grid-template-columns: 100%;
+            grid-template-areas: 'banner' 'arena' 'command' 'status' 'log';
+            grid-template-rows: repeat(5, max-content);
+        }
+        &.layout-werewolf {
+            grid-template-columns: 100%;
+            grid-template-areas: 'banner' 'status' 'arena' 'command' 'log';
+        }
+        &.layout-xiangqi {
+            grid-template-columns: 1fr 1fr;
+            grid-template-areas: 'banner banner' 'arena arena' 'status command' 'log log';
+        }
+        &.layout-junqi {
+            grid-template-columns: 100%;
+            grid-template-areas: 'banner' 'arena' 'status' 'command' 'log';
+            .arena {
+                height: clamp(225px, 36dvh, 400px);
+            }
+        }
+        &.layout-chess {
+            grid-template-columns: 1fr 1fr;
+            grid-template-areas: 'banner banner' 'status status' 'arena arena' 'log command';
+        }
+        &.layout-gomoku {
+            grid-template-columns: 100%;
+            grid-template-areas: 'banner' 'arena' 'command' 'log' 'status';
+        }
+        &.layout-go {
+            grid-template-columns: 1fr 1fr;
+            grid-template-areas: 'banner banner' 'arena arena' 'command status' 'log log';
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .arena .event-caption {
+            animation: none;
+        }
+    }
+}
+@keyframes caption-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}

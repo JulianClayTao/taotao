@@ -11,6 +11,8 @@
         "preview": "vite preview"
     },
     "dependencies": {
+        "@weshell/xiangqi.js": "1.0.6",
+        "chess.js": "1.4.0",
         "element-plus": "^2.14.3",
         "imagequant": "^0.1.2",
         "manifold-3d": "^3.5.5",

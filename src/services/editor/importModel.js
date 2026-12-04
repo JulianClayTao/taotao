@@ -27,16 +27,23 @@ export function releaseModel(root) {
     for (const image of bitmaps) image.close();
 }
 
-export async function importModel(file, assets, signal) {
+export async function importModel(file, assets, signal, onProgress) {
     let source;
     let dispose;
     if (/\.(3mf|stl)$/i.test(file.name)) {
-        const session = await ThreeMfLoader.load(file, { signal });
+        const session = await ThreeMfLoader.load(file, { signal, onProgress });
         source = session.model;
         dispose = () => session.dispose();
     } else {
         const viewport = { innerWidth: window.innerWidth, innerHeight: window.innerHeight };
-        const packet = await runWorker(EditorWorker, { file, assets, viewport }, signal);
+        const packet = await runWorker(
+            EditorWorker,
+            { file, assets, viewport },
+            signal,
+            [],
+            onProgress
+        );
+        onProgress?.({ stage: '创建场景对象', percent: null });
         source = unpackScene(packet);
         dispose = () => releaseModel(source);
     }

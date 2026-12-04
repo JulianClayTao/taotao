@@ -5,6 +5,7 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { handleRequest } from './handleRequest.js';
+import { readModelFile } from './readModelFile.js';
 import { packScene } from '../utils/editor/scenePacket.js';
 
 function findFile(path, files) {
@@ -15,7 +16,7 @@ function findFile(path, files) {
     return matches[0];
 }
 
-handleRequest(async ({ file, assets, viewport }) => {
+handleRequest(async ({ file, assets, viewport }, report) => {
     const manager = new LoadingManager();
     const urls = new Map();
     const pending = [];
@@ -39,9 +40,11 @@ handleRequest(async ({ file, assets, viewport }) => {
 
     try {
         const extension = file.name.split('.').pop().toLowerCase();
+        const source = await readModelFile(file, extension === 'obj', report);
+        report('解析 ' + extension.toUpperCase() + ' 模型');
         let root;
         if (extension === 'glb' || extension === 'gltf') {
-            const gltf = await new GLTFLoader(manager).parseAsync(await file.arrayBuffer(), '');
+            const gltf = await new GLTFLoader(manager).parseAsync(source, '');
             root = gltf.scene;
             root.animations = gltf.animations;
         } else {
@@ -67,7 +70,6 @@ handleRequest(async ({ file, assets, viewport }) => {
                 }
             });
             if (extension === 'obj') {
-                const source = await file.text();
                 const loader = new OBJLoader(manager);
                 const libraries = [...source.matchAll(/^\s*mtllib\s+(.+?)\s*$/gm)];
                 if (libraries.length) {
@@ -84,11 +86,12 @@ handleRequest(async ({ file, assets, viewport }) => {
             } else {
                 // FBX 相机节点读取视口尺寸；解析线程只提供这两个标量。
                 self.window = viewport;
-                root = new FBXLoader(manager).parse(await file.arrayBuffer(), '');
+                root = new FBXLoader(manager).parse(source, '');
             }
             await Promise.all(pending);
         }
         if (missing) throw new Error('模型资源读取失败：' + missing);
+        report('整理网格与材质');
         return packScene(root);
     } finally {
         for (const url of urls.values()) URL.revokeObjectURL(url);

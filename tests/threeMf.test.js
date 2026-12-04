@@ -5,6 +5,7 @@ import { strToU8, zipSync } from 'three/addons/libs/fflate.module.js';
 import { CORE, MATERIAL } from '../src/utils/threeMf/config/format.js';
 import { readPackage } from '../src/utils/threeMf/io/readPackage.js';
 import { writePackage } from '../src/utils/threeMf/io/writePackage.js';
+import { meshBatches } from '../src/utils/threeMf/preview/meshBatches.js';
 
 const production = 'http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
 const vertices =
@@ -21,6 +22,29 @@ function archive(parts) {
 function meshObject(triangle, properties = '') {
     return `<object id="1" ${properties}><mesh>${vertices}<triangles>${triangle}/></triangles></mesh></object>`;
 }
+
+test('预览按完整三角面分块，保留跨块法线、单色透明度与逐顶点颜色', () => {
+    const red = 0xff000080;
+    const green = 0x00ff00ff;
+    const mesh = {
+        positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]),
+        indices: new Uint32Array([0, 1, 2, 0, 3, 1]),
+        colors: new Uint32Array([red, red, red, red, green, red])
+    };
+    for (const knit of [false, true]) {
+        const palette = new Map();
+        const [first, second] = meshBatches(mesh, palette, knit, 1);
+        const [whole] = meshBatches(mesh, new Map(), knit);
+        assert.deepEqual([...first.points, ...second.points], [...whole.points]);
+        assert.deepEqual([...first.normals, ...second.normals], [...whole.normals]);
+        assert.equal(first.rgba, red);
+        assert.equal(first.shades, null);
+        assert.equal(first.transparent, true);
+        assert.equal(second.transparent, true);
+        assert.deepEqual(second.shades, whole.shades.subarray(12));
+        assert.deepEqual([...palette.keys()], [red, green]);
+    }
+});
 
 test('包关系、跨部件局部 ID、非毫米单位、嵌套实例和渐变颜色可往返', () => {
     const document = readPackage(

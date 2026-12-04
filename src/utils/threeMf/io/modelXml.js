@@ -3,7 +3,7 @@ import { SaxesParser } from 'saxes';
 import { CORE, MATERIAL, PRODUCTION, UNIT_SCALE } from '../config/format.js';
 
 // SAX 按块读取，网格不生成 XML 节点树；关闭标签也用于维护元数据的作用域。
-export function readXml(bytes, open, close) {
+export function readXml(bytes, open, close, onPercent) {
     const parser = new SaxesParser({ xmlns: true });
     parser.on('doctype', () => {
         throw new Error('3MF XML 不支持 DTD');
@@ -11,8 +11,15 @@ export function readXml(bytes, open, close) {
     parser.on('opentag', open);
     if (close) parser.on('closetag', close);
     const decoder = new TextDecoder('utf-8', { fatal: true });
+    let lastPercent = -1;
     for (let offset = 0; offset < bytes.length; offset += 65536) {
-        parser.write(decoder.decode(bytes.subarray(offset, offset + 65536), { stream: true }));
+        const end = Math.min(offset + 65536, bytes.length);
+        parser.write(decoder.decode(bytes.subarray(offset, end), { stream: true }));
+        if (onPercent) {
+            const percent = Math.floor((100 * end) / bytes.length);
+            if (lastPercent !== percent) onPercent(percent);
+            lastPercent = percent;
+        }
     }
     parser.write(decoder.decode()).close();
 }
@@ -47,7 +54,7 @@ function reference(tag, scale) {
     return { id: attr(tag, 'objectid'), path: path?.value, matrix };
 }
 
-export function readModel(bytes) {
+export function readModel(bytes, onPercent) {
     const objects = new Map();
     const properties = new Map();
     const build = [];
@@ -148,7 +155,8 @@ export function readModel(bytes) {
         (tag) => {
             if (tag.uri === CORE && tag.local === 'object') object = null;
             if (tag.local === 'colorgroup' || tag.local === 'basematerials') colors = null;
-        }
+        },
+        onPercent
     );
     if (!scale) throw new Error('缺少 3MF 模型根元素');
     return { objects, properties, build };

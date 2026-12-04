@@ -64,15 +64,21 @@
         <section class="preview-panel" aria-label="三维编辑视口">
             <header class="preview-header">
                 <h3>{{ props.backend }} 视口</h3>
+                <span v-if="state.ready" class="render-status">{{ state.fps ?? '—' }} FPS</span>
             </header>
             <div class="viewer-container" :aria-busy="state.busy || state.starting">
                 <div ref="canvas" class="canvas"></div>
-                <div v-if="state.busy || state.starting" class="overlay" role="status">
+                <ImportProgress
+                    v-if="state.busy"
+                    :name="state.loadingName"
+                    :index="state.fileIndex"
+                    :total="state.fileCount"
+                    :progress="state.progress"
+                    @cancel="fileAction.cancel"
+                />
+                <div v-else-if="state.starting" class="overlay" role="status">
                     <el-icon class="is-loading"><Loading /></el-icon>
-                    {{ state.starting ? '启动渲染器…' : '正在导入 ' + state.loadingName }}
-                    <el-button v-if="state.busy" size="small" @click="fileAction.cancel"
-                        >取消导入</el-button
-                    >
+                    启动渲染器…
                 </div>
                 <div v-if="state.error" class="error" role="alert">{{ state.error }}</div>
             </div>
@@ -91,6 +97,8 @@
     import { Mesh, BoxGeometry } from 'three';
     import { Box, Loading, UploadFilled } from '@element-plus/icons-vue';
 
+    import ImportProgress from './ImportProgress.vue';
+
     import { SceneManager } from '@/utils/threeScene';
     import { createViewport } from '@/services/editor/viewport';
     import { MODEL_FILE, importModel, releaseModel } from '@/services/editor/importModel';
@@ -107,9 +115,13 @@
     ];
     const state = reactive({
         ready: false,
+        fps: null,
         starting: true,
         busy: false,
         loadingName: '',
+        fileIndex: 0,
+        fileCount: 0,
+        progress: { stage: '', percent: null },
         error: '',
         items: [],
         selected: '',
@@ -133,7 +145,7 @@
                 renderer.dispose();
                 return;
             }
-            stage = createViewport(canvas.value, renderer);
+            stage = createViewport(canvas.value, renderer, viewAction.updateFrameRate);
             state.ready = true;
         } catch (error) {
             if (!startup.signal.aborted) state.error = error.message;
@@ -152,6 +164,10 @@
     });
 
     const viewAction = {
+        updateFrameRate(fps) {
+            state.fps = fps;
+        },
+
         fit() {
             const asset = models.get(state.selected);
             if (asset) stage.fit(asset.root);
@@ -181,16 +197,24 @@
             const inputs = files.filter((file) => MODEL_FILE.test(file.name));
             state.error = '';
             state.busy = true;
+            state.fileCount = inputs.length;
             try {
                 if (!inputs.length) throw new Error('请选择支持的模型文件。');
-                for (const file of inputs) {
+                for (const [index, file] of inputs.entries()) {
+                    request.signal.throwIfAborted();
+                    state.fileIndex = index + 1;
                     state.loadingName = file.name;
-                    const asset = await importModel(file, files, request.signal);
+                    state.progress = { stage: '准备读取', percent: null };
+                    const asset = await importModel(file, files, request.signal, (progress) => {
+                        if (load === request && !request.signal.aborted) state.progress = progress;
+                    });
                     if (request.signal.aborted) {
                         asset.dispose();
                         return;
                     }
+                    state.progress = { stage: '显示模型', percent: null };
                     editAction.add(asset);
+                    await new Promise(requestAnimationFrame);
                 }
             } catch (error) {
                 if (!request.signal.aborted) state.error = error.message;

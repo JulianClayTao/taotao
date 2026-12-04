@@ -8,6 +8,7 @@
             :insert-path="insertPath"
             @settled="previewAction.power"
         />
+        <CabinetSides :tool="previewCovers[0]" :launching="!!launch" />
         <div class="home-page">
             <div class="gallery">
                 <!-- 标题与布局切换 -->
@@ -123,6 +124,7 @@
     import { Search } from '@element-plus/icons-vue';
 
     import PosterWall from '@/components/PosterWall.vue';
+    import CabinetSides from '@/components/CabinetSides.vue';
     import CatalogScene from '@/components/CatalogScene.vue';
     import LaunchCircuit from '@/components/LaunchCircuit.vue';
     import ToolDirectory from '@/components/ToolDirectory.vue';
@@ -381,6 +383,8 @@
 
 <style lang="scss" scoped>
     .home-shell {
+        --catalog-width: 1536px;
+        --side-space: clamp(16px, 3.4vw, 52px);
         position: relative;
         isolation: isolate;
         height: 100%;
@@ -394,12 +398,11 @@
         color: var(--ui-text);
 
         .gallery {
-            --side-space: clamp(16px, 3.4vw, 52px);
             height: 100%;
             display: grid;
             grid-template-columns: minmax(0, 1fr);
             grid-template-rows: auto minmax(0, 1fr);
-            width: min(100%, 1536px);
+            width: min(100%, var(--catalog-width));
             margin-inline: auto;
             padding-top: 6px;
         }

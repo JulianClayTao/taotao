@@ -63,12 +63,25 @@ function averageColor(a, b) {
 
 export function buildMesh(object, resources, colorAt, defaultSlot) {
     const { positions: source, indices: faces, paint, styles } = object.mesh;
+    if (!faces.length) throw new Error('模型网格没有三角面');
+    const fallback = colorAt(defaultSlot) ?? rgba('#bfc4cc');
+    const parsed = new Map();
+    // 整件同色时直接生成导出数据，避免同时保留数百万个面的临时索引和色值。
+    if (!paint.size && !styles.size) {
+        const vertexCount = source.length / 3;
+        if (faces.some((id) => id >= vertexCount)) throw new Error('三角面引用了不存在的顶点');
+        const color = object.pid ? propertyColor(object.pid, object.pindex ?? 0) : fallback;
+        return {
+            positions: Float64Array.from(source),
+            indices: Uint32Array.from(faces),
+            colors: new Uint32Array(faces.length).fill(color),
+            sourceFaces: faces.length / 3
+        };
+    }
     const positions = source.slice();
     const midpoints = new Map();
     const leaves = [],
         shades = [];
-    const fallback = colorAt(defaultSlot) ?? rgba('#bfc4cc');
-    const parsed = new Map();
     const edge = (a, b) => (a < b ? a + '/' + b : b + '/' + a);
 
     function midpoint(a, b) {

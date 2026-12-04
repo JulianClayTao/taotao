@@ -71,7 +71,7 @@ function slicerSettings(parts) {
     return { colorAt, objects };
 }
 
-export function readPackage(bytes) {
+export function readPackage(bytes, report) {
     let totalSize = 0;
     const files = unzipSync(bytes, {
         filter(entry) {
@@ -109,7 +109,9 @@ export function readPackage(bytes) {
         if (!models.has(path)) {
             const bytes = parts.get(path);
             if (!bytes) throw new Error('找不到模型部件：' + path);
-            models.set(path, readModel(bytes));
+            const stage = '解析部件 · ' + path.split('/').pop();
+            models.set(path, readModel(bytes, report && ((percent) => report(stage, percent))));
+            report?.('组装几何与颜色');
         }
         return models.get(path);
     }

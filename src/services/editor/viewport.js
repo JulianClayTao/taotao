@@ -3,7 +3,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 
 import { ModelLoader, SceneManager } from '../../utils/threeScene.js';
 
-export function createViewport(container, renderer) {
+export function createViewport(container, renderer, onFrameRate) {
     const ctx = SceneManager.create(container, renderer);
     ctx.scene.background.set(0x101e29);
     ctx.scene.add(new HemisphereLight(0xffffff, 0x728795, 1.2));
@@ -18,6 +18,32 @@ export function createViewport(container, renderer) {
         ctx.controls.enabled = !value;
     });
     ctx.scene.add(gizmo.getHelper());
+
+    let sampleStart = null;
+    let frames = 0;
+    ctx.scene.onAfterRender = () => {
+        if (document.hidden) return;
+        const now = performance.now();
+        if (sampleStart === null) {
+            sampleStart = now;
+            return;
+        }
+        frames++;
+        const elapsed = now - sampleStart;
+        if (elapsed < 1000) return;
+        onFrameRate(Math.round((frames * 1000) / elapsed));
+        sampleStart = now;
+        frames = 0;
+    };
+
+    // 恢复标签页时重新采样，避免把后台暂停时间算进帧率。
+    function resetFrameRate() {
+        sampleStart = null;
+        frames = 0;
+        onFrameRate(null);
+    }
+
+    document.addEventListener('visibilitychange', resetFrameRate);
     return {
         ctx,
         gizmo,
@@ -32,6 +58,7 @@ export function createViewport(container, renderer) {
             }
         },
         dispose() {
+            document.removeEventListener('visibilitychange', resetFrameRate);
             gizmo.detach();
             gizmo.dispose();
             grid.dispose();
