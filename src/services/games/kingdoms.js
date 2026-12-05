@@ -92,6 +92,12 @@ export function createGame(hero, mode = 'army') {
                     ]
                         .filter(Boolean)
                         .join(' · '),
+                    // 两项禁止指定目标的锁定技没有发动事件；只展示当前实际生效的守护。
+                    ward:
+                        s.alive &&
+                        s.skills.find(
+                            (skill) => skill === '谦逊' || (skill === '空城' && s.hand.length === 0)
+                        ),
                     active: i === actor,
                     dead: !s.alive
                 };

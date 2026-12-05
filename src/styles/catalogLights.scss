@@ -50,7 +50,7 @@
     --workspace-fade-time: 0ms;
 
     &::view-transition-image-pair(root) {
-        background: var(--ui-contact);
+        background: var(--entry-ink, var(--ui-contact));
         animation: open-workspace 440ms cubic-bezier(0.3, 0, 0.2, 1) both;
     }
 
@@ -78,6 +78,136 @@
     &:not([data-workspace-reveal='/'])::view-transition-new(root),
     &[data-workspace-reveal='/']::view-transition-old(root) {
         clip-path: circle(var(--slot-radius) at var(--slot-center));
+    }
+}
+
+[data-entry-zone='tools'] {
+    --entry-ink: #89eadf;
+}
+[data-entry-zone='learn'] {
+    --entry-ink: #ffc775;
+}
+[data-entry-zone='games'] {
+    --entry-ink: #d59cff;
+}
+
+// 起点与目标页沿用同一种灯饰，装饰不会截获下一次点击。
+.entry-burst {
+    position: fixed;
+    z-index: 100;
+    width: 64px;
+    height: 64px;
+    translate: -50% -50%;
+    opacity: 0;
+    pointer-events: none;
+    color: var(--entry-ink);
+    border: 2px solid;
+    border-radius: 50%;
+    box-shadow: 0 0 14px color-mix(in srgb, currentColor 45%, transparent);
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+    }
+    &::before {
+        inset: 5px;
+        border: 1px dashed currentColor;
+        border-radius: inherit;
+    }
+    &::after {
+        inset: -6px;
+        background: conic-gradient(
+            from 20deg,
+            currentColor 0 18deg,
+            transparent 18deg 180deg,
+            currentColor 180deg 198deg,
+            transparent 198deg
+        );
+        mask-image: radial-gradient(closest-side, transparent 91%, black 92%);
+    }
+    &[data-entry-zone='learn'] {
+        border-radius: 4px;
+        rotate: 45deg;
+        border-style: dashed;
+        &::before {
+            border-style: solid;
+        }
+        &::after {
+            inset: -7px auto auto -7px;
+            width: 6px;
+            height: 6px;
+            background: #ffe5a1;
+            mask: none;
+            box-shadow:
+                70px 0 #a4dbab,
+                0 70px #ffc775,
+                70px 70px #ffe5a1;
+        }
+    }
+    &[data-entry-zone='games'] {
+        border-radius: 25%;
+        rotate: -10deg;
+        box-shadow:
+            -3px 2px #72dfdc,
+            3px -2px #fc97c3,
+            0 0 17px #bb6cec88;
+    }
+}
+[data-entry-receiver] {
+    position: relative;
+}
+.entry-echo {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    bottom: 0;
+    width: min(100%, 5.5em);
+    height: 4px;
+    pointer-events: none;
+    transform-origin: left;
+    background: linear-gradient(90deg, var(--entry-ink), #fff9dc);
+    filter: drop-shadow(0 1px 4px var(--entry-ink));
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        pointer-events: none;
+    }
+    &::before {
+        width: 12px;
+        height: 12px;
+        bottom: -4px;
+        border: 2px solid var(--entry-ink);
+        border-radius: 50%;
+        background: #14343a;
+    }
+    &::after {
+        height: clamp(20px, 0.9em, 40px);
+        width: 100%;
+        bottom: 3px;
+        background: linear-gradient(
+            0deg,
+            color-mix(in srgb, var(--entry-ink) 33%, transparent),
+            transparent
+        );
+    }
+    &[data-entry-zone='learn'] {
+        background: repeating-linear-gradient(90deg, #bb7e37 0 7px, transparent 7px 10px);
+        &::before {
+            border-radius: 0;
+            rotate: 45deg;
+            background: #fff1c9;
+        }
+    }
+    &[data-entry-zone='games'] {
+        box-shadow: 0 3px #62dcd6;
+        &::before {
+            border-radius: 0;
+            clip-path: polygon(0 0, 100% 50%, 0 100%);
+            background: #ffdb96;
+        }
     }
 }
 

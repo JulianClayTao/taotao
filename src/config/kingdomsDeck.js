@@ -53,7 +53,21 @@ export const newCardRules = {
     五谷丰登: '亮出与存活人数相同的牌，从使用者起每名角色依次挑选。',
     酒: '出牌阶段每回合限一次，强化下一张杀。自己濒死时可当场饮酒回复一点。'
 };
-export const cueDuration = 560;
-export function getCueDuration(kind) {
-    return kind === 'skill' ? 980 : cueDuration;
+export const botPause = 500;
+export const cueMotionMs = { card: 480, skill: 980, dying: 560, saved: 560 };
+const cueHoldMs = { card: 0, skill: 600, dying: 900, saved: 780 };
+
+export function getCueDuration(kind, hasCardEffect = false) {
+    // 出击立绘和群体锦囊横幅有独立的读图时间。
+    if (kind === 'card' && hasCardEffect) return cueMotionMs.card + 720;
+    const motion = cueMotionMs[kind] ?? cueMotionMs.card;
+    const hold = cueHoldMs[kind] ?? cueHoldMs.card;
+    return motion + hold;
+}
+
+// 落点显现后保留这个姿势，再用原速度收势。牌桌和技能试演共用这一时间轴。
+export function skillProgress(elapsed) {
+    const poseTime = cueMotionMs.skill * 0.8;
+    const held = Math.max(0, Math.min(elapsed - poseTime, cueHoldMs.skill));
+    return Math.min(1, (elapsed - held) / cueMotionMs.skill);
 }

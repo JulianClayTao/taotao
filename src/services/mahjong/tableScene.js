@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+import { createTableKeys } from './tableKeys.js';
 import { addTableCabinet } from './tableCabinet.js';
-import { tileSize, cabinetSize } from '../../config/mahjongTable.js';
-import { WALL_SIDES } from '../../utils/mahjong/tiles.js';
+import { tileSize } from '../../config/mahjongTable.js';
+import { meldTiles, WALL_SIDES, HONOR_SIDES } from '../../utils/mahjong/tiles.js';
 import { updateDial, readTableTheme } from '../../utils/mahjong/tableArt.js';
 import feltUrl from '@/assets/mahjong/wovenFelt.webp';
 import roomUrl from '@/assets/mahjong/arcadeRoom.webp';
 import backUrl from '@/assets/mahjong/enamelBack.webp';
+
+const MAX_RENDER_PIXELS = 6_000_000;
 
 function diceFaces() {
     return [
@@ -40,9 +43,8 @@ function makeDieMaterials() {
 }
 
 // 从玩家座位看向桌心，牌墙、手牌和副露使用同一套实体尺寸。
-export function createTable(container, art, pick) {
+export function createTable(container, art, pick, controls) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.append(renderer.domElement);
     const scene = new THREE.Scene();
     const theme = readTableTheme(container);
@@ -76,6 +78,7 @@ export function createTable(container, art, pick) {
         resources.add(item);
         return item;
     };
+    const renderKeys = createTableKeys(controls, keep, theme);
     let disposed = false;
     const loader = new THREE.TextureLoader();
     const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -150,6 +153,15 @@ export function createTable(container, art, pick) {
         face.receiveShadow = true;
         return face;
     });
+    const neutral = new THREE.Color(0xffffff);
+    const suggested = new THREE.Color(theme.contact);
+    const unavailable = new THREE.Color(0x93959a);
+    const hintMarker = new THREE.Mesh(
+        keep(new THREE.ConeGeometry(width * 0.25, length * 0.32, 4)),
+        keep(new THREE.MeshBasicMaterial({ color: theme.contact, toneMapped: false }))
+    );
+    hintMarker.rotation.z = Math.PI;
+    scene.add(hintMarker);
     const diceMaterials = makeDieMaterials();
     for (const m of diceMaterials) {
         keep(m);
@@ -190,7 +202,9 @@ export function createTable(container, art, pick) {
         current = null,
         lastEvent = null,
         started = 0,
-        selected = null;
+        selected = null,
+        recommended = null,
+        allowed = null;
     const write = (mesh, matrix) => {
         mesh.setMatrixAt(mesh.count++, matrix);
         mesh.instanceMatrix.needsUpdate = true;
@@ -227,39 +241,56 @@ export function createTable(container, art, pick) {
         offset.updateMatrix();
         offset.matrix.premultiply(temp.matrix);
         const face = faces[value];
-        if (handIndex !== null) picks.set(value + ':' + face.count, handIndex);
+        let tint = neutral;
+        if (handIndex !== null && allowed) {
+            if (allowed.includes(value)) {
+                picks.set(value + ':' + face.count, handIndex);
+                if (handIndex === recommended) {
+                    tint = suggested;
+                    hintMarker.visible = true;
+                    hintMarker.position.copy(temp.position);
+                    hintMarker.position.y += length * 0.83;
+                }
+            } else tint = unavailable;
+        }
+        face.setColorAt(face.count, tint);
+        face.instanceColor.needsUpdate = true;
         write(face, offset.matrix);
     }
     function paint(now) {
+        if (disposed) return;
         const game = current,
             event = game?.event;
         const age = reduced.matches ? 2 : (now - started) / 1000;
         for (const mesh of [ivory, backs, backPrints, ...faces]) mesh.count = 0;
         picks.clear();
+        hintMarker.visible = false;
         const deal = event?.kind === 'deal' && game.phase === 'deal';
         const progress = deal ? Math.min(1, Math.max(0, (age - 0.15) / 0.85)) : 1;
-        const remaining = game ? game.wall.length : 108;
+        const sides = game?.mode === 'guangdong' ? HONOR_SIDES : WALL_SIDES;
+        const total = sides.reduce((sum, size) => sum + size);
+        const remaining = game?.wall.length ?? total;
         const head = game ? Math.floor(game.draws * progress) : 0;
-        const wallCount = game ? Math.round(108 - (108 - remaining) * progress) : 108;
+        const wallCount = game ? Math.round(total - (total - remaining) * progress) : total;
         for (let i = 0; i < wallCount; i++) {
-            const slot = (head + i + (game?.cut ?? 0)) % 108;
+            const slot = (head + i + (game?.cut ?? 0)) % total;
             let side = 0,
                 index = slot;
-            for (const size of WALL_SIDES) {
+            for (const size of sides) {
                 if (index < size) break;
                 index -= size;
                 side++;
             }
             tile(
                 side,
-                (Math.floor(index / 2) - (WALL_SIDES[side] / 2 - 1) / 2) * pitch,
+                (Math.floor(index / 2) - (sides[side] / 2 - 1) / 2) * pitch,
                 side % 2 ? 7.25 : 5.9,
                 depth / 2 + (index % 2) * depth,
                 null
             );
         }
         for (const [seat, p] of (game?.players ?? []).entries()) {
-            const reveal = seat === 0 || game.phase === 'end';
+            const reveal = seat === 0 || p.won || game.phase === 'end';
             const rail = seat % 2 ? 8.75 : 7.3;
             const meldPitch = 3 * pitch + 0.18;
             const meldSpan = p.melds.length * meldPitch;
@@ -299,9 +330,13 @@ export function createTable(container, art, pick) {
                 n++;
             }
             for (const [group, meld] of p.melds.entries()) {
-                const count = meld.kind === 'pong' ? 3 : 4;
-                for (let j = 0; j < count; j++) {
-                    const hide = meld.kind === 'closed' && j !== 1 && game.phase !== 'end';
+                const values = meldTiles(meld);
+                for (const [j, value] of values.entries()) {
+                    const hide =
+                        meld.kind === 'closed' &&
+                        (seat !== 0 || j !== 1) &&
+                        !p.won &&
+                        game.phase !== 'end';
                     const forming = event.seat === seat && meld.tile === event.tile;
                     const slide = forming && event.kind === 'pong' ? Math.max(0, 1 - age * 3) : 0;
                     const bounce =
@@ -313,7 +348,7 @@ export function createTable(container, art, pick) {
                         first + group * meldPitch + (j === 3 ? 1 : j) * pitch + (j - 1) * slide,
                         rail,
                         depth / 2 + (j === 3 ? depth : 0) + bounce * 0.65,
-                        hide ? null : meld.tile
+                        hide ? null : value
                     );
                 }
             }
@@ -376,6 +411,7 @@ export function createTable(container, art, pick) {
             halo.position.y = 0.12;
         }
         renderer.render(scene, camera);
+        renderKeys(renderer);
         if (game && age < 1.35) frame = requestAnimationFrame(paint);
     }
     function refresh() {
@@ -386,21 +422,28 @@ export function createTable(container, art, pick) {
         const w = Math.max(1, container.clientWidth),
             h = Math.max(1, container.clientHeight),
             aspect = w / h;
-        // 从座位略微俯视，为远端机台和对家手牌留出间距。
-        const elevation = THREE.MathUtils.degToRad(22);
-        const headroom = THREE.MathUtils.clamp(0.09 * aspect, 0.2, 0.32);
-        const bottomMargin = 0.033;
+        // 小屏按设备密度显示牌纹，大视口按像素总量控制显存和绘制开销。
+        const budgetRatio = Math.max(1, Math.sqrt(MAX_RENDER_PIXELS / (w * h)));
+        const pixelRatio = Math.min(window.devicePixelRatio, 3, budgetRatio);
+        if (camera.view?.fullWidth === w && camera.view.fullHeight === h) {
+            if (renderer.getPixelRatio() === pixelRatio) return;
+        }
+        // 提高俯角优先展示牌河；允许近端桌裙出画，四家牌面始终保留。
+        const elevation = THREE.MathUtils.degToRad(44);
+        const headroom = 0.075;
+        // 小桌将操作键放在近桌沿，给键帽留出固定的触控高度。
+        const bottomMargin = w <= 560 ? Math.min(0.27, 58 / h) : 0.025;
         const tableHeight = 1 - headroom - bottomMargin;
         const sin = Math.sin(elevation),
             cos = Math.cos(elevation);
-        const targetZ = 3.6;
+        const targetZ = 1.25;
         const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         let distance = 0;
-        // 同时容纳前桌沿、后排立牌和玩家选中后抬起的牌。
+        // 以四排牌的外沿取景，窄屏按侧排限宽，宽屏按前后排限高。
         for (const [x, y, z] of [
-            [cabinetSize.width / 2, cabinetSize.bottom, cabinetSize.length / 2],
-            [cabinetSize.width / 2, 0, cabinetSize.length / 2],
-            [9.1, 1.15, -7.65],
+            [7, 0, 8],
+            [9.4, 1.15, -7.65],
+            [9.4, 1.1, 6.3],
             [6.6, 1.45, 7.95]
         ]) {
             const dz = z - targetZ;
@@ -414,7 +457,7 @@ export function createTable(container, art, pick) {
         camera.position.set(0, distance * sin, targetZ + distance * cos);
         camera.lookAt(0, 0, targetZ);
         camera.setViewOffset(w, h, 0, (h * (bottomMargin - headroom)) / 2, w, h);
-        renderer.setSize(w, h);
+        renderer.setDrawingBufferSize(w, h, pixelRatio);
         refresh();
     }
     function pointer(event) {
@@ -453,22 +496,31 @@ export function createTable(container, art, pick) {
 
     const observer = new ResizeObserver(resize);
     observer.observe(container);
+    window.addEventListener('resize', resize);
     renderer.domElement.addEventListener('click', pointer);
     resize();
     return {
-        update(game, selection) {
+        pressKey() {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(paint);
+        },
+        refresh,
+        update(game, selection, suggestion, legalTiles) {
             if (game?.event !== lastEvent) started = performance.now();
             lastEvent = game?.event;
             updateDial(dial, game, theme);
             dialMap.needsUpdate = true;
             current = game;
             selected = selection;
+            recommended = suggestion;
+            allowed = legalTiles;
             refresh();
         },
         dispose() {
             disposed = true;
             cancelAnimationFrame(frame);
             observer.disconnect();
+            window.removeEventListener('resize', resize);
             renderer.domElement.removeEventListener('click', pointer);
             for (const mesh of [ivory, backs, backPrints, sparks, ...faces]) mesh.dispose();
             for (const item of resources) item.dispose();

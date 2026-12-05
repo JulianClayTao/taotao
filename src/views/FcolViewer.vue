@@ -4,7 +4,9 @@
         <div class="config-panel">
             <!-- 上传 GLB -->
             <div class="panel-block">
-                <p class="block-label">1. 上传 GLB 模型</p>
+                <div class="workspace-heading"
+                    ><p class="block-label">1. 上传 GLB 模型</p><ReturnLink inline
+                /></div>
                 <el-upload
                     class="file-upload"
                     drag
@@ -206,6 +208,7 @@
     import { ElMessage } from 'element-plus';
     import { Document, RefreshLeft, UploadFilled } from '@element-plus/icons-vue';
 
+    import ReturnLink from '@/components/ReturnLink.vue';
     import PreviewHint from '@/components/PreviewHint.vue';
 
     import { ModelLoader, SceneManager } from '@/utils/threeScene';

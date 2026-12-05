@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { quantizePixels } from './quantization/quantizePixels.js';
 import { findTexturedMesh } from './quantization/findTexturedMesh.js';
 
 /**
@@ -23,63 +24,11 @@ export const QuantizeModel = {
 
         const { mesh, texture } = target;
         const imageData = this._getTextureImageData(texture);
-        const { data: pixels, width, height } = imageData;
+        const { width, height } = imageData;
         const uvAttr = this._getUvAttribute(mesh.geometry, texture);
         if (!uvAttr) throw new Error('模型缺少 UV 属性');
 
-        // ===== 1. 使用 imagequant 量化贴图得到调色板 =====
-        const { Imagequant, ImagequantImage } = await import('imagequant');
-        const rgba = new Uint8Array(pixels.buffer);
-        const iqImage = new ImagequantImage(rgba, width, height, 0);
-        const iq = new Imagequant();
-        iq.set_max_colors(colorCount);
-        iq.set_quality(0, 100);
-        iq.set_speed(1); // 最高质量
-        const quantizedPng = iq.process(iqImage);
-
-        // 解码量化 PNG 提取调色板（imagequant 输出可能有 dithering）
-        const quantizedImageData = await this._decodePng(quantizedPng);
-        const qPixels = quantizedImageData.data;
-        const qWidth = quantizedImageData.width;
-        const qHeight = quantizedImageData.height;
-
-        // 从量化图像提取实际调色板颜色
-        const paletteSet = new Map();
-        for (let i = 0; i < qWidth * qHeight; i++) {
-            const r = qPixels[i * 4];
-            const g = qPixels[i * 4 + 1];
-            const b = qPixels[i * 4 + 2];
-            const key = `${r}_${g}_${b}`;
-            if (!paletteSet.has(key)) {
-                paletteSet.set(key, { index: paletteSet.size, rgb: [r, g, b] });
-            }
-        }
-        const palette = Array.from(paletteSet.values())
-            .sort((a, b) => a.index - b.index)
-            .map((entry) => entry.rgb);
-
-        // 不使用 imagequant 的 dithered 输出做标签，而是自己对原始贴图做最近邻映射
-        // 这样每个像素严格对应一个调色板颜色，不会有抖动杂点
-        const labelMap = new Uint8Array(width * height);
-        for (let i = 0; i < width * height; i++) {
-            const offset = i * 4;
-            const r = pixels[offset];
-            const g = pixels[offset + 1];
-            const b = pixels[offset + 2];
-            let nearest = 0;
-            let nearestDist = Infinity;
-            for (let p = 0; p < palette.length; p++) {
-                const dr = r - palette[p][0];
-                const dg = g - palette[p][1];
-                const db = b - palette[p][2];
-                const dist = dr * dr + dg * dg + db * db;
-                if (dist < nearestDist) {
-                    nearestDist = dist;
-                    nearest = p;
-                }
-            }
-            labelMap[i] = nearest;
-        }
+        const { palette, labelMap } = await quantizePixels(imageData, colorCount);
 
         // ===== 2. UV 光栅化：面片 → 像素标签投票 =====
         const faceLabels = this._resolveFaceLabels(
@@ -118,16 +67,6 @@ export const QuantizeModel = {
             },
             debugOriginalImage: await this._getTextureDataUrl(texture)
         };
-    },
-
-    // ===== 解码 PNG =====
-    async _decodePng(pngBytes) {
-        const blob = new Blob([pngBytes], { type: 'image/png' });
-        const bitmap = await createImageBitmap(blob, { colorSpaceConversion: 'none' });
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        const ctx = canvas.getContext('2d', { colorSpace: 'srgb' });
-        ctx.drawImage(bitmap, 0, 0);
-        return ctx.getImageData(0, 0, bitmap.width, bitmap.height, { colorSpace: 'srgb' });
     },
 
     // ===== 面片标签投票 =====

@@ -4,7 +4,7 @@ import { deinterleaveGeometry } from 'three/addons/utils/BufferGeometryUtils.js'
 import { packGeometry, unpackGeometry } from '../geometryPacket.js';
 
 // 保留 Three.js 原有的层级、骨架和材质引用，顶点数组与位图直接移交给视口。
-export function packScene(root) {
+export function packScene(root, reuseBounds = false) {
     const meta = {
         geometries: {},
         materials: {},
@@ -22,8 +22,8 @@ export function packScene(root) {
     root.updateMatrixWorld(true);
     root.traverse((node) => {
         if (node.isSkinnedMesh || node.isInstancedMesh) {
-            node.computeBoundingBox();
-            node.computeBoundingSphere();
+            if (!reuseBounds || !node.boundingBox) node.computeBoundingBox();
+            if (!reuseBounds || !node.boundingSphere) node.computeBoundingSphere();
             bounds[node.uuid] = {
                 box: node.boundingBox.toJSON(),
                 sphere: node.boundingSphere.toJSON()
@@ -32,7 +32,7 @@ export function packScene(root) {
         const geometry = node.geometry;
         if (geometry && !meta.geometries[geometry.uuid]) {
             deinterleaveGeometry(geometry);
-            const packet = packGeometry(geometry);
+            const packet = packGeometry(geometry, reuseBounds);
             for (const buffer of packet.transfer) transfer.add(buffer);
             const morphs = {};
             for (const [name, targets] of Object.entries(geometry.morphAttributes)) {

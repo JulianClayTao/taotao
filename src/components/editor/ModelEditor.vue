@@ -5,25 +5,61 @@
         @dragover.prevent
         @drop.prevent="fileAction.drop"
     >
+        <!-- 返回入口与视口信息共用编辑器首行 -->
+        <header class="editor-bar">
+            <ReturnLink inline />
+            <h3>{{ props.backend }} 视口</h3>
+            <span v-if="state.ready" class="render-status">{{ state.fps ?? '—' }} FPS</span>
+            <div class="file-actions" role="group" aria-label="模型文件">
+                <button
+                    type="button"
+                    aria-label="导入模型"
+                    aria-haspopup="dialog"
+                    :disabled="!state.ready"
+                    @click="fileAction.open()"
+                >
+                    <el-icon><UploadFilled /></el-icon
+                    ><span>导入<span class="wide-word">模型</span></span>
+                </button>
+                <button
+                    class="export-button"
+                    type="button"
+                    aria-label="导出模型"
+                    title="将场景中的模型导出为 GLB"
+                    :disabled="!state.items.length || state.exporting"
+                    @click="fileAction.save"
+                >
+                    <el-icon><Download /></el-icon
+                    ><span
+                        >{{ state.exporting ? '导出中' : '导出'
+                        }}<span v-if="!state.exporting" class="wide-word">模型</span></span
+                    >
+                </button>
+            </div>
+        </header>
+
         <!-- 本地导入、对象选择和编辑工具 -->
         <aside class="side-panel">
-            <div class="panel-block">
-                <h2>导入模型</h2>
-                <input ref="picker" type="file" multiple hidden @change="fileAction.select" />
+            <div class="tool-rail" role="group" aria-label="模型工具">
                 <button
-                    class="import-zone"
+                    v-for="menu in MENUS"
+                    :key="menu.id"
                     type="button"
-                    :disabled="!state.ready || state.busy"
-                    @click="picker.click()"
+                    :aria-expanded="state.panel === menu.id"
+                    :aria-controls="'panel-' + menu.id"
+                    @click="state.panel = state.panel === menu.id ? '' : menu.id"
                 >
-                    <el-icon><UploadFilled /></el-icon>
-                    <strong>选择或拖入模型</strong>
-                    <small>STL · GLB · GLTF · OBJ · 3MF · FBX</small>
+                    <el-icon><component :is="menu.icon" /></el-icon>{{ menu.label }}
                 </button>
-                <p>有外部贴图、BIN 或 MTL 时，请与模型一起选择。</p>
             </div>
 
-            <div class="panel-block">
+            <!-- 场景对象面板贴在竖栏右侧，可随时收起 -->
+            <section
+                v-show="state.panel === 'objects'"
+                id="panel-objects"
+                class="object-panel panel-block"
+                aria-label="场景对象"
+            >
                 <header
                     ><h2>场景对象</h2><span>{{ state.items.length }}</span></header
                 >
@@ -38,101 +74,123 @@
                         </button>
                     </li>
                 </ul>
-                <p v-else>场景为空。导入文件或添加立方体开始编辑。</p>
-                <el-button size="small" :disabled="!state.ready" @click="editAction.addCube"
-                    >添加立方体</el-button
+                <p v-else>场景为空。导入模型或添加立方体开始编辑。</p>
+            </section>
+            <section
+                v-show="state.panel === 'geometry'"
+                id="panel-geometry"
+                class="object-panel panel-block"
+                aria-label="基础几何"
+            >
+                <h2>基础几何</h2>
+                <button
+                    class="add-object"
+                    type="button"
+                    :disabled="!state.ready"
+                    @click="editAction.addCube"
+                    >添加立方体</button
                 >
-            </div>
-
-            <div class="panel-block">
-                <h2>对象变换</h2>
-                <div class="choices">
-                    <button
-                        v-for="tool in MODES"
-                        :key="tool.mode"
-                        :aria-pressed="state.mode === tool.mode"
-                        :disabled="!state.selected"
-                        @click="editAction.mode(tool.mode)"
-                        >{{ tool.name }}</button
-                    >
-                </div>
-                <p v-if="state.selected">拖动视口中的彩色手柄调整选中对象。</p>
-            </div>
+            </section>
         </aside>
 
         <!-- 当前版本的模型视口与任务反馈 -->
         <section class="preview-panel" aria-label="三维编辑视口">
-            <header class="preview-header">
-                <h3>{{ props.backend }} 视口</h3>
-                <span v-if="state.ready" class="render-status">{{ state.fps ?? '—' }} FPS</span>
-            </header>
-            <div class="viewer-container" :aria-busy="state.busy || state.starting">
+            <div class="viewer-container" :aria-busy="state.starting">
                 <div ref="canvas" class="canvas"></div>
-                <ImportProgress
-                    v-if="state.busy"
-                    :name="state.loadingName"
-                    :index="state.fileIndex"
-                    :total="state.fileCount"
-                    :progress="state.progress"
-                    @cancel="fileAction.cancel"
-                />
-                <div v-else-if="state.starting" class="overlay" role="status">
+                <div v-if="state.starting" class="overlay" role="status">
                     <el-icon class="is-loading"><Loading /></el-icon>
                     启动渲染器…
                 </div>
                 <div v-if="state.error" class="error" role="alert">{{ state.error }}</div>
             </div>
-            <footer
-                ><span>拖动旋转视角 · 滚轮缩放</span>
-                <el-button size="small" :disabled="!state.selected" @click="viewAction.fit"
-                    >聚焦选中对象</el-button
+            <!-- 视口操作浮在底部，按键之外仍可拖动模型视角 -->
+            <div class="transform-dock" role="group" aria-label="选中对象操作">
+                <button
+                    v-for="tool in MODES"
+                    :key="tool.mode"
+                    type="button"
+                    :aria-pressed="state.mode === tool.mode"
+                    :disabled="!state.selected"
+                    @click="editAction.mode(tool.mode)"
                 >
-            </footer>
+                    <el-icon><component :is="tool.icon" /></el-icon>{{ tool.name }}
+                </button>
+                <button
+                    class="fit-button"
+                    type="button"
+                    aria-label="聚焦选中对象"
+                    :disabled="!state.selected"
+                    @click="viewAction.fit"
+                >
+                    <el-icon><Aim /></el-icon>聚焦
+                </button>
+            </div>
         </section>
+
+        <!-- 弹框确认后才将预览对象交给编辑场景 -->
+        <ModelImportDialog
+            v-if="importFiles"
+            :initial-files="importFiles"
+            :render-action="renderAction"
+            @close="importFiles = null"
+            @confirm="fileAction.commit"
+        />
     </section>
 </template>
 
 <script setup>
-    import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
+    import { ref, reactive, onMounted, shallowRef, onBeforeUnmount } from 'vue';
     import { Mesh, BoxGeometry } from 'three';
-    import { Box, Loading, UploadFilled } from '@element-plus/icons-vue';
+    import {
+        Aim,
+        Box,
+        Rank,
+        Loading,
+        Download,
+        Collection,
+        RefreshRight,
+        UploadFilled,
+        ScaleToOriginal
+    } from '@element-plus/icons-vue';
 
-    import ImportProgress from './ImportProgress.vue';
+    import ModelImportDialog from './ModelImportDialog.vue';
+    import ReturnLink from '@/components/ReturnLink.vue';
 
     import { SceneManager } from '@/utils/threeScene';
     import { createViewport } from '@/services/editor/viewport';
-    import { MODEL_FILE, importModel, releaseModel } from '@/services/editor/importModel';
+    import { exportScene } from '@/services/editor/exportScene';
+    import { releaseModel } from '@/services/editor/importModel';
 
     const props = defineProps({
         backend: { type: String, required: true },
         renderAction: { type: Object, required: true }
     });
 
+    const MENUS = [
+        { id: 'objects', label: '场景对象', icon: Collection },
+        { id: 'geometry', label: '基础几何', icon: Box }
+    ];
     const MODES = [
-        { mode: 'translate', name: '移动' },
-        { mode: 'rotate', name: '旋转' },
-        { mode: 'scale', name: '缩放' }
+        { mode: 'translate', name: '移动', icon: Rank },
+        { mode: 'rotate', name: '旋转', icon: RefreshRight },
+        { mode: 'scale', name: '缩放', icon: ScaleToOriginal }
     ];
     const state = reactive({
         ready: false,
         fps: null,
         starting: true,
-        busy: false,
-        loadingName: '',
-        fileIndex: 0,
-        fileCount: 0,
-        progress: { stage: '', percent: null },
+        panel: '',
+        exporting: false,
         error: '',
         items: [],
         selected: '',
         mode: 'translate'
     });
-    const picker = ref(null);
+    const importFiles = shallowRef(null);
     const canvas = ref(null);
     const models = new Map();
     let stage;
     const startup = new AbortController();
-    let load;
     let observer;
     let cubeCount = 0;
 
@@ -156,7 +214,6 @@
 
     onBeforeUnmount(() => {
         startup.abort();
-        load?.abort();
         observer?.disconnect();
         stage?.dispose();
         for (const asset of models.values()) asset.dispose();
@@ -175,52 +232,35 @@
     };
 
     const fileAction = {
-        select(event) {
-            const files = Array.from(event.target.files);
-            event.target.value = '';
-            fileAction.open(files);
+        async save() {
+            if (state.exporting || !models.size) return;
+            state.exporting = true;
+            state.error = '';
+            try {
+                await exportScene(
+                    Array.from(models.values(), (asset) => asset.root),
+                    startup.signal
+                );
+            } catch (error) {
+                if (!startup.signal.aborted) state.error = '导出失败：' + error.message;
+            } finally {
+                if (!startup.signal.aborted) state.exporting = false;
+            }
+        },
+
+        open(files = []) {
+            if (state.ready && !importFiles.value) importFiles.value = files;
         },
 
         drop(event) {
-            fileAction.open(Array.from(event.dataTransfer.files));
+            const files = Array.from(event.dataTransfer.files);
+            if (files.length) fileAction.open(files);
         },
 
-        cancel() {
-            load?.abort();
-        },
-
-        async open(files) {
-            if (!files.length || !stage) return;
-            load?.abort();
-            const request = new AbortController();
-            load = request;
-            const inputs = files.filter((file) => MODEL_FILE.test(file.name));
-            state.error = '';
-            state.busy = true;
-            state.fileCount = inputs.length;
-            try {
-                if (!inputs.length) throw new Error('请选择支持的模型文件。');
-                for (const [index, file] of inputs.entries()) {
-                    request.signal.throwIfAborted();
-                    state.fileIndex = index + 1;
-                    state.loadingName = file.name;
-                    state.progress = { stage: '准备读取', percent: null };
-                    const asset = await importModel(file, files, request.signal, (progress) => {
-                        if (load === request && !request.signal.aborted) state.progress = progress;
-                    });
-                    if (request.signal.aborted) {
-                        asset.dispose();
-                        return;
-                    }
-                    state.progress = { stage: '显示模型', percent: null };
-                    editAction.add(asset);
-                    await new Promise(requestAnimationFrame);
-                }
-            } catch (error) {
-                if (!request.signal.aborted) state.error = error.message;
-            } finally {
-                if (load === request) state.busy = false;
-            }
+        commit(assets) {
+            editAction.add(assets);
+            state.panel = '';
+            importFiles.value = null;
         }
     };
 
@@ -232,15 +272,17 @@
             );
             root.name = '立方体 ' + ++cubeCount;
             root.position.y = 10;
-            editAction.add({ root, dispose: () => releaseModel(root) });
+            editAction.add([{ root, dispose: () => releaseModel(root) }]);
         },
 
-        add(asset) {
-            const { root } = asset;
-            models.set(root.uuid, asset);
-            stage.ctx.scene.add(root);
-            state.items.push({ id: root.uuid, name: root.name });
-            editAction.select(root.uuid);
+        add(assets) {
+            for (const asset of assets) {
+                const { root } = asset;
+                models.set(root.uuid, asset);
+                stage.ctx.scene.add(root);
+                state.items.push({ id: root.uuid, name: root.name });
+            }
+            editAction.select(assets[assets.length - 1].root.uuid);
             viewAction.fit();
         },
 
@@ -263,6 +305,116 @@
         p,
         ul {
             margin: 0;
+        }
+        .tool-rail {
+            display: grid;
+            gap: 5px;
+            padding: 8px 4px;
+            button {
+                display: grid;
+                place-items: center;
+                gap: 5px;
+                padding: 10px 0;
+                border: 1px solid transparent;
+                border-radius: 8px;
+                background: transparent;
+                color: var(--ui-muted);
+                font-size: 12px;
+                .el-icon {
+                    font-size: 20px;
+                }
+                &:enabled:hover,
+                &[aria-expanded='true'] {
+                    color: var(--ui-accent);
+                    background: var(--ui-selected);
+                    border-color: var(--ui-line);
+                }
+            }
+        }
+        .object-panel {
+            position: absolute;
+            top: 6px;
+            left: 100%;
+            width: min(220px, calc(100vw - 96px));
+            max-height: calc(100% - 84px);
+            overflow: auto;
+            border: 1px solid var(--ui-line);
+            border-radius: 0 10px 10px 0;
+            background: var(--ui-panel);
+            box-shadow: 6px 6px 18px #06101850;
+        }
+        .file-actions {
+            display: flex;
+            gap: 6px;
+            margin-inline-end: 8px;
+            button {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 7px 10px;
+                border: 1px solid var(--ui-line);
+                border-radius: 6px;
+                background: var(--ui-panel);
+                color: var(--ui-text);
+                white-space: nowrap;
+                font-size: 13px;
+                &.export-button {
+                    border-color: #4d827f;
+                    background: #1b403f;
+                    color: #c8f4e5;
+                }
+                &:enabled:hover {
+                    border-color: var(--ui-accent);
+                }
+            }
+            @media (max-width: 560px) {
+                gap: 4px;
+                margin-inline-end: 4px;
+                button {
+                    padding: 7px 6px;
+                    gap: 3px;
+                }
+                .wide-word {
+                    display: none;
+                }
+            }
+        }
+        .transform-dock {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 2px;
+            padding: 4px;
+            border: 1px solid #44616b;
+            border-radius: 12px;
+            background: #162b35f5;
+            box-shadow: 0 3px 12px #030a124d;
+            button {
+                display: grid;
+                place-items: center;
+                gap: 5px;
+                min-width: clamp(36px, 4vw, 50px);
+                padding: 7px 4px;
+                border: 0;
+                background: transparent;
+                border-radius: 7px;
+                color: var(--ui-muted);
+                font-size: 12px;
+                .el-icon {
+                    font-size: 17px;
+                }
+                &:enabled:hover,
+                &[aria-pressed='true']:enabled {
+                    background: var(--ui-selected);
+                    color: var(--ui-accent);
+                }
+            }
+            .fit-button {
+                border-left: 1px solid var(--ui-line);
+                border-radius: 0 7px 7px 0;
+            }
         }
         .panel-block {
             display: grid;
@@ -295,10 +447,10 @@
         }
         button:disabled {
             cursor: default;
+            opacity: 0.6;
         }
-        .import-zone,
-        .object,
-        .choices button {
+        .add-object,
+        .object {
             border: 1px solid var(--ui-line);
             background: var(--ui-raised);
             color: var(--ui-text);
@@ -313,16 +465,8 @@
                 opacity: 0.55;
             }
         }
-        .import-zone {
-            padding: 18px 8px;
-            display: grid;
-            gap: 6px;
-            justify-items: center;
-            border-style: dashed;
-            .el-icon {
-                font-size: 24px;
-                color: var(--ui-accent);
-            }
+        .add-object {
+            padding: 8px;
         }
         .object {
             width: 100%;
@@ -332,14 +476,6 @@
             gap: 8px;
             padding: 8px;
             overflow-wrap: anywhere;
-        }
-        .choices {
-            display: flex;
-            gap: 5px;
-            button {
-                padding: 5px 12px;
-                font-size: 13px;
-            }
         }
         .viewer-container {
             .canvas {
@@ -366,20 +502,11 @@
                 gap: 8px;
             }
             .error {
-                bottom: 12px;
+                bottom: 88px;
                 color: #ffb2aa;
                 overflow-wrap: anywhere;
                 max-width: 90%;
             }
-        }
-        footer {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 8px 14px;
-            color: var(--ui-muted);
-            font-size: 12px;
         }
     }
 </style>

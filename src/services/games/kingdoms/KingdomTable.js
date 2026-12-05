@@ -75,10 +75,11 @@ export class KingdomTable {
         const cue = { kind, name, seat, target, serial: ++this.serial };
         if (convertedTo) cue.convertedTo = convertedTo;
         this.cues.push(cue);
+        return cue;
     }
 
-    skill(i, name, convertedTo) {
-        this.cue('skill', name, i, i, convertedTo);
+    skill(i, name, convertedTo, target = i) {
+        this.cue('skill', name, i, target, convertedTo);
         this.log.record(this.title(i) + ' 发动' + name, i, '技能');
     }
 

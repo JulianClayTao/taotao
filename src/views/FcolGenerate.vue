@@ -4,7 +4,9 @@
         <div class="config-panel">
             <!-- 上传区域 -->
             <div class="panel-block">
-                <p class="block-label">模型文件</p>
+                <div class="workspace-heading"
+                    ><p class="block-label">模型文件</p><ReturnLink inline
+                /></div>
                 <el-upload
                     class="fcol-upload"
                     drag
@@ -202,6 +204,8 @@
     import { reactive, onBeforeUnmount } from 'vue';
     import { ElMessage } from 'element-plus';
     import { Check, Loading, Download, UploadFilled } from '@element-plus/icons-vue';
+
+    import ReturnLink from '@/components/ReturnLink.vue';
 
     import { pollTask, submitTask } from '@/services/fcolTasks';
 

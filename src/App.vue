@@ -1,63 +1,116 @@
 <template>
     <div class="app-container">
         <!-- 品牌标识与工具页返回入口 -->
-        <header class="app-header" :class="{ 'catalog-header': shownRoute.path === '/' }">
-            <router-link
-                v-if="shownRoute.path === '/'"
+        <header
+            v-if="shownRoute.meta.directory || shownRoute.meta.section === 'games'"
+            :key="shownRoute.name"
+            class="app-header"
+            :class="{
+                'catalog-header': shownRoute.name === 'games',
+                'workshop-header': ['tools', 'learn'].includes(shownRoute.name),
+                'school-header': shownRoute.name === 'learn'
+            }"
+        >
+            <ReturnLink
+                v-if="shownRoute.name === 'games'"
                 v-panel-press
                 to="/"
-                class="logo panel-control"
-                aria-label="TaoTao Tools 首页"
-            >
-                <BrandMarquee />
-            </router-link>
-
-            <router-link
-                v-else
+                class="logo section-brand panel-control"
+                aria-label="返回首页大厅"
+                ><BrandMarquee
+            /></ReturnLink>
+            <ReturnLink
+                v-else-if="shownRoute.meta.directory"
                 to="/"
-                class="back-link"
-                @click.capture.left.exact="navigationAction.returnToCatalog"
+                class="section-brand"
+                aria-label="返回首页大厅"
             >
-                <el-icon :size="18" aria-hidden="true"><Back /></el-icon>
-                返回工具库
-            </router-link>
+                <span class="workshop-brand"> <BrandSeal /><b>TaoTao</b> </span>
+            </ReturnLink>
 
-            <!-- 首页顶栏的本地时钟 -->
-            <DigitalClock v-if="shownRoute.path === '/'" />
+            <ReturnLink
+                ref="backLink"
+                :to="backPath"
+                :label="backLabel"
+                class="back-link"
+                :data-entry-receiver="!shownRoute.meta.directory ? '' : null"
+            />
+
+            <!-- 品牌和返回键在左侧，分区表盘在导轨右端 -->
+            <span
+                v-if="['tools', 'learn'].includes(shownRoute.name)"
+                class="workshop-track"
+                aria-hidden="true"
+            ></span>
+            <DigitalClock v-if="shownRoute.meta.directory" :variant="shownRoute.name" />
         </header>
 
         <!-- 当前页面 -->
-        <main class="app-main" :class="{ 'tool-workspace': shownRoute.path !== '/' }">
+        <main
+            class="app-main"
+            :class="{ 'tool-workspace': !shownRoute.meta.directory && shownRoute.name !== 'Home' }"
+        >
             <router-view v-slot="{ Component }" :route="shownRoute">
-                <component :is="Component" ref="page" />
+                <component
+                    :is="Component"
+                    :key="shownRoute.name"
+                    ref="page"
+                    v-bind="shownRoute.name === 'Home' ? { returnTrip } : {}"
+                />
             </router-view>
         </main>
     </div>
 </template>
 
 <script setup>
-    import { watch, nextTick, shallowRef } from 'vue';
+    import { watch, computed, nextTick, shallowRef } from 'vue';
     import { useRouter } from 'vue-router';
-    import { Back } from '@element-plus/icons-vue';
 
+    import BrandSeal from '@/components/BrandSeal.vue';
+    import ReturnLink from '@/components/ReturnLink.vue';
     import BrandMarquee from '@/components/BrandMarquee.vue';
     import DigitalClock from '@/components/DigitalClock.vue';
 
     import { vPanelPress } from '@/utils/panelPress';
-    import { playSlotTransition } from '@/services/revealWorkspace';
+    import { createEntryBurst, playSlotTransition } from '@/services/revealWorkspace';
+    import '@/styles/catalogLights.scss';
 
     const router = useRouter();
     const shownRoute = shallowRef(router.currentRoute.value);
     const page = shallowRef(null);
+    const backLink = shallowRef(null);
+    const returnTrip = shallowRef(null);
+
+    const backPath = computed(() =>
+        shownRoute.value.meta.directory ? '/' : '/' + (shownRoute.value.meta.section ?? 'tools')
+    );
+    const backLabel = computed(
+        () =>
+            ({
+                '/': '返回大厅',
+                '/learn': '返回学习馆',
+                '/games': '返回游戏厅',
+                '/tools': '返回工具库'
+            })[backPath.value]
+    );
 
     watch(router.currentRoute, async (to, from, onCleanup) => {
-        if (to.name !== 'Home' || !from.matched.length || from.name === 'Home') {
+        if (to.name === 'Home' && from.meta.section && shownRoute.value.name !== 'Home') {
+            await navigationAction.showHall(to, from.meta.section, onCleanup);
+            return;
+        }
+        returnTrip.value = null;
+        if (
+            !['games', 'tools'].includes(to.name) ||
+            from.meta.section !== to.name ||
+            from.meta.directory
+        ) {
             shownRoute.value = to;
             return;
         }
         // 等旧编辑页被捕获，再挂载已恢复筛选和滚动位置的目录。
         await playSlotTransition(
-            to.path,
+            '/',
             async () => {
                 shownRoute.value = to;
                 await nextTick();
@@ -69,16 +122,58 @@
     });
 
     const navigationAction = {
-        returnToCatalog(event) {
-            const previous = router.options.history.state.back;
-            if (!previous || router.resolve(previous).name !== 'Home') return;
-            event.preventDefault();
-            router.back();
+        async showHall(to, kind, onCleanup) {
+            const link = backLink.value?.$el ?? document.querySelector('.workspace-return');
+            const source = document.activeElement?.closest('.app-header a[href="/"]') ?? link;
+            const box = source?.getBoundingClientRect();
+            const keyboard = source?.matches(':focus-visible');
+            const origin = box && { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+            const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+            if (origin && !motion.matches) {
+                const spark = createEntryBurst(kind, origin);
+                const charge = spark.animate(
+                    [
+                        { scale: '1', opacity: 0 },
+                        { scale: '.82', opacity: 1, offset: 0.27 },
+                        { scale: '.17', opacity: 1 }
+                    ],
+                    { duration: 200, easing: 'ease-in', fill: 'forwards' }
+                );
+                const finish = () => charge.finish();
+                motion.addEventListener('change', finish);
+                onCleanup(() => charge.cancel());
+                try {
+                    await charge.finished;
+                } catch (error) {
+                    if (error.name === 'AbortError') return;
+                    throw error;
+                } finally {
+                    motion.removeEventListener('change', finish);
+                    charge.cancel();
+                    spark.remove();
+                }
+            }
+            if (router.currentRoute.value !== to) return;
+            returnTrip.value = { kind, keyboard, origin: motion.matches ? null : origin };
+            shownRoute.value = to;
         }
     };
 </script>
 
 <style lang="scss" scoped>
+    @keyframes workshop-return {
+        from {
+            left: calc(100% - 45px);
+            opacity: 0;
+        }
+        25% {
+            opacity: 1;
+        }
+        to {
+            left: 0;
+        }
+    }
+
     @keyframes workspace-on {
         from {
             opacity: 0.35;
@@ -114,7 +209,7 @@
 
             &.catalog-header {
                 height: clamp(58px, calc(12.6vw + 10px), 100px);
-                padding-inline: max(clamp(16px, 3.4vw, 52px), calc((100% - 1432px) / 2));
+                padding-inline: var(--catalog-inset);
                 gap: 18px;
                 background: transparent;
                 border: none;
@@ -146,7 +241,7 @@
                 outline-offset: 3px;
             }
 
-            .logo {
+            &.catalog-header .section-brand {
                 display: flex;
                 align-items: center;
                 width: clamp(138px, 40vw, 274px);
@@ -172,6 +267,128 @@
                 &:hover {
                     background: var(--ui-selected);
                     border-color: var(--ui-accent);
+                }
+            }
+            &.workshop-header {
+                --hue: #83ead2;
+                --seal-size: 34px;
+                --header-ink: #c5e9e1;
+                --header-edge: #406367;
+                --header-key: #192f35;
+                height: clamp(62px, 6.5vw, 84px);
+                gap: clamp(10px, 1.3vw, 22px);
+                padding-inline: var(--catalog-inset);
+                background: linear-gradient(100deg, #101f28, #0c181f 65%, #11252b);
+                border-bottom-color: #2c4149;
+                .section-brand {
+                    flex: none;
+                    border-radius: 5px;
+                }
+                .workshop-brand {
+                    display: flex;
+                    align-items: center;
+                    min-height: 44px;
+                    gap: 7px;
+                    b {
+                        font:
+                            italic 700 clamp(21px, 2vw, 30px)/1 Georgia,
+                            serif;
+                        color: var(--header-ink);
+                    }
+                }
+                .back-link {
+                    gap: 0;
+                    border: 1px solid var(--header-edge);
+                    border-radius: 7px;
+                    background: var(--header-key);
+                    color: var(--header-ink);
+                    box-shadow: none;
+                    &:is(:hover, :focus-visible) {
+                        border-color: var(--hue);
+                        outline-color: var(--hue);
+                    }
+                }
+                .clock {
+                    flex: none;
+                    width: clamp(130px, 15vw, 218px);
+                }
+                .workshop-track {
+                    position: relative;
+                    flex: 1;
+                    height: 9px;
+                    border-bottom: 1px solid #37505a;
+                    background: repeating-linear-gradient(
+                            90deg,
+                            #45616a 0 1px,
+                            transparent 1px 16px
+                        )
+                        left bottom / 100% 3px no-repeat;
+                    &::after {
+                        content: '';
+                        position: absolute;
+                        bottom: -1px;
+                        left: 0;
+                        width: 45px;
+                        height: 2px;
+                        background: linear-gradient(90deg, transparent, #95efdb);
+                    }
+                }
+                &.school-header {
+                    --hue: #f5d091;
+                    --header-ink: #fff0c6;
+                    --header-edge: #7c8090;
+                    --header-key: #343a50;
+                    background:
+                        repeating-linear-gradient(90deg, #535871 0 6px, transparent 6px 12px)
+                            bottom / 100% 3px no-repeat,
+                        #1a2034;
+                    border-bottom-color: #34364e;
+                    .back-link {
+                        border-radius: 0;
+                        box-shadow: 2px 2px #0f1628;
+                    }
+                    .workshop-track {
+                        height: 4px;
+                        border: 0;
+                        background: repeating-linear-gradient(
+                            90deg,
+                            #55596b 0 4px,
+                            transparent 4px 12px
+                        );
+                        &::after {
+                            height: 4px;
+                            width: 12px;
+                            background: #e7b977;
+                        }
+                    }
+                }
+                @media (prefers-reduced-motion: no-preference) {
+                    &:has(.back-link:is(:hover, :focus-visible)) .workshop-track::after {
+                        animation: workshop-return 650ms ease-out;
+                    }
+                }
+                @media (max-width: 620px) {
+                    --seal-size: 27px;
+                    gap: 8px;
+                    .back-link {
+                        min-height: 36px;
+                        padding-inline: 8px;
+                    }
+                    .clock {
+                        margin-left: auto;
+                        width: clamp(104px, 28vw, 150px);
+                    }
+                    .workshop-track {
+                        display: none;
+                    }
+                }
+                @media (max-width: 375px) {
+                    .workshop-brand {
+                        gap: 4px;
+                    }
+                    .workshop-brand b {
+                        display: none;
+                    }
                 }
             }
         }

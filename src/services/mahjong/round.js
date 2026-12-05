@@ -1,14 +1,20 @@
-import { winningHand } from '../../utils/mahjong/hand.js';
+import { startTurn } from './opening.js';
+import { winningHand, canWinDiscard } from '../../utils/mahjong/hand.js';
+import { RULES } from '../../config/mahjongRules.js';
 import {
+    suit,
     SEATS,
     CHICKEN,
     countsOf,
     makeWall,
     tileName,
     WALL_SIDES,
+    discardsFor,
+    HONOR_SIDES,
     BLACK_CHICKEN
 } from '../../utils/mahjong/tiles.js';
 import { settle } from '../../utils/mahjong/settlement.js';
+import { recordWin, recordKong, regionalResult } from '../../utils/mahjong/regionalScore.js';
 
 function announce(game, kind, seat, text, tile = null) {
     game.event = { id: game.event.id + 1, kind, seat, text, tile };
@@ -17,6 +23,7 @@ function announce(game, kind, seat, text, tile = null) {
 
 export function newRound({
     dealer,
+    mode = 'zunyi',
     scores = [0, 0, 0, 0],
     number = 1,
     blackChicken = true,
@@ -24,12 +31,25 @@ export function newRound({
 } = {}) {
     dealer ??= Math.floor(random() * 4);
     const dice = [1 + Math.floor(random() * 6), 1 + Math.floor(random() * 6)];
-    const wall = makeWall(random);
+    if (!Object.hasOwn(RULES, mode)) throw new Error('未知麻将玩法');
+    const sides = mode === 'guangdong' ? HONOR_SIDES : WALL_SIDES;
+    const wall = makeWall(
+        random,
+        sides.reduce((a, b) => a + b)
+    );
     const side = (dealer + dice[0] + dice[1] - 1) % 4;
-    const sideStart = WALL_SIDES.slice(0, side).reduce((total, size) => total + size, 0);
-    const cut = (sideStart + Math.min(...dice) * 2) % 108;
+    const sideStart = sides.slice(0, side).reduce((total, size) => total + size, 0);
+    const cut = (sideStart + Math.min(...dice) * 2) % wall.length;
     wall.push(...wall.splice(0, cut));
-    const players = SEATS.map(() => ({ hand: [], melds: [], river: [], passed: false }));
+    const players = SEATS.map(() => ({
+        mode,
+        hand: [],
+        melds: [],
+        river: [],
+        passed: false,
+        missing: null,
+        won: false
+    }));
     for (const amount of [4, 4, 4, 1]) {
         for (let i = 0; i < 4; i++) players[(dealer + i) % 4].hand.push(...wall.splice(0, amount));
     }
@@ -40,7 +60,13 @@ export function newRound({
         dealer,
         scores: scores.slice(),
         number,
-        blackChicken,
+        mode,
+        blackChicken: RULES[mode].chicken && blackChicken,
+        wins: [],
+        kongEntries: [],
+        wonTiles: [],
+        offers: Array(4).fill(null),
+        exchangeStep: mode === 'sichuan' ? 1 + Math.floor(random() * 3) : 0,
         dice,
         cut,
         draws: 53,
@@ -67,11 +93,36 @@ function remove(hand, tile, count) {
 }
 
 function finish(game, winners, source, tile, reason) {
-    game.result = settle(game, winners, source, tile, reason);
+    if (game.mode === 'sichuan' || game.mode === 'guangdong') {
+        if (winners.length) {
+            recordWin(game, winners, source, tile, reason);
+            if (source !== null) game.wonTiles.push(tile);
+        }
+        if (game.mode === 'sichuan' && winners.length && game.wins.length < 3) {
+            game.actor = nextSeat(game, winners.at(-1));
+            game.phase = 'draw';
+            game.replacement = false;
+            game.lastKong = null;
+            game.drawn = null;
+            announce(
+                game,
+                'win',
+                winners[0],
+                winners.map((i) => SEATS[i]).join('、') +
+                    (source === null ? '自摸' : '胡牌') +
+                    ' · ' +
+                    tileName(tile) +
+                    '，血战继续',
+                tile
+            );
+            return;
+        }
+        game.result = regionalResult(game, !winners.length);
+    } else game.result = settle(game, winners, source, tile, reason);
     game.scores = game.scores.map((score, i) => score + game.result.change[i]);
     game.phase = 'end';
     const seat = winners[0];
-    let text = '荒庄 · 查叫';
+    let text = game.result.title || '荒庄 · 查叫';
     if (winners.length) {
         const name = winners.map((i) => SEATS[i]).join('、');
         text = name + (source === null ? '自摸' : '胡牌') + ' · ' + tileName(tile);
@@ -79,8 +130,20 @@ function finish(game, winners, source, tile, reason) {
     announce(game, winners.length ? 'win' : 'drawEnd', seat ?? game.dealer, text, tile);
 }
 
+function nextSeat(game, source) {
+    let seat = (source + 1) % 4;
+    while (game.players[seat].won) seat = (seat + 1) % 4;
+    return seat;
+}
+
+export function mustWin(game) {
+    return game.mode === 'zunyi' && game.wall.length < 4;
+}
+
 export function dealComplete(game) {
-    if (game.phase === 'deal') game.phase = 'turn';
+    if (game.phase !== 'deal') return;
+    if (game.mode === 'sichuan') game.phase = 'exchange';
+    else startTurn(game);
 }
 
 export function draw(game) {
@@ -100,7 +163,7 @@ export function draw(game) {
     player.hand.sort((a, b) => a - b);
     player.hand.push(tile);
     game.drawn = tile;
-    game.phase = 'turn';
+    startTurn(game);
     announce(
         game,
         'draw',
@@ -112,32 +175,51 @@ export function draw(game) {
 export function choices(game, seat) {
     const player = game.players[seat];
     const options = [];
+    if (player.won) return options;
     if (game.phase === 'turn' && game.actor === seat) {
         if (game.drawn !== null && winningHand(player)) {
             options.push({ kind: 'win', tile: game.drawn });
-            if (game.wall.length < 4) return options;
+            if (mustWin(game)) return options;
         }
         if (game.wall.length && game.drawn !== null) {
             const counts = countsOf(player.hand);
             for (const [tile, n] of counts.entries())
-                if (n === 4) options.push({ kind: 'closed', tile });
+                if (n === 4 && suit(tile) !== player.missing)
+                    options.push({ kind: 'closed', tile });
             for (const meld of player.melds) {
-                if (meld.kind === 'pong' && counts[meld.tile])
+                if (meld.kind === 'pong' && suit(meld.tile) !== player.missing && counts[meld.tile])
                     options.push({ kind: 'added', tile: meld.tile });
             }
         }
         return options;
     }
-    if (game.phase !== 'claim' || seat === game.actor) return options;
+    if (game.phase !== 'claim' || seat === game.actor || Object.hasOwn(game.pending.replies, seat))
+        return options;
     const { tile, rob } = game.pending;
-    if (!player.passed && winningHand(player, tile)) {
+    if (suit(tile) === player.missing) return options;
+    const shape = !player.passed && winningHand(player, tile);
+    if (shape && (rob || canWinDiscard(player, shape))) {
         options.push({ kind: 'win', tile });
-        if (game.wall.length < 4) return options;
+        if (mustWin(game)) return options;
     }
     if (!rob) {
         const n = player.hand.filter((value) => value === tile).length;
         if (game.wall.length && n === 3) options.push({ kind: 'open', tile });
         if (n >= 2 && game.wall.length) options.push({ kind: 'pong', tile });
+        if (
+            game.mode === 'guangdong' &&
+            seat === (game.actor + 1) % 4 &&
+            tile < 27 &&
+            game.wall.length
+        ) {
+            for (let start = tile - 2; start <= tile; start++) {
+                if (start < 0 || suit(start) !== suit(tile) || suit(start + 2) !== suit(tile))
+                    continue;
+                const sequence = [start, start + 1, start + 2];
+                if (sequence.every((v) => v === tile || player.hand.includes(v)))
+                    options.push({ kind: 'chow', tile, start });
+            }
+        }
     }
     if (options.length) options.push({ kind: 'pass', tile });
     return options;
@@ -146,11 +228,13 @@ export function choices(game, seat) {
 export function discard(game, seat, tile) {
     if (game.phase !== 'turn' || game.actor !== seat) return false;
     const player = game.players[seat];
-    if (!player.hand.includes(tile)) return false;
-    if (game.wall.length < 4 && game.drawn !== null && winningHand(player)) return false;
+    if (!discardsFor(player).includes(tile)) return false;
+    if (mustWin(game) && game.drawn !== null && winningHand(player)) return false;
     remove(player.hand, tile, 1);
     player.hand.sort((a, b) => a - b);
-    const fixed = tile === CHICKEN || (game.blackChicken && tile === BLACK_CHICKEN);
+    const fixed =
+        RULES[game.mode].chicken &&
+        (tile === CHICKEN || (game.blackChicken && tile === BLACK_CHICKEN));
     const first = fixed && !game.players.some((p) => p.river.some((d) => d.tile === tile));
     player.river.push({ tile, rush: first, claimed: false });
     game.moves++;
@@ -167,36 +251,41 @@ function kong(game, seat, meld) {
     game.replacement = true;
     game.drawn = null;
     game.phase = 'draw';
-    const label = { open: '点豆', closed: '闷豆', added: '转弯豆' }[meld.kind];
-    announce(
-        game,
-        'kong',
-        seat,
-        SEATS[seat] + ' · ' + label + ' ' + tileName(meld.tile),
-        meld.tile
-    );
+    recordKong(game, seat, meld);
+    const label = RULES[game.mode].chicken
+        ? { open: '点豆', closed: '闷豆', added: '转弯豆' }[meld.kind]
+        : { open: '明杠', closed: '暗杠', added: '补杠' }[meld.kind];
+    const face = meld.kind === 'closed' && seat !== 0 ? '' : ' ' + tileName(meld.tile);
+    announce(game, 'kong', seat, SEATS[seat] + ' · ' + label + face, meld.tile);
 }
 
 export function act(game, seat, action) {
-    if (!choices(game, seat).some((o) => o.kind === action.kind && o.tile === action.tile))
+    const options = choices(game, seat);
+    if (
+        !action ||
+        !options.some(
+            (o) => o.kind === action.kind && o.tile === action.tile && o.start === action.start
+        )
+    )
         return false;
     const { kind, tile } = action;
     const player = game.players[seat];
     if (game.phase === 'claim') {
         if (Object.hasOwn(game.pending.replies, seat)) return false;
-        if (kind !== 'win' && winningHand(player, tile)) player.passed = true;
+        if (kind !== 'win' && options.some((o) => o.kind === 'win')) player.passed = true;
         game.pending.replies[seat] = kind;
+        if (kind === 'chow') game.pending.start = action.start;
         return true;
     }
     if (kind === 'win') {
         let reason = '';
         if (game.replacement) reason = '杠上花';
-        else if (!game.moves && seat === game.dealer) reason = '天胡';
+        else if (game.mode === 'zunyi' && !game.moves && seat === game.dealer) reason = '天胡';
         finish(game, [seat], null, tile, reason);
     } else if (kind === 'added') {
         game.pending = { tile, rob: true, replies: {} };
         game.phase = 'claim';
-        announce(game, 'offer', seat, SEATS[seat] + '申请转弯豆', tile);
+        announce(game, 'offer', seat, SEATS[seat] + '申请补杠', tile);
     } else if (kind === 'closed') {
         remove(player.hand, tile, 4);
         const meld = { kind, tile, from: seat };
@@ -210,7 +299,7 @@ export function act(game, seat, action) {
 export function resolveClaims(game) {
     if (game.phase !== 'claim') return false;
     const source = game.actor;
-    const { tile, rob, replies } = game.pending;
+    const { tile, rob, start, replies } = game.pending;
     const order = [1, 2, 3].map((n) => (source + n) % 4);
     if (order.some((seat) => !Object.hasOwn(replies, seat) && choices(game, seat).length))
         return false;
@@ -225,7 +314,8 @@ export function resolveClaims(game) {
         } else {
             player.river.at(-1).claimed = true;
             if (game.replacement) game.voidKong = game.lastKong;
-            if (game.moves === 1) reason = '地胡';
+            if (game.mode === 'zunyi' && game.moves === 1) reason = '地胡';
+            if (game.replacement && ['guiyang', 'sichuan'].includes(game.mode)) reason = '杠上炮';
         }
         finish(game, winners, source, tile, reason);
         return true;
@@ -239,23 +329,35 @@ export function resolveClaims(game) {
     }
     game.replacement = false;
     game.lastKong = null;
-    const seat = order.find((i) => replies[i] === 'pong' || replies[i] === 'open');
+    const seat =
+        order.find((i) => replies[i] === 'pong' || replies[i] === 'open') ??
+        order.find((i) => replies[i] === 'chow');
     if (seat === undefined) {
-        game.actor = (source + 1) % 4;
+        game.actor = nextSeat(game, source);
         game.phase = 'draw';
         return true;
     }
     const claimant = game.players[seat];
     const kind = replies[seat];
-    remove(claimant.hand, tile, kind === 'open' ? 3 : 2);
     const meld = { kind, tile, from: source };
+    if (kind === 'chow') {
+        meld.start = start;
+        for (const value of [start, start + 1, start + 2])
+            if (value !== tile) remove(claimant.hand, value, 1);
+    } else remove(claimant.hand, tile, kind === 'open' ? 3 : 2);
     claimant.melds.push(meld);
     player.river.at(-1).claimed = true;
     game.actor = seat;
     if (kind === 'open') kong(game, seat, meld);
     else {
-        game.phase = 'turn';
-        announce(game, 'pong', seat, SEATS[seat] + '碰' + tileName(tile), tile);
+        startTurn(game);
+        announce(
+            game,
+            kind,
+            seat,
+            SEATS[seat] + (kind === 'chow' ? '吃' : '碰') + tileName(tile),
+            tile
+        );
     }
     return true;
 }

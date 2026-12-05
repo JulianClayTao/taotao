@@ -1,5 +1,16 @@
 import { nextTick } from 'vue';
 
+export function createEntryBurst(kind, point) {
+    const ring = document.createElement('i');
+    ring.className = 'entry-burst';
+    ring.dataset.entryZone = kind;
+    ring.setAttribute('aria-hidden', 'true');
+    ring.style.left = point.x + 'px';
+    ring.style.top = point.y + 'px';
+    document.body.append(ring);
+    return ring;
+}
+
 function setSlotGeometry(root, point) {
     const x = Math.max(0, Math.min(window.innerWidth, point.x));
     const y = Math.max(0, Math.min(window.innerHeight, point.y));
@@ -12,7 +23,7 @@ function setSlotGeometry(root, point) {
 }
 
 // update 在快照之间切换页面，随后用当前布局中的卡槽位置计算光环。
-export async function playSlotTransition(path, update, onCleanup) {
+export async function playSlotTransition(path, update, onCleanup, zone) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         await update();
         return;
@@ -26,6 +37,7 @@ export async function playSlotTransition(path, update, onCleanup) {
     function clearGeometry() {
         if (root.dataset.workspaceReveal !== path) return;
         delete root.dataset.workspaceReveal;
+        delete root.dataset.entryZone;
         root.style.removeProperty('--slot-center');
         root.style.removeProperty('--slot-extent');
     }
@@ -47,6 +59,7 @@ export async function playSlotTransition(path, update, onCleanup) {
     }
 
     root.dataset.workspaceReveal = path;
+    if (zone) root.dataset.entryZone = zone;
     try {
         if (document.startViewTransition) {
             transition = document.startViewTransition(async () => {
@@ -76,24 +89,57 @@ export async function playSlotTransition(path, update, onCleanup) {
     }
 }
 
-export async function revealWorkspace(router, path, point) {
+export async function revealWorkspace(router, path, point, zone, canStart) {
     const from = router.currentRoute.value;
-    let stop;
+    let stop, reached, arrival;
     try {
         await playSlotTransition(
             path,
             async () => {
-                if (router.currentRoute.value !== from) return null;
+                if (router.currentRoute.value !== from || (canStart && !canStart())) return null;
                 const failure = await router.push(path);
                 await nextTick();
-                return !failure && router.currentRoute.value.path === path ? point : null;
+                if (failure || router.currentRoute.value.path !== path) return null;
+                reached = router.currentRoute.value;
+                return point;
             },
             (cancel) => {
                 stop = router.afterEach((to, previous, failure) => {
-                    if (!failure && to.path !== path) cancel();
+                    if (!failure && to.path !== path) {
+                        cancel();
+                        arrival?.cancel();
+                    }
                 });
-            }
+            },
+            zone
         );
+        if (
+            reached !== router.currentRoute.value ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+            return;
+        const receiver = document.querySelector('[data-entry-receiver]');
+        if (!receiver) return;
+        const light = document.createElement('i');
+        light.className = 'entry-echo';
+        light.dataset.entryZone = zone;
+        light.setAttribute('aria-hidden', 'true');
+        receiver.append(light);
+        try {
+            arrival = light.animate(
+                [
+                    { transform: 'scaleX(.04)', opacity: 0.8 },
+                    { transform: 'scaleX(1)', opacity: 1, offset: 0.55 },
+                    { transform: 'scaleX(1)', opacity: 0 }
+                ],
+                { duration: 540, easing: 'ease-out' }
+            );
+            await arrival.finished.catch((error) => {
+                if (error.name !== 'AbortError') throw error;
+            });
+        } finally {
+            light.remove();
+        }
     } finally {
         stop?.();
     }

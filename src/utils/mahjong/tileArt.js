@@ -1,4 +1,6 @@
-const INKS = ['#a72d28', '#184d61', '#147458'];
+import { HONORS } from './tiles.js';
+
+const INKS = ['#982023', '#123e58', '#075b42'];
 const DIGITS = '一二三四五六七八九';
 const LAYOUTS = [
     [[0, 0]],
@@ -94,7 +96,7 @@ function bird(ctx) {
 }
 
 export function createTileArt() {
-    return Array.from({ length: 27 }, (_, tile) => {
+    return Array.from({ length: 34 }, (_, tile) => {
         const canvas = document.createElement('canvas');
         canvas.width = 160;
         canvas.height = 216;
@@ -127,32 +129,46 @@ export function createTileArt() {
         if (tile < 9) {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.font = 'bold 43px KaiTi, STKaiti, serif';
-            ctx.fillStyle = '#183632';
-            ctx.fillText(DIGITS[rank - 1], 40, 32);
+            ctx.font = 'bold 47px "Microsoft YaHei", "PingFang SC", sans-serif';
+            ctx.fillStyle = '#102b29';
+            ctx.fillText(DIGITS[rank - 1], 40, 31);
             ctx.fillStyle = INKS[0];
-            ctx.fillText('萬', 40, 77);
+            ctx.fillText('萬', 40, 79);
+        } else if (tile >= 27) {
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = 'bold 62px "KaiTi", serif';
+            ctx.fillStyle = INKS[1];
+            if (tile === 31) ctx.fillStyle = INKS[0];
+            if (tile === 32) ctx.fillStyle = INKS[2];
+            ctx.fillText(HONORS[tile - 27], 40, 56);
         } else if (tile === 18) {
             bird(ctx);
         } else {
             for (const [col, row] of LAYOUTS[rank - 1]) {
-                const x = 40 + col * (rank === 9 ? 20 : 17),
+                const x = 40 + col * 21,
                     y = 54 + row * 26;
                 ctx.strokeStyle = INKS[(Math.round(row + 2) + rank) % 3];
                 ctx.fillStyle = ctx.strokeStyle;
                 if (tile < 18) {
-                    const radius = rank === 1 ? 22 : 8;
-                    ctx.lineWidth = 3;
+                    // 缩到牌河尺寸时仍要分得开外圈、亮环和实心筒点。
+                    let radius = 8;
+                    if (rank === 1) radius = 25;
+                    else if (rank <= 4) radius = 11;
+                    ctx.lineWidth = rank === 1 ? 6 : 4.5;
                     ctx.beginPath();
                     ctx.arc(x, y, radius, 0, Math.PI * 2);
                     ctx.stroke();
                     ctx.beginPath();
-                    ctx.arc(x, y, radius * 0.46, 0, Math.PI * 2);
+                    ctx.arc(x, y, radius * 0.48, 0, Math.PI * 2);
                     ctx.fill();
                 } else {
                     ctx.fillStyle = row < 0 && rank % 2 ? INKS[0] : INKS[2];
-                    ctx.fillRect(x - 3, y - 9, 6, 18);
-                    for (const offset of [-9, 0, 7]) ctx.fillRect(x - 5, y + offset, 10, 2.5);
+                    const halfLength = rank <= 3 ? 14 : 10;
+                    ctx.fillRect(x - 4, y - halfLength, 8, halfLength * 2);
+                    ctx.fillRect(x - 6, y - 2, 12, 3.5);
+                    for (const offset of [-halfLength, halfLength - 4])
+                        ctx.fillRect(x - 7, y + offset, 14, 4);
                 }
             }
         }

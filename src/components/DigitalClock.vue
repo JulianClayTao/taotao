@@ -1,14 +1,16 @@
 <template>
-    <!-- 街机计分屏，主窗显示时分，副窗显示秒数 -->
+    <!-- 各展区共用同一个本地时钟，街机目录默认使用计分屏 -->
     <button
         v-panel-press
         type="button"
         class="clock panel-control"
+        :class="variant"
         :aria-label="`本地时间 ${time}，点亮表盘`"
         title="点亮表盘"
     >
         <time :datetime="time">
-            <svg viewBox="0 0 280 78" aria-hidden="true" focusable="false">
+            <StudyClockFace v-if="variant === 'learn'" :time="time" />
+            <svg v-else viewBox="0 0 280 78" aria-hidden="true" focusable="false">
                 <!-- 有厚度的卡壳、玻璃内窗与底部金手指 -->
                 <path class="shell" d="M10 2H263L278 17V65L268 75H12L2 65V10Z" />
                 <path class="rim" d="M4 12L12 4H262L273 15M4 14V57" />
@@ -58,7 +60,11 @@
 <script setup>
     import { ref, onMounted, onBeforeUnmount } from 'vue';
 
+    import StudyClockFace from './StudyClockFace.vue';
+
     import { vPanelPress } from '@/utils/panelPress';
+
+    defineProps({ variant: { type: String, default: 'games' } });
 
     // 七段按顶部开始顺时针排列，中横为 g。
     const SEGMENTS = {
@@ -126,6 +132,16 @@
         border-radius: 6px;
         background: transparent;
         cursor: pointer;
+        &.tools {
+            --ui-base: #0a1a23;
+            --ui-raised: #18313d;
+            --ui-line: #46727c;
+            --ui-accent: #b1cbd3;
+            --ui-contact: #91f3df;
+            .rim {
+                stroke-dasharray: 35 3 4 3;
+            }
+        }
 
         &:focus-visible {
             outline: 2px solid var(--ui-accent);

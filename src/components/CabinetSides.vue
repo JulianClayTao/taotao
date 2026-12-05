@@ -48,7 +48,7 @@
             position: absolute;
             inset: 0;
             pointer-events: none;
-            --bay: calc((100% - var(--catalog-width)) / 2 + var(--side-space));
+            --bay: calc((100% - var(--catalog-width)) / 2 + var(--catalog-gutter));
             --plate-width: clamp(40px, calc(var(--bay) / 3), 84px);
             --offset: calc((var(--bay) - var(--plate-width)) / 2);
         }

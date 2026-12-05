@@ -18,7 +18,13 @@ export function settle(game, winners = [], source = null, tile = null, reason = 
         for (const seat of winners) {
             const extra = source === null ? null : tile;
             const shape = winningHand(players[seat], extra);
-            const points = reason ? Math.max(10, shape.points) : shape.points;
+            let points = shape.points;
+            if (game.mode === 'guiyang') {
+                if (source === null) points++;
+                if (reason === '杠上花') points++;
+                if (reason === '杠上炮') points *= 2;
+                if (reason === '抢杠胡') points *= 3;
+            } else if (reason) points = Math.max(10, points);
             hands.push({ seat, name: [reason, shape.name].filter(Boolean).join(' · '), points });
             for (let i = 0; i < 4; i++) {
                 if (i === seat || (source !== null && i !== source)) continue;
@@ -77,8 +83,14 @@ export function settle(game, winners = [], source = null, tile = null, reason = 
             hands.push({ seat, name: '听牌', points });
             for (const [i, other] of ready.entries()) {
                 if (other.length) continue;
-                const hasThree = new Set(allTiles(players[i]).map(suit)).size === 3;
-                transfer(i, seat, points * (hasThree ? 2 : 1), '荒庄查叫');
+                const suits = new Set(allTiles(players[i]).map(suit));
+                const notCleared = suits.size === 3 || suits.has(players[i].missing);
+                transfer(
+                    i,
+                    seat,
+                    points * (notCleared && game.mode !== 'guiyang' ? 2 : 1),
+                    '荒庄查叫'
+                );
             }
         }
     }

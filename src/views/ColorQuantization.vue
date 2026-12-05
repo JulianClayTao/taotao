@@ -3,7 +3,9 @@
         <!-- 模型导入与量化设置 -->
         <div class="side-panel">
             <div class="panel-block">
-                <p class="block-label">模型文件</p>
+                <div class="workspace-heading"
+                    ><p class="block-label">模型文件</p><ReturnLink inline
+                /></div>
                 <el-upload
                     drag
                     :auto-upload="false"
@@ -117,6 +119,7 @@
     import { ElMessage } from 'element-plus';
     import { Upload } from '@element-plus/icons-vue';
 
+    import ReturnLink from '@/components/ReturnLink.vue';
     import PreviewHint from '@/components/PreviewHint.vue';
 
     import { ModelLoader, SceneManager } from '@/utils/threeScene';

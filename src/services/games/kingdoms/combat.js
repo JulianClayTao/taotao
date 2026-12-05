@@ -46,11 +46,16 @@ export function forms(table, i, want) {
     return choices;
 }
 
-export function* useForm(table, i, a, target, processing = []) {
-    if (a.skill) table.skill(i, a.skill, a.name);
+export function* useForm(table, i, a, target, processing = [], response = false) {
+    if (a.skill) table.skill(i, a.skill, a.name, response ? i : target);
     if (i === table.turn && table.inPlay && attackNames.includes(a.name)) table.usedSlash = true;
     yield* table.move(i, a.cost, processing);
-    table.cue('card', a.name, i, target);
+    const cue = table.cue('card', a.name, i, target);
+    if (!response && attackNames.includes(a.name) && target !== i) cue.attack = true;
+    if (a.cost.length === 1) {
+        cue.suit = a.cost[0].suit;
+        cue.rank = a.cost[0].rank;
+    }
     table.log.record(table.title(i) + ' 使用' + a.label, target, a.name, i);
     return processing;
 }
@@ -139,10 +144,11 @@ export function* respond(
             }
         const retry = yield* table.ask(i, '响应' + want, forms(table, i, want), true);
         if (!retry) return null;
-        yield* useForm(table, i, retry, source, pile);
+        yield* useForm(table, i, retry, source, pile, true);
         return retry;
     }
-    yield* useForm(table, i, a, source, pile);
+    // 响应时只在本席亮技，要求打出杀的角色并非这张杀的攻击目标。
+    yield* useForm(table, i, a, source, pile, true);
     return a;
 }
 

@@ -1,0 +1,180 @@
+.laboratory {
+    --ui-contact: #99e6cd;
+    background: radial-gradient(ellipse at 70% -30%, #253d47, transparent 58%), #0d171e;
+    .home-page .gallery {
+        grid-template-columns: clamp(168px, 16vw, 218px) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 0 clamp(18px, 2.2vw, 34px);
+        padding: 0 var(--catalog-gutter);
+    }
+    .model-bar {
+        grid-column: 1/-1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: clamp(18px, 3vh, 36px) 0;
+        border-bottom: 1px solid #30444e;
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font:
+                650 clamp(23px, 2.4vw, 36px)/1.3 'Microsoft YaHei',
+                sans-serif;
+            letter-spacing: -0.03em;
+        }
+        .model-port {
+            display: grid;
+            place-items: center;
+            width: 1.4em;
+            height: 1.4em;
+            border: 1px solid #4d7f7a;
+            border-radius: 10px;
+            background: #143031;
+            color: #a6e9d5;
+            svg {
+                width: 0.91em;
+                height: 0.91em;
+            }
+        }
+    }
+    .model-views,
+    .model-filters {
+        display: flex;
+        gap: 4px;
+        button {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border: 0;
+            border-radius: 6px;
+            font: inherit;
+            font-size: 13px;
+            background: transparent;
+            color: #b3c7ce;
+            cursor: pointer;
+            white-space: nowrap;
+            &:hover {
+                background: #21363d;
+                color: #fff;
+            }
+            &[aria-pressed='true'] {
+                background: #23403e;
+                color: #b5f1da;
+            }
+        }
+    }
+    .model-views {
+        padding: 3px;
+        border: 1px solid #354851;
+        border-radius: 9px;
+        background: #101d24;
+    }
+    .model-sidebar {
+        padding: 24px 16px 16px 0;
+        border-right: 1px solid #283a43;
+        min-width: 0;
+        min-height: 0;
+        overflow: auto;
+        h2 {
+            font-size: 13px;
+            line-height: 1.4;
+            color: #98aeb8;
+            font-weight: 600;
+            margin: 20px 8px 12px;
+        }
+    }
+    .model-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 10px;
+        border: 1px solid #3a505b;
+        background: #101c24;
+        border-radius: 7px;
+        color: #91b9bc;
+        &:focus-within {
+            outline: 2px solid #90dbca;
+            outline-offset: 1px;
+        }
+        input {
+            min-width: 0;
+            width: 100%;
+            height: 36px;
+            border: 0;
+            outline: none;
+            color: #e5eff0;
+            font: inherit;
+            font-size: 13px;
+            background: transparent;
+            &::placeholder {
+                color: #9aadb6;
+            }
+        }
+    }
+
+    .model-filters {
+        flex-direction: column;
+        button {
+            width: 100%;
+            justify-content: space-between;
+            min-height: 38px;
+            text-align: left;
+            span {
+                font:
+                    12px Consolas,
+                    monospace;
+                color: #a0b4be;
+            }
+            &[aria-pressed='true'] {
+                box-shadow: inset 2px 0 #9ae5cd;
+                span {
+                    color: #b5f1da;
+                }
+            }
+        }
+    }
+    .home-page .gallery-results {
+        padding: 24px 3px 30px;
+        min-width: 0;
+    }
+    @media (max-width: 760px) {
+        .home-page .gallery {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto auto minmax(0, 1fr);
+        }
+        .model-bar {
+            padding: 14px 0;
+            flex-wrap: wrap;
+        }
+        .model-views button {
+            padding: 6px 8px;
+        }
+        .model-sidebar {
+            padding: 12px 0 0;
+            border: 0;
+            h2 {
+                display: none;
+            }
+        }
+        .model-filters {
+            margin-top: 8px;
+            flex-direction: row;
+            overflow-x: auto;
+            scrollbar-width: none;
+            button {
+                width: auto;
+                min-height: 34px;
+                padding: 6px 9px;
+                &[aria-pressed='true'] {
+                    box-shadow: inset 0 -2px #9ae5cd;
+                }
+            }
+        }
+        .home-page .gallery-results {
+            padding-top: 12px;
+        }
+    }
+}

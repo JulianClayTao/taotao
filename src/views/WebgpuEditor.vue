@@ -4,7 +4,7 @@
 </template>
 
 <script setup>
-    import { WebGPURenderer, MeshStandardNodeMaterial } from 'three/webgpu';
+    import { WebGPURenderer, MeshStandardMaterial } from 'three/webgpu';
 
     import ModelEditor from '@/components/editor/ModelEditor.vue';
 
@@ -23,7 +23,7 @@
         },
 
         createMaterial(options) {
-            return new MeshStandardNodeMaterial(options);
+            return new MeshStandardMaterial(options);
         }
     };
 </script>

@@ -1,7 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 import { camps, linked, railway } from './armyBoard.js';
-import { rankLabel } from '../../config/kingdomsArmy.js';
+import { paintKingdomCard } from './kingdomCardArt.js';
 
 export function inkTexture(w, h, paint) {
     const el = document.createElement('canvas');
@@ -13,7 +13,7 @@ export function inkTexture(w, h, paint) {
     map.anisotropy = 4;
     return map;
 }
-export function boardMap(id, w, h, accent) {
+export function boardMap(id, w, h, accent, theme) {
     const unit = 80,
         W = w * unit,
         H = h * unit;
@@ -30,7 +30,7 @@ export function boardMap(id, w, h, accent) {
             xiangqi: '#e3b280',
             junqi: '#324c40',
             chess: '#4c4640',
-            kingdoms: '#52291e',
+            kingdoms: theme?.panel,
             werewolf: '#28233c'
         };
         c.fillStyle = colors[id];
@@ -155,14 +155,14 @@ export function boardMap(id, w, h, accent) {
         c.strokeRect(4, 4, W - 8, H - 8);
     });
 }
-export function tokenMap(p, id, accent, portraits, portraitIndex) {
+export function tokenMap(p, id, accent, portraits, portraitIndex, theme) {
     const social = id === 'kingdoms' || id === 'werewolf',
         east = id === 'xiangqi',
         army = id === 'junqi';
     return inkTexture(384, social ? 448 : 384, (c) => {
         const H = c.canvas.height,
             W = c.canvas.width;
-        let base = id === 'kingdoms' ? '#442a28' : '#302d48';
+        let base = id === 'kingdoms' ? theme.panel : '#302d48';
         let color = p.dead ? '#969498' : accent;
         if (east) {
             base = '#f6d398';
@@ -215,8 +215,22 @@ export function tokenMap(p, id, accent, portraits, portraitIndex) {
                 c.font = 'bold 108px serif';
                 c.fillText(p.faction, W / 2, H * 0.3);
             }
-            c.fillStyle = '#10151ddc';
-            c.fillRect(18, H * 0.53, W - 36, H * 0.18);
+            if (id === 'kingdoms') {
+                const ink = c.createLinearGradient(0, H * 0.42, 0, H * 0.72);
+                ink.addColorStop(0, '#10132100');
+                ink.addColorStop(1, '#101321');
+                c.fillStyle = ink;
+                c.fillRect(18, H * 0.42, W - 36, H * 0.31);
+                c.fillStyle = '#111525ed';
+                c.fillRect(18, 18, 52, 53);
+                c.fillStyle = color;
+                c.fillRect(18, 18, 5, 53);
+                c.font = 'bold 35px "KaiTi", serif';
+                c.fillText(p.faction, 46, 46);
+            } else {
+                c.fillStyle = '#10151ddc';
+                c.fillRect(18, H * 0.53, W - 36, H * 0.18);
+            }
             c.fillStyle = '#fff0ce';
             c.font = 'bold 61px serif';
             c.fillText(p.label, W / 2, H * 0.62);
@@ -232,23 +246,6 @@ export function tokenMap(p, id, accent, portraits, portraitIndex) {
     });
 }
 
-export function playingCardMap(card) {
-    return inkTexture(192, 272, (c) => {
-        const red = ['♥', '♦'].includes(card.suit);
-        c.fillStyle = '#f0dbb3';
-        c.fillRect(0, 0, 192, 272);
-        c.strokeStyle = '#9c7349';
-        c.lineWidth = 3;
-        c.strokeRect(6, 6, 180, 260);
-        c.strokeRect(13, 13, 166, 246);
-        c.fillStyle = red ? '#a32d2e' : '#303b40';
-        c.font = 'bold 37px serif';
-        c.fillText(card.suit + rankLabel(card.rank), 12, 49);
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.font = 'bold 64px serif';
-        c.fillText(card.name, 96, 135, 158);
-        c.font = '24px serif';
-        c.fillText(card.suit, 96, 208);
-    });
+export function playingCardMap(card, theme, panels) {
+    return inkTexture(192, 272, (ctx) => paintKingdomCard(ctx, card, theme, panels));
 }

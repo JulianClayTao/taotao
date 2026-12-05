@@ -11,8 +11,10 @@
         <div class="studio-layout">
             <section class="view-panel" aria-label="三维预览">
                 <header class="view-bar">
-                    <h2
-                        ><el-icon><Monitor /></el-icon>三维视图</h2
+                    <div class="workspace-heading"
+                        ><ReturnLink inline /><h2
+                            ><el-icon><Monitor /></el-icon>三维视图</h2
+                        ></div
                     >
                     <div class="view-controls">
                         <button
@@ -81,6 +83,7 @@
     } from 'three';
     import { Aim, Grid, Loading, Monitor } from '@element-plus/icons-vue';
 
+    import ReturnLink from '@/components/ReturnLink.vue';
     import ModelInspector from '@/components/threeMf/ModelInspector.vue';
 
     import { SceneManager } from '@/utils/threeScene';

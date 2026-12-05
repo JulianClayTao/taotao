@@ -3,6 +3,17 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 
 import { ModelLoader, SceneManager } from '../../utils/threeScene.js';
 
+export function fitEditorCamera(ctx, root) {
+    ModelLoader.fitCamera(ctx, root, 1.65);
+    const distance = ctx.camera.position.distanceTo(ctx.controls.target);
+    if (distance > 0) {
+        ctx.camera.near = distance / 10000;
+        ctx.camera.far = distance * 150;
+        ctx.camera.updateProjectionMatrix();
+    }
+    return distance;
+}
+
 export function createViewport(container, renderer, onFrameRate) {
     const ctx = SceneManager.create(container, renderer);
     ctx.scene.background.set(0x101e29);
@@ -48,12 +59,8 @@ export function createViewport(container, renderer, onFrameRate) {
         ctx,
         gizmo,
         fit(root) {
-            ModelLoader.fitCamera(ctx, root, 1.65);
-            const distance = ctx.camera.position.distanceTo(ctx.controls.target);
+            const distance = fitEditorCamera(ctx, root);
             if (distance > 0) {
-                ctx.camera.near = distance / 10000;
-                ctx.camera.far = distance * 150;
-                ctx.camera.updateProjectionMatrix();
                 grid.scale.setScalar(10 ** Math.floor(Math.log10(distance / 15)));
             }
         },

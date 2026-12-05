@@ -1,15 +1,40 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
-import { tools } from '@/config/tools';
+import { tools, toolSection } from '@/config/tools';
+import { lessons } from '@/config/learning';
 
 const routes = [
     {
         path: '/',
         name: 'Home',
-        component: () => import('@/views/Home.vue')
+        component: () => import('@/views/ExhibitHall.vue')
     },
+    ...['tools', 'games'].map((section) => ({
+        path: '/' + section,
+        name: section,
+        meta: { section, directory: true },
+        props: { section },
+        component: () => import('@/views/Home.vue')
+    })),
+    {
+        path: '/learn',
+        name: 'learn',
+        meta: { section: 'learn', directory: true },
+        component: () => import('@/views/LearningHall.vue')
+    },
+    ...lessons.map((lesson) => ({
+        path: lesson.path,
+        name: lesson.id,
+        meta: { section: 'learn' },
+        component: lesson.component
+    })),
     { path: '/model-editor', redirect: { name: 'WebglEditor' } },
-    ...tools.map(({ path, routeName, component }) => ({ path, name: routeName, component }))
+    ...tools.map((tool) => ({
+        path: tool.path,
+        name: tool.routeName,
+        component: tool.component,
+        meta: { section: toolSection(tool) }
+    }))
 ];
 
 const router = createRouter({

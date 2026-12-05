@@ -1,4 +1,7 @@
 :root {
+    --catalog-width: 1536px;
+    --catalog-gutter: clamp(14px, 3.3vw, 50px);
+    --catalog-inset: calc(max(0px, (100% - var(--catalog-width)) / 2) + var(--catalog-gutter));
     color-scheme: dark;
     --ui-base: #080f18;
     --ui-panel: #101d2b;

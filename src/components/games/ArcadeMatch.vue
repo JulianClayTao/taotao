@@ -7,11 +7,12 @@
             { daylight: game.id === 'werewolf' && snapshot && !snapshot.night }
         ]"
         :style="{
-            '--game-ink': game.accent,
+            '--game-ink': game.id === 'kingdoms' ? 'var(--ui-accent)' : game.accent,
             '--scene-art': 'url(' + (game.backdrop || game.art) + ')'
         }"
     >
         <header class="match-banner">
+            <img v-if="game.id === 'kingdoms'" class="banner-cover" :src="game.art" alt="" />
             <div class="banner-art" aria-hidden="true"></div>
             <div class="banner-title"
                 ><small>{{ game.en }}</small
@@ -52,12 +53,12 @@
                 :snapshot="snapshot"
                 :seats="seatPoints"
                 :rendered="state.sceneReady"
-                @cue="(value) => (tableCue = value)"
+                @cue="matchAction.presentCue"
             />
             <div v-if="snapshot?.event" :key="snapshot.event.serial" class="event-caption">{{
                 snapshot.event.text
             }}</div>
-            <div v-if="result" class="result-box" role="status"
+            <div v-if="result && !tableCue" class="result-box" role="status"
                 ><small>终局</small><strong>{{ result }}</strong
                 ><button @click="matchAction.start">再来一局</button></div
             >
@@ -69,7 +70,7 @@
             ><h2 aria-live="polite">{{ state.error || snapshot?.status || '正在开局…' }}</h2
             ><b>{{ snapshot?.info }}</b
             ><p v-if="snapshot?.skillText">{{ snapshot.skillText }}</p
-            ><p>{{ snapshot?.detail }}</p>
+            ><p v-if="game.id !== 'kingdoms'">{{ snapshot?.detail }}</p>
             <p v-if="snapshot?.revealed?.length"
                 >五谷明牌 · {{ snapshot.revealed.join('　') }}</p
             ></aside
@@ -85,38 +86,63 @@
                     >取消选择</button
                 ></div
             >
-            <p v-if="state.error"><button @click="matchAction.start">重试</button></p>
-            <p v-else-if="!snapshot || busy || snapshot.turn !== 0 || result">{{ waitingText }}</p>
-            <template v-else>
-                <div v-if="hand.length" class="hand"
-                    ><button
-                        v-for="card in hand"
-                        :key="card"
-                        :class="{ current: card === state.source }"
-                        @click="inputAction.source(card)"
-                        >{{ card }}</button
-                    ></div
+            <!-- 桌牌支持直接点选，紧凑的列表也可用键盘操作或在无 WebGL 时使用 -->
+            <select
+                v-if="game.id === 'kingdoms' && snapshot?.hand.length"
+                class="hand-picker"
+                aria-label="选择手牌"
+                :value="selectedHandSource"
+                @change="inputAction.source($event.target.value || null)"
+            >
+                <option value="">手牌（{{ snapshot.hand.length }}）</option>
+                <option
+                    v-for="card in snapshot.hand"
+                    :key="card.id"
+                    :value="card.source"
+                    :disabled="
+                        busy || !!result || snapshot.turn !== 0 || !hand.includes(card.source)
+                    "
+                    >{{ card.source }}</option
                 >
-                <p v-if="hint">{{ hint }}</p>
-                <div v-if="buttons.length" class="action-list"
-                    ><button
-                        v-for="a in buttons"
-                        :key="a.index"
-                        @click="matchAction.send(a.index)"
-                        >{{ a.label }}</button
-                    ></div
-                >
-                <details v-if="!social && options.length" class="keyboard"
-                    ><summary>键盘选点</summary
-                    ><label
-                        >合法行动<select v-model.number="state.option"
-                            ><option v-for="a in options" :key="a.index" :value="a.index">{{
-                                a.label
-                            }}</option></select
-                        ></label
-                    ><button @click="matchAction.send(state.option)">执行</button></details
-                >
-            </template>
+            </select>
+
+            <!-- 响应、发动技能、选择目标和结束出牌共用当前行动列表 -->
+            <div class="command-options">
+                <p v-if="state.error"><button @click="matchAction.start">重试</button></p>
+                <p v-else-if="!snapshot || busy || snapshot.turn !== 0 || result">{{
+                    waitingText
+                }}</p>
+                <template v-else>
+                    <div v-if="commandSources.length" class="hand"
+                        ><button
+                            v-for="card in commandSources"
+                            :key="card"
+                            :class="{ current: card === state.source }"
+                            @click="inputAction.source(card)"
+                            >{{ card }}</button
+                        ></div
+                    >
+                    <p v-if="hint">{{ hint }}</p>
+                    <div v-if="buttons.length" class="action-list"
+                        ><button
+                            v-for="a in buttons"
+                            :key="a.index"
+                            @click="matchAction.send(a.index)"
+                            >{{ a.label }}</button
+                        ></div
+                    >
+                    <details v-if="!social && options.length" class="keyboard"
+                        ><summary>键盘选点</summary
+                        ><label
+                            >合法行动<select v-model.number="state.option"
+                                ><option v-for="a in options" :key="a.index" :value="a.index">{{
+                                    a.label
+                                }}</option></select
+                            ></label
+                        ><button @click="matchAction.send(state.option)">执行</button></details
+                    >
+                </template>
+            </div>
         </section>
 
         <!-- 棋谱或发言时间线 -->
@@ -132,6 +158,7 @@
             ><h2>{{ game.name }} · {{ snapshot?.edition || game.edition }}</h2
             ><p>{{ game.rules }}</p
             ><template v-if="game.id === 'kingdoms'">
+                <SkillPreview v-if="state.rules" />
                 <details
                     ><summary>标准二十五将</summary>
                     <div v-for="[name, skills] in generals" :key="name">
@@ -176,11 +203,12 @@
     import { ref, watch, computed, reactive, onMounted, shallowRef, onBeforeUnmount } from 'vue';
 
     import GameTable from './GameTable.vue';
+    import SkillPreview from './SkillPreview.vue';
     import OpponentLevel from './OpponentLevel.vue';
     import KingdomEffects from './KingdomEffects.vue';
 
     import { armyDeck, generals } from '@/config/kingdomsArmy';
-    import { skillRules, newCardRules, getCueDuration } from '@/config/kingdomsDeck';
+    import { botPause, skillRules, newCardRules } from '@/config/kingdomsDeck';
     import ArcadeWorker from '@/workers/arcadeWorker?worker';
 
     const props = defineProps({ game: { type: Object, required: true } });
@@ -220,12 +248,21 @@
         return '第 ' + snapshot.value.round + ' ' + unit;
     });
     const waitingText = computed(() => {
+        if (tableCue.value) return '正在结算' + tableCue.value.name + '…';
         if (result.value) return '本局已结束';
         return busy.value ? '正在行动…' : '等待电脑行动…';
     });
     const hand = computed(() => [
         ...new Set(options.value.map((a) => a.source).filter((s) => typeof s === 'string'))
     ]);
+    const selectedHandSource = computed(
+        () => snapshot.value?.hand?.find((card) => card.source === state.source)?.source ?? ''
+    );
+    const commandSources = computed(() => {
+        if (props.game.id !== 'kingdoms') return hand.value;
+        const physical = new Set(snapshot.value?.hand.map((card) => card.source));
+        return hand.value.filter((source) => !physical.has(source));
+    });
     const candidates = computed(() =>
         options.value.filter((a) => state.source === null || a.source === state.source)
     );
@@ -306,19 +343,13 @@
                 options.value = data.options;
                 inputAction.clear();
                 state.option = 0;
-                busy.value = false;
-                if (!data.snapshot.result && data.snapshot.turn !== 0)
-                    timer = setTimeout(
-                        () =>
-                            worker.postMessage({ type: 'bot', revision, level: state.difficulty }),
-                        Math.max(
-                            social.value ? 550 : 390,
-                            data.snapshot.cues?.reduce(
-                                (ms, cue) => ms + getCueDuration(cue.kind),
-                                0
-                            ) ?? 0
-                        )
-                    );
+                // 三国杀由实际演出队列通知结算结束，避免定时器先于最后一张牌推进。
+                if (props.game.id === 'kingdoms') {
+                    busy.value = true;
+                } else {
+                    busy.value = false;
+                    matchAction.scheduleBot(social.value ? 550 : 390);
+                }
             };
             worker.postMessage({
                 type: 'start',
@@ -326,6 +357,22 @@
                 hero: state.hero,
                 mode: state.mode
             });
+        },
+
+        presentCue(cue) {
+            const afterCard = tableCue.value?.kind === 'card';
+            tableCue.value = cue;
+            busy.value = !!cue;
+            if (!cue) matchAction.scheduleBot(afterCard ? 0 : botPause);
+        },
+
+        scheduleBot(delay) {
+            clearTimeout(timer);
+            if (!snapshot.value || result.value || snapshot.value.turn === 0) return;
+            timer = setTimeout(
+                () => worker.postMessage({ type: 'bot', revision, level: state.difficulty }),
+                delay
+            );
         },
 
         send(index) {

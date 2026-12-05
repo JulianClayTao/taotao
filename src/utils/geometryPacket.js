@@ -1,9 +1,9 @@
 import { Box3, Sphere, BufferGeometry, BufferAttribute } from 'three';
 
 // STL 和 FCOL 的最终几何由当前 Worker 独占，可以直接移交缓冲区。
-export function packGeometry(geometry) {
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
+export function packGeometry(geometry, reuseBounds = false) {
+    if (!reuseBounds || !geometry.boundingBox) geometry.computeBoundingBox();
+    if (!reuseBounds || !geometry.boundingSphere) geometry.computeBoundingSphere();
     const attributes = {};
     const buffers = new Set();
     for (const [name, { array, itemSize, normalized }] of Object.entries(geometry.attributes)) {

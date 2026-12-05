@@ -1,30 +1,74 @@
 <template>
-    <div class="home-shell">
+    <div class="home-shell" :class="{ laboratory: section === 'tools' }">
         <!-- 固定的三维背景与独立滚动的工具目录 -->
         <CatalogScene
+            v-if="section === 'games'"
             ref="catalogScene"
             :anchor="cartridgeSlot"
             :covers="previewCovers"
             :insert-path="insertPath"
             @settled="previewAction.power"
         />
-        <CabinetSides :tool="previewCovers[0]" :launching="!!launch" />
+        <CabinetSides v-if="section === 'games'" :tool="previewCovers[0]" :launching="!!launch" />
         <div class="home-page">
             <div class="gallery">
-                <!-- 标题与布局切换 -->
-                <header class="gallery-header" :inert="!!launch">
+                <!-- 模型工作台的视图工具栏与分类导航 -->
+                <header v-if="section === 'tools'" class="model-bar" :inert="!!launch">
+                    <h1 data-entry-receiver
+                        ><span ref="cartridgeSlot" class="model-port" aria-hidden="true"
+                            ><Box /></span
+                        >模型工具库</h1
+                    >
+                    <div class="model-views" role="group" aria-label="目录布局">
+                        <button
+                            v-for="option in modelLayouts"
+                            :key="option.value"
+                            type="button"
+                            :aria-pressed="layout === option.value"
+                            @click="layoutAction.select(option.value)"
+                        >
+                            <el-icon><component :is="option.icon" /></el-icon>{{ option.label }}
+                        </button>
+                    </div>
+                </header>
+                <aside v-if="section === 'tools'" class="model-sidebar" :inert="!!launch">
+                    <label class="model-search"
+                        ><el-icon><Search /></el-icon
+                        ><input
+                            v-model="keyword"
+                            :disabled="!!launch"
+                            type="search"
+                            placeholder="搜索工具或格式"
+                            aria-label="搜索工具名称、用途或文件格式"
+                    /></label>
+                    <h2>工具分类</h2>
+                    <div ref="categoryBar" class="model-filters" role="group" aria-label="工具分类">
+                        <button
+                            v-for="category in toolCategories"
+                            :key="category.value"
+                            type="button"
+                            :aria-pressed="selectedCategory === category.value"
+                            @click="selectedCategory = category.value"
+                        >
+                            {{ category.label }}<span>{{ category.count }}</span>
+                        </button>
+                    </div>
+                </aside>
+
+                <!-- 街机目录的机柜与布局切换 -->
+                <header v-else class="gallery-header" :inert="!!launch">
                     <div class="gallery-title">
-                        <h1>
+                        <h1 data-entry-receiver>
                             <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
                                 <path fill="currentColor" d="M2 3H23L29 9V27H26V30H2Z" />
                                 <path class="label-window" d="M6 6H20L24 10V19H6Z" />
                                 <path class="label-mark" d="M9 9H18V12H9ZM9 14H15V16H9Z" />
                                 <path class="contacts" d="M8 24H23" stroke-dasharray="3 1" />
                             </svg>
-                            工具库
+                            游戏厅
                         </h1>
                         <span ref="cartridgeSlot" class="cartridge-slot" aria-hidden="true"></span>
-                        <div class="layout-switch" role="group" aria-label="工具布局">
+                        <div class="layout-switch" role="group" aria-label="目录布局">
                             <button
                                 v-for="option in toolLayouts"
                                 :key="option.value"
@@ -42,34 +86,15 @@
                         </div>
                     </div>
 
-                    <!-- 分类与搜索 -->
+                    <!-- 游戏名称与玩法搜索 -->
                     <div class="gallery-controls">
-                        <div
-                            ref="categoryBar"
-                            class="categories"
-                            role="group"
-                            aria-label="工具分类"
-                        >
-                            <button
-                                v-for="category in toolCategories"
-                                :key="category.value"
-                                v-panel-press
-                                class="panel-control"
-                                type="button"
-                                :aria-pressed="selectedCategory === category.value"
-                                @click="selectedCategory = category.value"
-                            >
-                                {{ category.label }} <span>{{ category.count }}</span>
-                            </button>
-                        </div>
-
                         <label class="tool-search">
                             <el-icon aria-hidden="true"><Search /></el-icon>
                             <input
                                 v-model="keyword"
                                 type="search"
-                                placeholder="搜索名称、用途或格式"
-                                aria-label="搜索工具名称、用途或文件格式"
+                                placeholder="搜索游戏名称或玩法"
+                                aria-label="搜索游戏名称或玩法"
                             />
                         </label>
                     </div>
@@ -80,15 +105,23 @@
                     ref="results"
                     class="gallery-results"
                     :class="{ launching: launch }"
-                    aria-label="工具目录"
+                    :aria-label="section === 'games' ? '游戏目录' : '工具目录'"
                     tabindex="0"
                     @click.capture="launchAction.open"
                 >
                     <!-- 搜索空状态 -->
                     <div v-if="!visibleTools.length" class="empty-state">
-                        <p role="status">没有找到匹配的工具</p>
-                        <button type="button" @click="filterAction.reset">查看全部工具</button>
+                        <p role="status">没有找到匹配的条目</p>
+                        <button type="button" @click="filterAction.reset">清除筛选</button>
                     </div>
+
+                    <!-- 模型工具使用正交预览缩略图 -->
+                    <ModelDirectory
+                        v-else-if="section === 'tools'"
+                        :tools="visibleTools"
+                        :layout="layout"
+                        @preview="previewAction.select"
+                    />
 
                     <!-- 街机卡带展架 -->
                     <PosterWall
@@ -111,6 +144,7 @@
         <!-- 三种布局共用从启动箭头到卡槽的通电过程 -->
         <LaunchCircuit
             v-if="launch"
+            :model="section === 'tools'"
             v-bind="launch.circuit"
             @arrived="insertPath = launch.path"
             @complete="launchAction.enter"
@@ -121,21 +155,32 @@
 <script setup>
     import { ref, computed, onMounted, onBeforeMount, onBeforeUnmount } from 'vue';
     import { useRouter, loadRouteLocation } from 'vue-router';
-    import { Search } from '@element-plus/icons-vue';
+    import { Box, Search } from '@element-plus/icons-vue';
 
     import PosterWall from '@/components/PosterWall.vue';
     import CabinetSides from '@/components/CabinetSides.vue';
     import CatalogScene from '@/components/CatalogScene.vue';
     import LaunchCircuit from '@/components/LaunchCircuit.vue';
     import ToolDirectory from '@/components/ToolDirectory.vue';
+    import ModelDirectory from '@/components/ModelDirectory.vue';
 
-    import { tools, toolLayouts, TOOL_INSERT_MS, toolCategories } from '@/config/tools';
+    import {
+        tools,
+        toolLayouts,
+        toolSection,
+        modelLayouts,
+        TOOL_INSERT_MS,
+        categoryOptions
+    } from '@/config/tools';
     import { getToolCover } from '@/utils/toolCover';
     import { vPanelPress } from '@/utils/panelPress';
     import { revealWorkspace } from '@/services/revealWorkspace';
-    import '@/styles/catalogLights.scss';
 
-    const LAYOUT_KEY = 'taotao.tools.layout';
+    const props = defineProps({ section: { type: String, required: true } });
+
+    const LAYOUT_KEY = 'taotao.' + props.section + '.layout';
+    const entries = tools.filter((tool) => toolSection(tool) === props.section);
+    const toolCategories = categoryOptions(entries, '全部工具');
     const catalogScene = ref(null);
     const categoryBar = ref(null);
     const cartridgeSlot = ref(null);
@@ -147,14 +192,14 @@
     const launch = ref(null);
     let arrowAnimation;
     const keyword = ref('');
-    const layout = ref('poster');
+    const layout = ref(props.section === 'games' ? 'poster' : 'grid');
     const previewPath = ref('');
     const previousPath = ref('');
     const selectedCategory = ref('');
 
     const visibleTools = computed(() => {
         const query = keyword.value.trim().toLowerCase();
-        return tools.filter((tool) => {
+        return entries.filter((tool) => {
             if (selectedCategory.value && tool.category !== selectedCategory.value) return false;
             return [tool.name, tool.category, tool.description, tool.format].some((field) =>
                 field?.toLowerCase().includes(query)
@@ -193,7 +238,7 @@
         if (!returnPosition) return;
         const panel = results.value;
         panel.scrollTop = returnPosition.top;
-        categoryBar.value.scrollLeft = returnPosition.categoryLeft;
+        if (categoryBar.value) categoryBar.value.scrollLeft = returnPosition.categoryLeft;
         const link = panel.querySelector(`[data-tool-path="${CSS.escape(returnPosition.path)}"]`);
         if (!link) return;
         link.focus({ preventScroll: true });
@@ -270,7 +315,7 @@
                     slotX: target && slot.width ? (target.x - slot.left) / slot.width : 0.5,
                     slotY: target && slot.height ? (target.y - slot.top) / slot.height : 0.5,
                     top: results.value.scrollTop,
-                    categoryLeft: categoryBar.value.scrollLeft
+                    categoryLeft: categoryBar.value?.scrollLeft ?? 0
                 }
             });
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -301,7 +346,10 @@
                     end: target ?? { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 },
                     rail: Math.min(viewport.width - 4, Math.max(start.x + 4, header.right + 10)),
                     viewport,
-                    cover: target ? '' : getToolCover(previewCovers.value[0])
+                    cover:
+                        props.section === 'games' && !target
+                            ? getToolCover(previewCovers.value[0])
+                            : ''
                 }
             };
             arrowAnimation?.cancel();
@@ -324,7 +372,7 @@
             try {
                 await pending.ready;
                 if (launch.value !== pending) return;
-                await revealWorkspace(router, pending.path, pending.circuit.end);
+                await revealWorkspace(router, pending.path, pending.circuit.end, props.section);
             } finally {
                 launch.value = null;
                 insertPath.value = '';
@@ -382,9 +430,8 @@
 </script>
 
 <style lang="scss" scoped>
+    @use '@/styles/modelCatalog';
     .home-shell {
-        --catalog-width: 1536px;
-        --side-space: clamp(16px, 3.4vw, 52px);
         position: relative;
         isolation: isolate;
         height: 100%;
@@ -415,7 +462,7 @@
             &.launching {
                 overflow: hidden;
             }
-            padding: clamp(18px, 1.6vw, 24px) var(--side-space) 40px;
+            padding: clamp(18px, 1.6vw, 24px) var(--catalog-gutter) 40px;
             scroll-padding-block: 12px;
 
             &::-webkit-scrollbar {
@@ -429,7 +476,7 @@
         }
 
         .gallery-header {
-            margin-inline: var(--side-space);
+            margin-inline: var(--catalog-gutter);
             border: 1px solid var(--ui-line);
             border-radius: 9px;
             background: transparent;
@@ -599,104 +646,6 @@
                 padding: 12px clamp(14px, 2vw, 30px) 14px;
                 border-top: 1px solid var(--ui-line);
 
-                .categories {
-                    flex: 1;
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 7px;
-
-                    button {
-                        display: inline-flex;
-                        align-items: center;
-                        position: relative;
-                        isolation: isolate;
-                        gap: 8px;
-                        min-height: 36px;
-                        padding: 0 13px 0 10px;
-                        border: 0;
-                        background: transparent;
-                        color: var(--ui-muted);
-                        cursor: pointer;
-                        font: inherit;
-                        font-size: 13px;
-                        font-weight: 600;
-                        white-space: nowrap;
-
-                        &::before {
-                            content: '';
-                            position: absolute;
-                            inset: 0;
-                            z-index: -1;
-                            clip-path: polygon(
-                                0 0,
-                                calc(100% - 7px) 0,
-                                100% 7px,
-                                100% 100%,
-                                0 100%
-                            );
-                            background: var(--ui-raised);
-                            box-shadow: inset 0 -2px var(--ui-line);
-                        }
-
-                        span {
-                            min-width: 1.6em;
-                            border-radius: 2px;
-                            background: var(--ui-base);
-                            font: 700 12px/1.5 var(--arcade-mono);
-                            font-variant-numeric: tabular-nums;
-                            text-align: center;
-                            outline: 1px solid
-                                color-mix(
-                                    in srgb,
-                                    var(--ui-contact) calc(var(--panel-light) * 80%),
-                                    transparent
-                                );
-                        }
-
-                        &::after {
-                            content: '';
-                            position: absolute;
-                            inset: auto 0 0;
-                            height: 3px;
-                            background: linear-gradient(
-                                90deg,
-                                var(--ui-accent) 60%,
-                                var(--ui-contact)
-                            );
-                            box-shadow: 0 0 4px var(--ui-accent);
-                            opacity: min(1, var(--panel-charge) * 6);
-                            transform-origin: left;
-                            transform: scaleX(calc(1 - var(--panel-motion) * 0.95));
-                            pointer-events: none;
-                        }
-
-                        &:hover {
-                            color: var(--ui-text);
-                            &::before {
-                                box-shadow: inset 0 -2px var(--ui-muted);
-                            }
-                        }
-
-                        &[aria-pressed='true'] {
-                            color: var(--ui-text);
-
-                            &::before {
-                                background: var(--ui-selected);
-                                box-shadow: inset 0 -3px var(--ui-accent);
-                            }
-
-                            span {
-                                background: var(--ui-contact);
-                                color: var(--ui-on-accent);
-                            }
-                        }
-
-                        &:focus-visible {
-                            outline-color: var(--ui-accent);
-                        }
-                    }
-                }
-
                 .tool-search {
                     display: flex;
                     align-items: center;
@@ -801,22 +750,6 @@
                     padding: 10px 12px 12px;
                     gap: 10px;
 
-                    .categories {
-                        flex: none;
-                        flex-wrap: nowrap;
-                        overflow-x: auto;
-                        scrollbar-width: none;
-                        padding: 3px;
-                        gap: 6px;
-
-                        button {
-                            flex-shrink: 0;
-                            &:focus-visible {
-                                outline-offset: 0;
-                            }
-                        }
-                    }
-
                     .tool-search {
                         width: 100%;
                     }
@@ -830,17 +763,6 @@
                     padding-block: 5px;
                     .cartridge-slot {
                         height: 52px;
-                    }
-                }
-
-                .gallery-controls .categories {
-                    display: flex;
-                    flex-wrap: nowrap;
-                    min-width: 0;
-                    overflow-x: auto;
-
-                    button {
-                        flex-shrink: 0;
                     }
                 }
             }

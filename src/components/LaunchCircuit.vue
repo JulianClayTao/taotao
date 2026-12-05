@@ -3,6 +3,7 @@
     <Teleport to="body">
         <svg
             class="launch-circuit"
+            :class="{ 'model-circuit': model }"
             :viewBox="`0 0 ${viewport.width} ${viewport.height}`"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -35,6 +36,7 @@
     import { TOOL_INSERT_MS, TOOL_TRAVEL_MS } from '@/config/tools';
 
     const props = defineProps({
+        model: Boolean,
         start: { type: Object, required: true },
         end: { type: Object, required: true },
         rail: { type: Number, required: true },
@@ -87,6 +89,9 @@
 
 <style lang="scss" scoped>
     .launch-circuit {
+        &.model-circuit {
+            --ui-contact: #99e6cd;
+        }
         position: fixed;
         inset: 0;
         z-index: 10;

@@ -13,6 +13,7 @@ import {
     resolveClaims
 } from '../src/services/mahjong/round.js';
 import { chooseAction, chooseDiscard } from '../src/utils/mahjong/opponent.js';
+import { declareMissing, suggestedMissing } from '../src/services/mahjong/opening.js';
 import { settle } from '../src/utils/mahjong/settlement.js';
 
 const player = (hand) => ({ hand, melds: [], river: [], passed: false });
@@ -145,6 +146,8 @@ test('连续模拟 100 局，108 张实体牌守恒，均能合法结算与续�
     for (let n = 0; n < 100; n++) {
         const g = newRound({ random });
         dealComplete(g);
+        assert.equal(g.phase, 'missing');
+        g.players.forEach((p, i) => declareMissing(g, i, suggestedMissing(p)));
         let steps = 0;
         while (g.phase !== 'end') {
             assert.ok(++steps < 400);

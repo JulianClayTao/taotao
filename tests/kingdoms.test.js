@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { armyDeck, generals } from '../src/config/kingdomsArmy.js';
 import { createGame } from '../src/services/games/kingdoms.js';
-import { damage } from '../src/services/games/kingdoms/combat.js';
+import { forms, damage, respond, useForm } from '../src/services/games/kingdoms/combat.js';
 import { trick } from '../src/services/games/kingdoms/tricks.js';
 import { KingdomTable } from '../src/services/games/kingdoms/KingdomTable.js';
 
@@ -75,6 +75,10 @@ function fixture() {
 
 test('连续无懈按奇偶抵消，五谷对下个席位重新开启响应', () => {
     const m = fixture();
+    // 固定明牌，避免先选到无懈可击而合法产生第四次响应。
+    m.deck = armyDeck()
+        .filter((c) => c.name === '杀')
+        .slice(0, 2);
     const counters = armyDeck().filter((c) => c.name === '无懈可击');
     m.seats[1].hand.push(counters[0]);
     m.seats[3].hand.push(counters[1], counters[2]);
@@ -96,6 +100,32 @@ test('连续无懈按奇偶抵消，五谷对下个席位重新开启响应', ()
     assert.equal(m.seats[0].hand.length, 1);
     assert.equal(m.seats[1].hand.length, 0);
     assert.equal(m.revealed.length, 0);
+});
+
+test('武圣主动出杀指向指定席，响应出杀只在发动席亮技', () => {
+    const m = fixture();
+    const seat = 2;
+    m.seats[seat].skills = ['武圣'];
+    m.seats[seat].hand = armyDeck()
+        .filter((c) => c.suit === '♥' && c.name === '桃')
+        .slice(0, 2);
+    const attack = forms(m, seat, '杀')[0];
+    assert.equal(useForm(m, seat, attack, 0).next().done, true);
+    assert.equal(m.cues[1].attack, true);
+    assert.deepEqual([m.cues[1].suit, m.cues[1].rank], [attack.cost[0].suit, attack.cost[0].rank]);
+    const response = respond(m, seat, '杀', 1);
+    const choice = response.next().value.actions.find((a) => a.skill === '武圣');
+    assert.equal(response.next(choice).done, true);
+    assert.equal(m.cues.at(-1).attack, undefined);
+    assert.deepEqual(
+        m.cues.map(({ kind, target }) => [kind, target]),
+        [
+            ['skill', 0],
+            ['card', 0],
+            ['skill', seat],
+            ['card', 1]
+        ]
+    );
 });
 
 test('铁索属性伤害传导并重置；两次急救依序补足负体力', () => {
@@ -120,6 +150,10 @@ test('铁索属性伤害传导并重置；两次急救依序补足负体力', ()
         }
     }
     assert.equal(saves, 2);
+    const heals = m.cues.filter((cue) => cue.name === '急救');
+    assert.equal(heals.length, 2);
+    for (const cue of heals)
+        assert.deepEqual([cue.seat, cue.target, cue.convertedTo], [3, 1, '桃']);
     assert.equal(m.seats[2].hp, 2);
     assert.equal(m.seats[1].linked || m.seats[2].linked, false);
     assert.deepEqual(

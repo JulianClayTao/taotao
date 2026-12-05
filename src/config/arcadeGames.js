@@ -2,10 +2,10 @@ import goArt from '@/assets/arcade/go.webp';
 import chessArt from '@/assets/arcade/chess.webp';
 import armyArt from '@/assets/arcade/junqi.webp';
 import fiveArt from '@/assets/arcade/gomoku.webp';
-import tent from '@/assets/arcade/warTent.webp';
 import eastArt from '@/assets/arcade/xiangqi.webp';
 import warArt from '@/assets/arcade/kingdoms.webp';
 import wolfArt from '@/assets/arcade/werewolf.webp';
+import roomArt from '@/assets/mahjong/arcadeRoom.webp';
 
 export const arcadeGames = [
     {
@@ -15,8 +15,8 @@ export const arcadeGames = [
         en: 'WAR COUNCIL',
         accent: '#edb261',
         art: warArt,
-        backdrop: tent,
-        command: '手牌',
+        backdrop: roomArt,
+        command: '行动',
         log: '战报',
         description: '围坐点将台，出牌、响应与救援，争夺阵营胜利。',
         rules: '五人身份局，主公先手。主忠消灭反贼和内奸，反贼击败主公，内奸须独自存活。点将开局可选经典版（标准牌和 EX 牌共 108 张）或军争版（额外加入 52 张）。两版共用标准二十五将，主公技仅主公生效。轮到你响应时，在手牌栏选择牌和目标，或主动放弃。'

@@ -2,15 +2,18 @@
     <!-- 按家汇总，并保留每笔鸡、豆与牌型的来往 -->
     <section class="result" aria-label="本局结算">
         <h2>{{
-            result.winners.length
+            result.title ||
+            (result.winners.length
                 ? result.winners.map((i) => SEATS[i]).join('、') + '胡牌'
-                : '荒庄查叫'
+                : '荒庄查叫')
         }}</h2>
-        <p v-if="result.hands.length">{{
-            result.hands
-                .map((hand) => SEATS[hand.seat] + ' · ' + hand.name + ' ' + hand.points + '分')
-                .join(' ／ ')
-        }}</p>
+        <p v-for="hand in result.hands" :key="hand.seat">
+            {{ SEATS[hand.seat] }} · {{ hand.name }}
+            <span v-if="(hand.tile ?? result.tile) != null">
+                · {{ tileName(hand.tile ?? result.tile) }}</span
+            >
+            · {{ hand.points }} 分
+        </p>
         <p v-if="result.indicator !== null"
             >翻出 {{ tileName(result.indicator) }}，{{ tileName(result.chicken) }} 为翻鸡。</p
         >
