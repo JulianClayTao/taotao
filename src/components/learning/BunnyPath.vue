@@ -4,7 +4,7 @@
         <div
             class="field"
             :style="{ '--cols': width, '--rows': puzzle.length }"
-            :role="editing ? 'group' : 'img'"
+            :role="editing || predicting ? 'group' : 'img'"
             :aria-label="description"
         >
             <div
@@ -16,13 +16,14 @@
                     visited: route.includes(i),
                     'ice-tile': cell === 'I',
                     star: cell === '*',
-                    shining: board?.lights.has(i)
+                    shining: board?.lights.has(i),
+                    miss: miss === i
                 }"
             >
                 <button
-                    v-if="editing"
+                    v-if="editing || predicting"
                     :aria-label="boardAction.label(i, cell)"
-                    @click="emit('paint', i)"
+                    @click="emit(predicting ? 'guess' : 'paint', i)"
                 ></button>
                 <BoardTile
                     v-if="board && (board.box === i || features[cell])"
@@ -164,9 +165,11 @@
         teleport: Boolean,
         preview: Object,
         editing: Boolean,
+        predicting: Boolean,
+        miss: Number,
         won: Boolean
     });
-    const emit = defineEmits(['paint']);
+    const emit = defineEmits(['paint', 'guess']);
     const width = computed(() => props.puzzle[0].length);
     const cells = computed(() => props.puzzle.join(''));
     const at = computed(() => props.route.at(-1));
@@ -184,13 +187,19 @@
 
     const boardAction = {
         label(i, cell) {
+            let name = terrain[cell] ?? features[cell];
+            if (props.predicting) {
+                if (cell === 'S' || cell === 'B' || props.collected.has(i)) name = terrain['.'];
+                if (props.board?.box === i) name = features.B;
+                if (i === at.value) name = '小兔，留在原地';
+            }
             return (
                 '第' +
                 (Math.floor(i / width.value) + 1) +
                 '行，第' +
                 ((i % width.value) + 1) +
                 '列，' +
-                (terrain[cell] ?? features[cell])
+                name
             );
         }
     };
@@ -255,6 +264,19 @@
                 background: var(--tile);
                 &.water {
                     background: #319fc3;
+                }
+                &.miss::after {
+                    content: '×';
+                    position: absolute;
+                    inset: 0;
+                    border-radius: 18%;
+                    display: grid;
+                    place-items: center;
+                    background: #ffe3c6ce;
+                    color: #a83816;
+                    font: bold calc(var(--unit) * 0.6)/1 system-ui;
+                    pointer-events: none;
+                    z-index: 3;
                 }
                 &.visited {
                     background: #f8d589;

@@ -31,7 +31,7 @@ export const lessons = [
         artwork: { cover: playground, icon: buddy, paper: '#d9f0cd', spine: '#4b9787' },
         name: '小兔编程',
         path: '/learn/coding',
-        description: '写积木程序，挑战 72 关。推木箱、点星灯，还能自己设计花园。',
+        description: '看示范、猜落点，写积木程序挑战 72 关。还能自己设计机关花园。',
         keywords: '编程 积木 逻辑 迷宫 方向 小兔 顺序 规划 拆解 重复 循环 判断 条件 调试 作品 创作',
         component: () => import('@/components/learning/CodingLesson.vue')
     },

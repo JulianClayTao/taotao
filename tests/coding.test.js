@@ -291,9 +291,34 @@ test('机关草稿可以存到一半，试玩时提示缺少的搭档，合法�
 test('教学演示与正式运行共用机关、重复和条件规则', () => {
     for (const demo of examples) {
         const program = demo.repeat ? [{ repeat: demo.repeat, body: demo.arrows }] : demo.arrows;
+        assert.ok(demo.concept && demo.tip, demo.label);
         assert.ok(validProgram(program));
         assert.ok(validGarden(demo.rows, true));
         assert.equal(gardenIssue(demo.rows), '', demo.label);
         assert.equal(evaluateRun(demo.rows, traceProgram(demo.rows, program), -1), '', demo.label);
+    }
+});
+
+test('九个示范逐格预测按实际停留点判断，条件跳过与传送出口也能点中', () => {
+    const targets = [
+        [5, 6, 10],
+        [1, 5, 6, 10],
+        [5, 5, 6, 2, 3, 3],
+        [3, 4],
+        [9, 10, 11],
+        [1, 2, 3],
+        [1, 5],
+        [1, 2, 3],
+        [2, 3, 4]
+    ];
+    assert.equal(examples.length, targets.length);
+    for (const [i, demo] of examples.entries()) {
+        const blocks = demo.repeat ? [{ repeat: demo.repeat, body: demo.arrows }] : demo.arrows;
+        const frames = traceProgram(demo.rows, blocks);
+        assert.deepEqual(
+            frames.map((frame) => frame.at),
+            targets[i],
+            demo.label
+        );
     }
 });

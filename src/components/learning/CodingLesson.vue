@@ -197,16 +197,14 @@
                 @create="pageAction.create()"
                 @remove="pageAction.remove"
             />
-            <CodeDialog
-                v-if="panel === 'help'"
-                :title="project ? '我的花园' : chapter.name + ' · ' + chapter.skill"
-                @close="pageAction.closeHelp"
-            >
+            <CodeDialog v-if="panel === 'help'" :title="lessonTitle" @close="pageAction.closeHelp">
                 <div class="guide">
-                    <h3>{{ project ? '先画地图，再写程序' : chapter.title }}</h3>
+                    <h3>{{
+                        example?.caption ?? (project ? '先画地图，再写程序' : chapter.title)
+                    }}</h3>
                     <p>{{ guide }}</p>
                 </div>
-                <ProgramDemo :chapter="demoChapter" />
+                <ProgramDemo :chapter="demoChapter" @lesson="pageAction.explain" />
                 <div class="learn-actions">
                     <button v-if="canSpeak" @click="voiceAction.play(guide)">听讲解</button>
                     <button v-if="!project" @click="pageAction.remix">改编这关</button>
@@ -266,6 +264,7 @@
     const book = reactive(loadBook());
     const requested = useRoute().query.retry;
     const panel = ref('');
+    const example = ref(null);
     const work = ref(-1);
     const editing = ref(false);
     const session = ref(0);
@@ -327,9 +326,16 @@
         if (placed.length === 1) return 6 + tools.indexOf(placed[0]);
         return 0;
     });
-    const guide = computed(() =>
-        project.value ? '点基础或机关画笔布置地图，再写程序。' + objective.value : chapter.value.tip
-    );
+    const lessonTitle = computed(() => {
+        if (example.value) return '学一学 · ' + example.value.label;
+        return project.value ? '我的花园' : chapter.value.name + ' · ' + chapter.value.skill;
+    });
+    const guide = computed(() => {
+        if (example.value) return example.value.concept;
+        return project.value
+            ? '点基础或机关画笔布置地图，再写程序。' + objective.value
+            : chapter.value.tip;
+    });
     const problem = computed(() => {
         if (frame.value?.error) return frame.value.index;
         if (plan.value?.blocked) return frames.value.at(-1).index;
@@ -374,9 +380,14 @@
             book.saved = saveBook(book);
         },
 
+        explain(item) {
+            voiceAction.stop();
+            example.value = item;
+        },
+
         open(name) {
             runAction.pause();
-            voiceAction.stop();
+            pageAction.explain(null);
             panel.value = name;
         },
 
