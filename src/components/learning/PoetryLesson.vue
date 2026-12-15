@@ -199,6 +199,7 @@
 
         answer(line) {
             if (line !== poem.value.lines[current.value]) {
+                progressAction.retry();
                 mistake.value = line;
                 voiceAction.play(poem.value.notes[current.value]);
                 return;

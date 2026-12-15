@@ -331,7 +331,7 @@
             if (choice.label === story.value.answer) {
                 progressAction.open(story.value.id, '印章');
                 progressAction.earn();
-            }
+            } else progressAction.retry('印章');
             lessonAction.narrate();
         },
 

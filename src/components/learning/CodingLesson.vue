@@ -220,7 +220,8 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, reactive } from 'vue';
+    import { ref, computed, reactive, onBeforeMount } from 'vue';
+    import { useRoute } from 'vue-router';
 
     import BunnyPath from './BunnyPath.vue';
     import LessonFrame from './LessonFrame.vue';
@@ -244,6 +245,7 @@
         readProject,
         projectLimit
     } from '@/services/learning/codeBook';
+    import { recordStudy } from '@/services/learning/studyLog';
 
     const icons = { S: '🐰', H: '🏠', C: '🥕', F: '🌸', '~': '≈', '.': '🌱' };
     const instructions = {
@@ -262,6 +264,7 @@
         { width: 7, height: 6 }
     ];
     const book = reactive(loadBook());
+    const requested = useRoute().query.retry;
     const panel = ref('');
     const work = ref(-1);
     const editing = ref(false);
@@ -358,6 +361,12 @@
             return '在重复里加花朵指令，让它走一次、跳过一次。';
         if (book.level >= 3 * lessonsPerChapter) return '试试重复积木，把相同的动作放成一组。';
         return '采齐 ' + carrots.value + ' 根胡萝卜，再回到小屋。';
+    });
+
+    onBeforeMount(() => {
+        if (typeof requested !== 'string' || !/^\d+$/.test(requested)) return;
+        const index = Number(requested);
+        if (book.practice[index] > 0) pageAction.choose(index);
     });
 
     const pageAction = {
@@ -464,6 +473,9 @@
         finish(success) {
             if (project.value) return;
             const i = book.level;
+            const assisted = hints.value > 0 || book.practice[i] > 0;
+            const outcome = assisted ? 'guided' : 'independent';
+            recordStudy('coding', i, success ? outcome : 'retry');
             recordAttempt(book, i, success, calendarDay());
             if (!success) {
                 const misses = book.practice[i];
@@ -500,6 +512,7 @@
         },
 
         hint() {
+            recordStudy('coding', book.level, 'retry');
             hints.value++;
             const detail = hints.value > 1 || book.practice[book.level] >= 2;
             const text = detail ? mission.value.hint : chapter.value.tip;

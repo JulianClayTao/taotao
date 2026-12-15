@@ -251,7 +251,7 @@
                 }
             }
             answer.value = choice;
-            if (!solved.value) return;
+            if (!solved.value) return progressAction.retry();
             progressAction.earn();
             voiceAction.play(card.value.word);
         },

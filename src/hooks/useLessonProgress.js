@@ -1,5 +1,6 @@
 import { ref, watch, computed, reactive } from 'vue';
 
+import { recordStudy } from '@/services/learning/studyLog';
 import { readLesson, saveLesson } from '@/services/learning/lessonLog';
 
 export function useLessonProgress(course, chapters) {
@@ -29,8 +30,13 @@ export function useLessonProgress(course, chapters) {
             if (position.value > keys.indexOf(entry.reached)) entry.reached = key;
         },
 
+        retry(key = section.value.at) {
+            recordStudy(course, book.active + '-' + key, 'retry');
+        },
+
         earn(key = section.value.at) {
             if (!chapter.value.keys.includes(key)) return;
+            recordStudy(course, book.active + '-' + key, 'completed');
             const { stars } = section.value;
             if (!stars.includes(key)) stars.push(key);
         }

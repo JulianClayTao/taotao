@@ -81,7 +81,7 @@
     const solved = ref(false);
     const retry = ref(false);
     const marked = ref([]);
-    const emit = defineEmits(['earned', 'message', 'turn']);
+    const emit = defineEmits(['earned', 'message', 'turn', 'retry']);
     const item = computed(() => props.game.items[round.value]);
     const compare = computed(() => Array.isArray(item.value));
     const ten = computed(() => typeof item.value === 'number');
@@ -132,7 +132,7 @@
         submit(value) {
             solved.value = value === answer.value;
             retry.value = !solved.value;
-            if (solved.value) emit('earned', round.value);
+            emit(solved.value ? 'earned' : 'retry', round.value);
             emit('message', feedback.value);
         },
 

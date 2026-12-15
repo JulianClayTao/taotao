@@ -85,6 +85,7 @@
     import { levels } from '@/config/adventure';
     import { tunes, scales, mosaics } from '@/config/playground';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { recordStudy } from '@/services/learning/studyLog';
 
     const storageKey = 'taotao.learn.play.v2';
     const games = [
@@ -233,6 +234,7 @@
             speechError.value = '';
             won.value = true;
             message.value = game.value.reward;
+            recordStudy('playground', id.value, 'completed');
             stars.value.add(id.value);
             stageAction.save();
         }

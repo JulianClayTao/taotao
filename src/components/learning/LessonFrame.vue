@@ -47,9 +47,12 @@
 </template>
 <script setup>
     import { ref, onBeforeMount } from 'vue';
+    import { useRoute } from 'vue-router';
     import { Grid, List, Notebook } from '@element-plus/icons-vue';
 
     import ReturnLink from '@/components/ReturnLink.vue';
+
+    import { rememberCourse } from '@/services/learning/studyLog';
 
     const props = defineProps({
         title: { type: String, required: true },
@@ -63,10 +66,14 @@
         { value: 'list', label: '列表', icon: List }
     ];
     const storageKey = 'taotao.learn.layout';
+    const route = useRoute();
     const layout = ref(layouts[0].value);
 
     onBeforeMount(() => {
-        if (!props.directory) return;
+        if (!props.directory) {
+            if (typeof route.name === 'string') rememberCourse(route.name);
+            return;
+        }
         try {
             const saved = localStorage.getItem(storageKey);
             if (layouts.some((option) => option.value === saved)) layout.value = saved;

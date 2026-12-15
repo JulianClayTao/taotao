@@ -28,6 +28,7 @@
                 :initial-round="initialRound"
                 @turn="progressAction.open(game.name, keys[$event])"
                 @earned="progressAction.earn(keys[$event])"
+                @retry="progressAction.retry(keys[$event])"
                 @message="lessonAction.speak"
             />
         </KeepAlive>
@@ -156,6 +157,7 @@
     import { useLessonProgress } from '@/hooks/useLessonProgress';
     import { pondRound } from '@/utils/learning/pondRound';
     import { playDuckCall } from '@/services/learning/duckCall';
+    import { recordStudy } from '@/services/learning/studyLog';
 
     const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
     const pond = '小鸭池塘';
@@ -345,7 +347,9 @@
 
         answer(value) {
             voiceAction.stop();
+            const key = [section.value.at, round.value.start, round.value.change].join('-');
             if (value !== round.value.answer) {
+                recordStudy('numbers', key, 'retry');
                 retry.value = value;
                 if (guessing.value) {
                     const low = Math.min(round.value.start, round.value.result);
@@ -362,6 +366,7 @@
             }
             tap.value = null;
             retry.value = null;
+            recordStudy('numbers', key, 'completed');
             phase.value = 'done';
         }
     };

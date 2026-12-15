@@ -231,6 +231,7 @@
     import { pixelOutline } from '@/utils/pixelOutline';
     import { gallerySheets } from '@/config/gallerySheets';
     import { paper, coloringSheets } from '@/config/coloringSheets';
+    import { recordStudy } from '@/services/learning/studyLog';
     import { saveDraft, readDrafts } from '@/services/learning/artDrafts';
     import SheetWorker from '@/workers/coloringSheet.js?worker';
 
@@ -374,6 +375,8 @@
             link.download = name + '.png';
             link.href = out.toDataURL();
             link.click();
+            if (!reference.value && editor.value?.painted)
+                recordStudy('painting', selected.value, 'completed');
         }
     };
 </script>

@@ -15,6 +15,8 @@
 
         <template #default="{ layout }">
             <section ref="results" class="lesson-results" tabindex="0" aria-label="学习活动">
+                <!-- 同一份今日练习可以多次返回，搜索时让出空间 -->
+                <StudyDesk v-if="!keyword.trim()" />
                 <div v-if="visibleLessons.length" class="books" :class="layout">
                     <RouterLink
                         v-for="lesson in visibleLessons"
@@ -59,6 +61,7 @@
     import { useRouter } from 'vue-router';
     import { Search, Reading } from '@element-plus/icons-vue';
 
+    import StudyDesk from '@/components/learning/StudyDesk.vue';
     import LessonFrame from '@/components/learning/LessonFrame.vue';
 
     import { lessons } from '@/config/learning';

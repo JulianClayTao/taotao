@@ -315,6 +315,7 @@
             solved.value = correct;
             missed.value = !correct;
             if (correct) progressAction.earn();
+            else progressAction.retry();
             voiceAction.play(clue.value);
         },
 

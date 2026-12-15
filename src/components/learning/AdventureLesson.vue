@@ -136,6 +136,7 @@
                     <img v-else src="@/assets/learning/buddy.svg" alt="" />
                     <h2>{{ headline }}</h2>
                     <p role="status">{{ speechError || message }}</p>
+                    <small v-if="!dailySaved">本次进度未写入本机</small>
                 </div>
                 <div class="actions">
                     <button v-if="canSpeak" @click="gameAction.read"
@@ -151,7 +152,7 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, watch, computed, shallowRef } from 'vue';
+    import { ref, watch, computed, shallowRef, onBeforeMount } from 'vue';
     import { useRoute } from 'vue-router';
     import { Lock, Headset } from '@element-plus/icons-vue';
 
@@ -164,6 +165,8 @@
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { saveTrip, stageKey, reviewKey, restoreTrip } from '@/services/learning/trip';
     import { mission } from '@/utils/learning/mission';
+    import { advancePlan } from '@/utils/learning/studyPlan';
+    import { savePlan, todayPlan, recordStudy } from '@/services/learning/studyLog';
 
     const points = [
         [15, 65],
@@ -179,7 +182,9 @@
     const maximum =
         islands.reduce((sum, item) => sum + item.stops.length * rounds, 0) * levels.length;
     const trip = restoreTrip();
-    const routeIsland = useRoute().query.island;
+    const { island: routeIsland, practice } = useRoute().query;
+    const daily = ref(null);
+    const dailySaved = ref(true);
     const requested = islands.findIndex((island) => island.id === routeIsland);
     const saved = ref(trip.saved);
     const level = ref(trip.level);
@@ -232,6 +237,8 @@
     const message = computed(() => {
         if (solved.value) return task.value.fact;
         if (tip.value || missed.value) return task.value.hint;
+        if (mode.value === '每日五题' && current.value.review)
+            return '这是之前没答对的题。试着自己完成一次吧。';
         if (mode.value === '再练错题') return '自己答对一次，题目就会从错题里移走。';
         if (task.value.type === 'basket') return '点空格放水果，再点一下能取出。';
         if (task.value.type === 'memory') return '先看图，记好再翻牌。';
@@ -257,7 +264,22 @@
         { deep: true, flush: 'sync' }
     );
 
+    onBeforeMount(() => {
+        if (practice === 'daily') mapAction.daily();
+        if (practice === 'review' && reviews.value.length) mapAction.practice(true);
+    });
+
     const mapAction = {
+        daily() {
+            const plan = todayPlan();
+            daily.value = plan;
+            dailySaved.value = savePlan(plan);
+            mode.value = '每日五题';
+            queue.value = plan.tasks;
+            position.value = plan.done === plan.tasks.length ? 0 : plan.done;
+            gameAction.begin();
+        },
+
         key(index, island = world.value, tier = level.value) {
             return stageKey(tier, islands[island].id, index);
         },
@@ -325,6 +347,7 @@
 
     const gameAction = {
         begin() {
+            if (mode.value !== '每日五题') dailySaved.value = true;
             voiceAction.stop();
             serial.value++;
             solved.value = false;
@@ -352,6 +375,7 @@
         },
 
         help() {
+            recordStudy('adventure', reviewKey(current.value), 'retry');
             tip.value = true;
             if (sound.value) voiceAction.play(task.value.hint);
         },
@@ -371,7 +395,13 @@
                 return;
             }
             solved.value = true;
-            if (mode.value === '再练错题' && !missed.value && !tip.value && recorded >= 0) {
+            const independent = !missed.value && !tip.value;
+            recordStudy('adventure', key, independent ? 'independent' : 'guided');
+            const isDaily = mode.value === '每日五题';
+            if (isDaily && advancePlan(daily.value, current.value))
+                dailySaved.value = savePlan(daily.value);
+            const review = mode.value === '再练错题' || isDaily;
+            if (review && independent && recorded >= 0) {
                 reviews.value.splice(recorded, 1);
             }
             const index = current.value.stop;
