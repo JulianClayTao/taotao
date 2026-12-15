@@ -17,8 +17,9 @@
         >
             <el-icon><VideoPlay /></el-icon>
             <span
-                ><b>继续学习{{ previous.platform ? ' · ' + previous.platform : '' }}</b
-                ><small>{{ previous.name }}</small></span
+                ><b>继续学习</b>
+                <small>{{ previous.name }}</small>
+                <em v-if="previous.platform" class="platform">{{ previous.platform }}</em></span
             >
         </RouterLink>
         <button class="report" aria-haspopup="dialog" @click="open = true">
@@ -89,7 +90,10 @@
                     :key="item.course"
                     :to="item.lesson.path"
                 >
-                    <strong>{{ item.lesson.name }} {{ item.lesson.platform }} ›</strong
+                    <strong
+                        >{{ item.lesson.name }} ›<em v-if="item.lesson.platform" class="platform">{{
+                            item.lesson.platform
+                        }}</em></strong
                     ><span>{{ item.count }}</span
                     ><span>{{ item.helped }}</span
                     ><span>{{ item.pending }}</span>
@@ -107,11 +111,12 @@
                     >编程补练 · {{ missions[practice[0]].name }} →</RouterLink
                 >
             </div>
-            <small
-                >闯关岛和编程有
-                {{ week.independent }}
-                项曾独立完成。同日同题只计一次，答错后完成仍保留帮助记录。绘画按导出的画纸计数。本机使用者共用记录。</small
-            >
+            <small>
+                <span v-if="hasChallenges"
+                    >闯关岛和编程有 {{ week.independent }} 项曾独立完成。</span
+                >
+                同日同题只计一次，答错后完成仍保留帮助记录。绘画按导出的画纸计数。本机使用者共用记录。
+            </small>
         </section>
     </CodeDialog>
 </template>
@@ -154,6 +159,9 @@
                 lesson: lessons.find((lesson) => lesson.id === item.course)
             }))
             .filter((item) => item.lesson)
+    );
+    const hasChallenges = computed(() =>
+        subjects.value.some((item) => ['adventure', 'coding'].includes(item.course))
     );
     const complete = computed(() => plan.value.done === plan.value.tasks.length);
     const recommendation = computed(() => {
@@ -208,6 +216,17 @@
     };
 </script>
 <style scoped lang="scss">
+    .platform {
+        display: block;
+        width: fit-content;
+        margin-top: 3px;
+        background: #ffdc93;
+        color: #55331a;
+        padding: 2px 4px;
+        font: bold 12px/1.2 sans-serif;
+        border-radius: 3px;
+        white-space: nowrap;
+    }
     .study-desk {
         display: flex;
         gap: 12px;
@@ -266,9 +285,30 @@
                 color: #ffe292;
             }
         }
+        .resume > span {
+            display: grid;
+            grid-template-columns: auto auto;
+            align-items: center;
+            gap: 0 7px;
+            small {
+                grid-row: 2;
+            }
+            .platform {
+                grid-area: 1 / 2 / 3 / 3;
+            }
+        }
         .resume,
         .report {
             flex: 1;
+        }
+        @media (max-width: 990px) {
+            .resume > span {
+                display: block;
+                text-align: center;
+                .platform {
+                    margin-inline: auto;
+                }
+            }
         }
         @media (max-width: 760px) {
             gap: 5px;
