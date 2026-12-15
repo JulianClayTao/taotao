@@ -91,6 +91,15 @@ export const tools = [
         format: 'STL · GLB · GLTF · OBJ · 3MF · FBX'
     },
     {
+        name: '柔光渲染对照',
+        description: '同步查看原视频与 Three.js 实时光晕，拖动分界线比较细节。',
+        path: '/glow-preview',
+        routeName: 'GlowPreview',
+        specimen: 'palette',
+        component: () => import('@/views/GlowPreview.vue'),
+        category: '渲染实验'
+    },
+    {
         name: '单机麻将',
         description:
             '与三家电脑打遵义捉鸡、贵阳捉鸡、四川血战到底或广东推倒胡，支持出牌提示和托管。',
