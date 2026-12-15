@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { blends, pinyinTopics } from '../src/config/pinyin.js';
 import { collections } from '../src/config/poetry.js';
 import { marketGames } from '../src/config/mathMarket.js';
-import { natureStories } from '../src/config/natureStories.js';
+import { natureStories, natureChapters } from '../src/config/natureStories.js';
 import { readLesson, saveLesson } from '../src/services/learning/lessonLog.js';
 
 const chapters = [
@@ -52,7 +52,32 @@ test('同一分类的题目标识不冲突', () => {
         ...cards.map((items) => items.map((card) => card.symbol)),
         collections.flatMap((book) => book.poems.map((item) => item.title)),
         ...marketGames.map((game) => game.items.map((item) => JSON.stringify(item))),
-        ...natureStories.map((item) => [...item.steps.map((step) => step.name), '答题', '印章'])
+        ...natureChapters.map((item) => item.keys)
     ];
     for (const keys of groups) assert.equal(new Set(keys).size, keys.length);
+});
+
+test('图卡挑战记录不会解锁故事步骤，也不会覆盖原有印章', () => {
+    const store = new Map();
+    globalThis.localStorage = {
+        getItem: (key) => store.get(key) ?? null,
+        setItem: (key, value) => store.set(key, value)
+    };
+    const { progress } = readLesson('nature', natureChapters);
+    const clues = new Set();
+    for (const story of natureStories) {
+        const record = progress.sections[story.id];
+        const [first, second] = story.steps;
+        record.at = first.name;
+        record.reached = second.name;
+        record.stars = ['印章', '排序'];
+        for (const step of story.steps) {
+            assert.ok(step.clue?.length > 5);
+            clues.add(step.clue);
+            record.stars.push('线索' + step.name);
+        }
+    }
+    assert.equal(clues.size, 12);
+    assert.equal(saveLesson('nature', progress), true);
+    assert.deepEqual(readLesson('nature', natureChapters).progress, progress);
 });

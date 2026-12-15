@@ -16,7 +16,22 @@
         </template>
 
         <!-- 山谷里的道具可直接点按；同一步也能从文字操作区进入 -->
-        <article class="field">
+        <NatureCards
+            v-if="mode !== 'story'"
+            :key="story.id + mode"
+            :story="story"
+            :ordering="mode === 'order'"
+            :stars="section.stars"
+            :reading="reading"
+            :can-speak="canSpeak"
+            :speech-error="speechError"
+            @speak="voiceAction.play"
+            @toggle="lessonAction.listen"
+            @retry="progressAction.retry"
+            @earn="progressAction.earn"
+            @next="lessonAction.choose((current + 1) % natureStories.length)"
+        />
+        <article v-else class="field">
             <header>
                 <h2>{{ story.title }}</h2>
                 <button
@@ -108,7 +123,16 @@
 
         <!-- 记录页可回放已解锁的步骤，印章只计入一次 -->
         <template #tools>
-            <section class="logbook">
+            <nav class="games" aria-label="自然玩法">
+                <button
+                    v-for="game in games"
+                    :key="game.id"
+                    :aria-pressed="mode === game.id"
+                    @click="lessonAction.switchMode(game.id)"
+                    >{{ game.name }}</button
+                >
+            </nav>
+            <section v-if="mode === 'story'" class="logbook">
                 <h2>观察记录</h2>
                 <ol aria-label="故事步骤">
                     <li v-for="(item, index) in story.steps" :key="item.name">
@@ -145,6 +169,29 @@
                     }}</p>
                 </div>
             </section>
+            <section v-else class="card-log">
+                <h2>我的发现</h2>
+                <div
+                    v-for="entry in natureStories"
+                    :key="entry.id"
+                    :class="{ selected: story === entry }"
+                >
+                    <NatureSprite :kind="entry.id" />
+                    <b>{{ entry.name }}</b>
+                    <span>{{
+                        book.sections[entry.id].stars.includes('排序') ? '✓ 已排序' : '待排序'
+                    }}</span>
+                    <span
+                        >线索
+                        {{
+                            book.sections[entry.id].stars.filter((key) => key.startsWith('线索'))
+                                .length
+                        }}
+                        / {{ entry.steps.length }}</span
+                    >
+                </div>
+                <p>排好四张图，再听线索找一找。试着把小故事讲给家人听！</p>
+            </section>
         </template>
     </LessonFrame>
 </template>
@@ -155,19 +202,22 @@
     import WaterScene from './WaterScene.vue';
     import GardenScene from './GardenScene.vue';
     import LessonFrame from './LessonFrame.vue';
+    import NatureCards from './NatureCards.vue';
     import NatureSprite from './NatureSprite.vue';
 
-    import { natureStories } from '@/config/natureStories';
+    import { natureStories, natureChapters } from '@/config/natureStories';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
 
-    const chapters = natureStories.map((entry) => ({
-        id: entry.id,
-        keys: [...entry.steps.map((step) => step.name), '答题', '印章']
-    }));
+    const games = [
+        { id: 'story', name: '看故事' },
+        { id: 'order', name: '排一排' },
+        { id: 'clues', name: '猜一猜' }
+    ];
+    const mode = ref('story');
     const { book, section, position, saved, progressAction } = useLessonProgress(
         'nature',
-        chapters
+        natureChapters
     );
     const attempted = shallowRef(null);
     const reading = ref(false);
@@ -180,7 +230,9 @@
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
 
     const current = computed(() => natureStories.findIndex((entry) => entry.id === book.active));
-    const reached = computed(() => chapters[current.value].keys.indexOf(section.value.reached));
+    const reached = computed(() =>
+        natureChapters[current.value].keys.indexOf(section.value.reached)
+    );
     const story = computed(() => natureStories[current.value]);
     const asking = computed(() => position.value >= story.value.steps.length);
     const solved = computed(
@@ -279,7 +331,7 @@
 
     const lessonAction = {
         narrate() {
-            if (!reading.value) return;
+            if (!reading.value || mode.value !== 'story') return;
             let line = caption.value + (asking.value ? '' : '。') + message.value;
             if (asking.value && !solved.value) {
                 line += story.value.choices.map((choice) => choice.label).join('，') + '。';
@@ -293,7 +345,17 @@
             else voiceAction.stop();
         },
 
+        switchMode(id) {
+            if (mode.value === id) return;
+            voiceAction.stop();
+            dragAction.cancel();
+            mode.value = id;
+            lessonAction.narrate();
+        },
+
         choose(index) {
+            if (index === current.value && mode.value !== 'story') return;
+            voiceAction.stop();
             progressAction.open(natureStories[index].id);
             lessonAction.go(position.value);
         },
@@ -309,7 +371,7 @@
             missed.value = false;
             exploring.value = false;
             attempted.value = null;
-            progressAction.open(story.value.id, chapters[current.value].keys[page]);
+            progressAction.open(story.value.id, natureChapters[current.value].keys[page]);
             lessonAction.narrate();
         },
 
@@ -553,6 +615,44 @@
                 }
             }
         }
+        .games {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 5px;
+            margin-bottom: var(--gap);
+            button {
+                padding-inline: 2px;
+                font-size: clamp(14px, 1.15vw, 17px);
+            }
+        }
+        .card-log {
+            display: grid;
+            gap: var(--gap);
+            div {
+                display: grid;
+                grid-template-columns: minmax(60px, 1fr) auto;
+                align-items: center;
+                gap: 6px;
+                padding: var(--gap);
+                border-radius: 16px;
+                background: #eef6eb;
+                &.selected {
+                    background: #ffe8ac;
+                }
+                svg {
+                    width: 40px;
+                    height: 40px;
+                }
+                span {
+                    font-size: 14px;
+                }
+            }
+            @media (max-height: 700px) {
+                p {
+                    display: none;
+                }
+            }
+        }
         .logbook {
             h2 {
                 margin: 4px 0 14px;
@@ -669,7 +769,17 @@
                 padding: 6px 6px 9px;
                 border: 0;
             }
+            .card-log {
+                display: none;
+            }
+            .games {
+                margin: 0;
+                button {
+                    min-height: 34px;
+                }
+            }
             .logbook {
+                margin-top: 7px;
                 h2,
                 .review,
                 .collection {
@@ -750,6 +860,9 @@
             }
             :deep(.lesson-spread) {
                 grid-row: 2;
+            }
+            .games button {
+                min-height: 30px;
             }
             .field {
                 grid-template-columns: minmax(0, 1fr) minmax(220px, 38%);

@@ -6,6 +6,7 @@ export const natureStories = [
         steps: [
             {
                 name: '种子',
+                clue: '我躺在土里，穿着硬外衣，还没长出小根。',
                 spot: [126, 96, 28],
                 discovery: '种子里藏着一株小小的植物，还有供它发芽用的养分。',
                 text: '土里藏着一颗向日葵种子。点一下水壶，给它浇点水吧！',
@@ -14,6 +15,7 @@ export const natureStories = [
             },
             {
                 name: '生根',
+                clue: '我的第一条白尾巴，往泥土深处钻。',
                 spot: [126, 105, 28],
                 discovery: '小根先往下长，能吸水，也能把小苗牢牢抓在土里。',
                 text: '过了几天，种子吸足了水。瞧，白白的小根正往土里钻！',
@@ -22,6 +24,7 @@ export const natureStories = [
             },
             {
                 name: '发芽',
+                clue: '我刚探出地面，张开两只绿色小手。',
                 spot: [125, 65, 52],
                 discovery: '数数看，嫩芽展开了两片子叶，好像一对绿色的小手。',
                 text: '小芽钻出了地面，展开两片叶子。阳光能帮它制造养分。',
@@ -30,6 +33,7 @@ export const natureStories = [
             },
             {
                 name: '开花',
+                clue: '金色花瓣围成圈，中间藏着许多小花。',
                 spot: [125, 32, 50],
                 discovery: '向日葵中间的圆盘里，挤着好多小花。以后这里能长出瓜子。',
                 text: '又过了好多天，向日葵开花了。看看泥土下面，根也长大了！'
@@ -51,6 +55,7 @@ export const natureStories = [
         steps: [
             {
                 name: '卵',
+                clue: '我贴在叶子上，像一颗小圆珠，等着宝宝出来。',
                 spot: [126, 77, 36],
                 discovery: '蝴蝶妈妈把卵产在合适的植物上。宝宝一出来就能找到吃的。',
                 text: '叶片上有一颗小小的蝴蝶卵。凑近看，里面的小家伙要出来啦！',
@@ -59,6 +64,7 @@ export const natureStories = [
             },
             {
                 name: '幼虫',
+                clue: '我爬来爬去啃叶子，长大时还要换皮。',
                 spot: [125, 70, 54],
                 discovery: '毛毛虫长大时，旧皮会变得太紧，它会蜕掉旧皮。',
                 text: '毛毛虫孵出来了！它是蝴蝶的幼虫。它吃叶子，慢慢长大。',
@@ -67,6 +73,7 @@ export const natureStories = [
             },
             {
                 name: '蛹',
+                clue: '我挂在枝头不吃不动，里面正长出翅膀。',
                 spot: [126, 53, 36],
                 discovery: '你能找到蛹挂在树枝上的地方吗？里面的蝴蝶正在长出翅膀。',
                 text: '毛毛虫长大后变成了蛹。外面静悄悄的，里面却在悄悄变化。',
@@ -75,6 +82,7 @@ export const natureStories = [
             },
             {
                 name: '成虫',
+                clue: '我展开四片翅膀，飞去花丛里找花蜜。',
                 spot: [135, 60, 56],
                 discovery: '左边两片，右边两片。蝴蝶一共有四片翅膀。',
                 text: '蝴蝶从蛹里钻出来，等翅膀展开、变硬，就能飞去找花蜜了！'
@@ -96,6 +104,7 @@ export const natureStories = [
         steps: [
             {
                 name: '湖水',
+                clue: '我住在山谷的大水池里，风一吹就起波纹。',
                 spot: [126, 72, 45],
                 discovery: '水没有固定的形状。把湖水装进杯子里，它就会变成杯子的形状。',
                 text: '小水滴住在湖里。让阳光照到水面，猜猜看，水会去哪里？',
@@ -104,6 +113,7 @@ export const natureStories = [
             },
             {
                 name: '蒸发',
+                clue: '湿衣服晒干了，水悄悄跑进空气里。',
                 spot: [125, 55, 42],
                 discovery: '箭头朝上，表示水跑进了空气。晾在外面的湿衣服也是这样变干的。',
                 text: '一部分水变成看不见的水蒸气，跑进空气里。这叫蒸发。',
@@ -112,6 +122,7 @@ export const natureStories = [
             },
             {
                 name: '凝结',
+                clue: '遇到冷空气，我变成小水滴，和伙伴们聚成云。',
                 spot: [125, 33, 49],
                 discovery: '冰水杯外面的小水珠，也是空气中的水蒸气遇冷变成的。',
                 text: '水蒸气遇冷，凝结成小水滴。很多很多小水滴聚在一起，形成了云。',
@@ -120,6 +131,7 @@ export const natureStories = [
             },
             {
                 name: '降雨',
+                clue: '我越变越重，从云里落下来，打在伞上。',
                 spot: [125, 73, 41],
                 discovery: '有些雨落到泥土里，能被向日葵的根吸收。水滴的旅行还在继续！',
                 text: '云里的小水滴碰在一起，越变越大。雨点落回湖里，又能开始下一次旅行！'
@@ -135,3 +147,15 @@ export const natureStories = [
         fact: '水蒸气看不见。云里有小水滴，有的云里还有小冰晶。'
     }
 ];
+
+// 图卡成绩与原有观察进度共存，不用图卡的答题位置解锁故事步骤。
+export const natureChapters = natureStories.map((entry) => ({
+    id: entry.id,
+    keys: [
+        ...entry.steps.map((step) => step.name),
+        '答题',
+        '印章',
+        '排序',
+        ...entry.steps.map((step) => '线索' + step.name)
+    ]
+}));

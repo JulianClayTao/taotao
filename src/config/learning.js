@@ -101,7 +101,7 @@ export const lessons = [
         artwork: { cover: nature, icon: natureIcon, paper: '#e4edbb', spine: '#649963' },
         name: '自然探秘',
         path: '/learn/nature',
-        description: '种一朵向日葵，看毛毛虫变蝴蝶，跟小水滴去旅行。',
+        description: '种向日葵、看蝴蝶变身、跟小水滴去旅行。排一排故事，听 12 条线索找图。',
         component: () => import('@/components/learning/NatureLesson.vue')
     }
 ];
