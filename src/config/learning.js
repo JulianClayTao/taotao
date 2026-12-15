@@ -82,7 +82,7 @@ export const lessons = [
         artwork: { cover: painting, icon: paintingIcon, paper: '#f5d5c7', spine: '#ae726e' },
         name: '自由绘画',
         path: '/learn/painting',
-        description: '选画纸、涂颜色，体验对称像素画，还能上传图片做底图。',
+        description: '选画纸、涂颜色，体验对称像素画。打开草稿继续画，或上传自己的底图。',
         component: () => import('@/components/learning/PaintLesson.vue')
     },
     {

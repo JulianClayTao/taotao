@@ -1,5 +1,5 @@
 <template>
-    <LessonFrame class="painting" title="自由绘画" tools-label="色板">
+    <LessonFrame :temporary="!saved" class="painting" title="自由绘画" tools-label="色板">
         <!-- 画布和作品操作放在一起，画笔选择独立成组 -->
         <template #default>
             <div class="sheet-picker" role="group" aria-label="选择画纸">
@@ -19,9 +19,15 @@
                 >
             </div>
 
-            <!-- 缩略图只展示线稿，不改变正在画的颜色 -->
+            <!-- 缩略图保留孩子画过的颜色，新画纸只展示轮廓 -->
             <dialog ref="album" class="album" aria-label="我的画纸">
-                <header><h2>我的画纸</h2><button @click="album.close()">关闭</button></header>
+                <header
+                    ><h2>我的画纸</h2
+                    ><small role="status">{{
+                        saved ? '内置画纸自动存到本机' : '请用保存图片留住作品'
+                    }}</small
+                    ><button @click="album.close()">关闭</button></header
+                >
                 <div class="papers">
                     <button
                         v-for="option in options"
@@ -38,7 +44,7 @@
                                 v-for="([, path], i) in option.regions"
                                 :key="i"
                                 :d="path"
-                                :fill="paper"
+                                :fill="drafts[option.id]?.[i] || paper"
                                 :stroke="option.colors ? 'none' : '#284746'"
                                 stroke-width="2"
                             />
@@ -51,7 +57,8 @@
                                 stroke-width="2"
                             />
                         </svg>
-                        <i v-else>＋</i>{{ option.name }}
+                        <i v-else>{{ drafts.blank?.length ? '已画' : '＋' }}</i
+                        >{{ option.name }}
                     </button>
                 </div>
             </dialog>
@@ -65,25 +72,22 @@
                         :key="sheet.id"
                         :sheet="sheet"
                         :color="color"
+                        :draft="drafts[sheet.id]"
+                        @draft="sheetAction.store(sheet.id, $event)"
                         :reference="reference"
                         :pixel="pixel && !sheet.colors"
                 /></KeepAlive>
-                <div v-show="!sheet" class="drawing-board" :class="{ mirror }"
-                    ><canvas
-                        ref="board"
-                        width="32"
-                        height="20"
-                        tabindex="0"
-                        aria-label="像素画布。方向键移动，空格上色。"
-                        @keydown="paintAction.key"
-                        @pointerdown="paintAction.start"
-                        @pointermove="paintAction.move"
-                        @pointerup="paintAction.finish"
-                        @pointercancel="paintAction.finish"
-                        @lostpointercapture="paintAction.finish"
-                    ></canvas
-                    ><i aria-hidden="true"></i></div
-            ></div>
+                <PixelBoard
+                    ref="board"
+                    v-show="!sheet"
+                    :mirror="mirror"
+                    :color="color"
+                    :draft="drafts.blank"
+                    @draft="sheetAction.store('blank', $event)"
+                />
+            </div>
+
+            <!-- 每张画纸独立保留修改记录 -->
             <div class="drawing-actions">
                 <span class="guide-text">{{ guidance }}</span>
                 <button v-if="sheet && !sheet.colors" :aria-pressed="pixel" @click="pixel = !pixel"
@@ -92,17 +96,20 @@
                 <button v-if="!sheet" :aria-pressed="mirror" @click="mirror = !mirror"
                     >对称画{{ mirror ? '开' : '关' }}</button
                 >
-                <span v-else-if="!reference" class="progress"
+                <span v-else-if="!reference" class="progress" :class="{ imported: sheet.colors }"
                     >{{ coloring?.painted || 0 }} / {{ sheet.regions.length }}</span
                 >
-                <button v-if="selected === 'upload'" @click="reference = !reference">{{
-                    reference ? '返回填色' : '看量化色稿'
-                }}</button>
                 <button
-                    :disabled="reference || !(sheet ? coloring?.history.length : undoCount)"
-                    @click="sheet ? coloring.undo() : paintAction.undo()"
-                    >撤销</button
+                    v-if="selected === 'upload'"
+                    :aria-label="reference ? '返回填色' : '看量化色稿'"
+                    @click="reference = !reference"
+                    >{{ reference ? '返回填色' : '看色稿' }}</button
                 >
+                <template v-if="!reference">
+                    <button :disabled="!editor?.history.length" @click="editor.undo()">撤销</button>
+                    <button :disabled="!editor?.future.length" @click="editor.redo()">重做</button>
+                    <button :disabled="!editor?.painted" @click="editor.clear()">清空</button>
+                </template>
                 <button class="save" @click="paintAction.save">{{
                     reference ? '保存色稿' : '保存图片'
                 }}</button>
@@ -110,6 +117,7 @@
         </template>
 
         <template #tools>
+            <!-- 画笔色和量化提取色 -->
             <div class="palette-heading">
                 <h2 id="palette-title"
                     >画笔颜色
@@ -168,6 +176,8 @@
                     ><small>我的画笔</small><strong>{{ brushName }}</strong></div
                 >
             </div>
+
+            <!-- 上传及量化参数 -->
             <dialog ref="dialog" class="import-sheet" aria-labelledby="paint-import-title">
                 <header
                     ><h2 id="paint-import-title">用自己的图片</h2
@@ -211,8 +221,9 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, onMounted, shallowRef, onBeforeUnmount } from 'vue';
+    import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
 
+    import PixelBoard from './PixelBoard.vue';
     import LessonFrame from './LessonFrame.vue';
     import ColoringSheet from './ColoringSheet.vue';
 
@@ -220,6 +231,7 @@
     import { pixelOutline } from '@/utils/pixelOutline';
     import { gallerySheets } from '@/config/gallerySheets';
     import { paper, coloringSheets } from '@/config/coloringSheets';
+    import { saveDraft, readDrafts } from '@/services/learning/artDrafts';
     import SheetWorker from '@/workers/coloringSheet.js?worker';
 
     const colors = [
@@ -238,12 +250,14 @@
     ];
     const papers = [...gallerySheets(), ...coloringSheets()];
     const pixelPapers = [...gallerySheets(pixelOutline), ...coloringSheets(pixelOutline)];
-    const history = [];
     const blank = { id: 'blank', name: '空白画纸' };
     const album = ref(null);
     const mirror = ref(false);
     const pixel = ref(false);
-    const selected = ref(papers[0].id);
+    const initial = readDrafts(papers);
+    const drafts = shallowRef(initial.drafts);
+    const saved = ref(initial.available);
+    const selected = ref(initial.selected);
     const imported = shallowRef(null);
     const source = shallowRef(null);
     const upload = ref(null);
@@ -255,14 +269,8 @@
     const mergeLevel = ref('standard');
     const status = ref('');
     let task = null;
-    const board = ref(null),
-        color = ref(colors[2][1]),
-        undoCount = ref(0);
-    let ctx,
-        last,
-        active = null,
-        keyX = 0,
-        keyY = 0;
+    const board = ref(null);
+    const color = ref(colors[2][1]);
 
     const options = computed(() => [
         ...(pixel.value ? pixelPapers : papers),
@@ -274,6 +282,7 @@
             ? null
             : options.value.find((entry) => entry.id === selected.value)
     );
+    const editor = computed(() => (sheet.value ? coloring.value : board.value));
     const brushName = computed(
         () => colors.find(([, tint]) => tint === color.value)?.[0] || '底图色'
     );
@@ -285,14 +294,14 @@
             return '涂满啦！把作品保存下来吧。';
         return sheet.value.prompt || '选个颜色，点一块涂上吧！';
     });
-    onMounted(() => {
-        ctx = board.value.getContext('2d');
-        ctx.fillStyle = paper;
-        ctx.fillRect(0, 0, 32, 20);
-    });
     onBeforeUnmount(() => task?.abort());
 
     const sheetAction = {
+        store(id, values) {
+            drafts.value = { ...drafts.value, [id]: values };
+            saved.value = saveDraft(id, values);
+        },
+
         step(offset) {
             const size = options.value.length;
             const index = options.value.findIndex((item) => item.id === selected.value);
@@ -351,90 +360,15 @@
     };
 
     const paintAction = {
-        remember() {
-            history.push(ctx.getImageData(0, 0, 32, 20));
-            if (history.length > 45) history.shift();
-            undoCount.value = history.length;
-        },
-        point(event) {
-            const b = board.value.getBoundingClientRect();
-            return [
-                Math.min(31, Math.max(0, Math.floor(((event.clientX - b.left) * 32) / b.width))),
-                Math.min(19, Math.max(0, Math.floor(((event.clientY - b.top) * 20) / b.height)))
-            ];
-        },
-        start(event) {
-            if (active !== null || event.button !== 0) return;
-            active = event.pointerId;
-            board.value.setPointerCapture(active);
-            paintAction.remember();
-            last = paintAction.point(event);
-            paintAction.move(event);
-        },
-        move(event) {
-            if (event.pointerId !== active) return;
-            const [x, y] = paintAction.point(event);
-            const steps = Math.max(1, Math.abs(x - last[0]), Math.abs(y - last[1]));
-            ctx.fillStyle = color.value;
-            for (let i = 0; i <= steps; i++)
-                paintAction.dot(
-                    Math.round(last[0] + ((x - last[0]) * i) / steps),
-                    Math.round(last[1] + ((y - last[1]) * i) / steps)
-                );
-            last = [x, y];
-        },
-        dot(x, y) {
-            ctx.fillRect(x, y, 1, 1);
-            if (mirror.value) ctx.fillRect(31 - x, y, 1, 1);
-        },
-
-        finish(event) {
-            if (active === event.pointerId) active = null;
-        },
-        key(event) {
-            const moves = {
-                ArrowLeft: [-1, 0],
-                ArrowRight: [1, 0],
-                ArrowUp: [0, -1],
-                ArrowDown: [0, 1]
-            };
-            const d = moves[event.key];
-            if (d) {
-                event.preventDefault();
-                keyX = Math.min(31, Math.max(0, keyX + d[0]));
-                keyY = Math.min(19, Math.max(0, keyY + d[1]));
-            } else if (event.key === ' ') {
-                event.preventDefault();
-                paintAction.remember();
-                ctx.fillStyle = color.value;
-                paintAction.dot(keyX, keyY);
-            } else return;
-            board.value.parentElement.style.setProperty('--x', keyX);
-            board.value.parentElement.style.setProperty('--y', keyY);
-        },
-        undo() {
-            if (!history.length) return;
-            ctx.putImageData(history.pop(), 0, 0);
-            undoCount.value = history.length;
-        },
         async save() {
             const name = sheet.value?.name || '我的像素画';
             let out;
-            if (sheet.value) {
-                try {
-                    out = await coloring.value.image();
-                } catch {
-                    status.value = '图片保存失败，请重试。';
-                    dialog.value?.showModal();
-                    return;
-                }
-            } else {
-                out = document.createElement('canvas');
-                out.width = 640;
-                out.height = 400;
-                const target = out.getContext('2d');
-                target.imageSmoothingEnabled = false;
-                target.drawImage(board.value, 0, 0, 640, 400);
+            try {
+                out = await editor.value.image();
+            } catch {
+                status.value = '图片保存失败，请重试。';
+                dialog.value?.showModal();
+                return;
             }
             const link = document.createElement('a');
             link.download = name + '.png';
@@ -550,7 +484,7 @@
             justify-content: space-between;
             margin-bottom: 12px;
             h2 {
-                font: 400 26px/1 var(--type);
+                font: 700 clamp(16px, 4vw, 24px)/1 var(--type);
             }
         }
         .papers {
@@ -876,13 +810,20 @@
                 }
             }
             .drawing-actions {
-                gap: 5px;
+                gap: 3px;
                 .progress {
+                    font-size: 12px;
+                    letter-spacing: -0.5px;
+                    @media (max-width: 355px) {
+                        &.imported {
+                            display: none;
+                        }
+                    }
                     margin-right: auto;
                 }
                 button {
                     font-size: 13px;
-                    padding: 3px 5px;
+                    padding: 3px 4px;
                 }
             }
         }
@@ -929,52 +870,6 @@
                     min-height: 27px;
                     padding-block: 1px;
                 }
-            }
-        }
-    }
-    .drawing-board {
-        &.mirror::before {
-            content: '';
-            position: absolute;
-            left: 50%;
-            top: 0;
-            bottom: 0;
-            border-left: 2px dashed #2f584f99;
-            pointer-events: none;
-        }
-        position: relative;
-        width: min(100cqw, 160cqh);
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background:
-                linear-gradient(to right, #607d5c25 1px, transparent 1px) 0 0 / calc(100% / 32) 100%,
-                linear-gradient(to bottom, #607d5c25 1px, transparent 1px) 0 0 / 100% 5%;
-        }
-        &:has(canvas:focus-visible) i {
-            position: absolute;
-            z-index: 1;
-            left: calc(var(--x, 0) * 100% / 32);
-            top: calc(var(--y, 0) * 5%);
-            width: calc(100% / 32);
-            height: 5%;
-            box-shadow:
-                inset 0 0 0 2px white,
-                inset 0 0 0 4px #254f43;
-            pointer-events: none;
-        }
-        canvas {
-            width: 100%;
-            aspect-ratio: 8/5;
-            display: block;
-            image-rendering: pixelated;
-            touch-action: none;
-            cursor: crosshair;
-            outline: 1px solid #819384;
-            &:focus-visible {
-                outline: 3px solid #458a76;
             }
         }
     }

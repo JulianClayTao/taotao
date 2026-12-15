@@ -85,13 +85,15 @@
     </svg>
 </template>
 <script setup>
-    import { ref, useId, watch, computed, onDeactivated } from 'vue';
+    import { ref, useId, watch, computed, onDeactivated, onBeforeUnmount } from 'vue';
 
     import { paper } from '@/config/coloringSheets';
+    import { usePaintHistory } from '@/hooks/usePaintHistory';
 
     const props = defineProps({
         sheet: { type: Object, required: true },
         color: { type: String, required: true },
+        draft: Array,
         pixel: Boolean,
         reference: Boolean
     });
@@ -101,15 +103,27 @@
     const hovered = ref(null);
     const touched = ref(null);
     let timer;
-    const fills = ref([]);
-    const history = ref([]);
+    const fills = ref(props.draft?.slice() || []);
+    const { history, future, remember, reset, undo, redo } = usePaintHistory((entry) => {
+        if (entry.all) {
+            const all = fills.value;
+            fills.value = entry.all;
+            paintAction.publish();
+            return { all };
+        }
+        const previous = fills.value[entry.index] ?? null;
+        fills.value[entry.index] = entry.previous;
+        paintAction.publish();
+        return { index: entry.index, previous };
+    });
+    const emit = defineEmits(['draft']);
     const painted = computed(() => fills.value.filter(Boolean).length);
     const spacing = computed(() => Math.max(props.sheet.width, props.sheet.height) / 84);
     watch(
         () => (props.sheet.colors ? props.sheet : props.sheet.id),
         () => {
             fills.value = [];
-            history.value = [];
+            reset();
         }
     );
     watch(
@@ -117,6 +131,7 @@
         () => guideAction.clear()
     );
     onDeactivated(() => guideAction.clear());
+    onBeforeUnmount(() => guideAction.clear());
 
     const guideAction = {
         hover(event, index) {
@@ -145,14 +160,21 @@
             const tint = props.color === paper ? null : props.color;
             const previous = fills.value[index] ?? null;
             if (previous === tint) return;
-            history.value.push({ index, previous });
-            if (history.value.length > 45) history.value.shift();
+            remember({ index, previous });
             fills.value[index] = tint;
+            paintAction.publish();
         },
 
-        undo() {
-            const last = history.value.pop();
-            if (last) fills.value[last.index] = last.previous;
+        publish() {
+            if (props.sheet.colors) return;
+            emit('draft', painted.value ? Array.from(fills.value, (tint) => tint || null) : []);
+        },
+
+        clear() {
+            if (props.reference || !painted.value) return;
+            remember({ all: fills.value });
+            fills.value = [];
+            paintAction.publish();
         },
 
         async image() {
@@ -178,7 +200,15 @@
             }
         }
     };
-    defineExpose({ history, painted, undo: paintAction.undo, image: paintAction.image });
+    defineExpose({
+        history,
+        future,
+        painted,
+        undo,
+        redo,
+        clear: paintAction.clear,
+        image: paintAction.image
+    });
 </script>
 <style scoped lang="scss">
     .coloring-sheet {
