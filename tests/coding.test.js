@@ -1,0 +1,180 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    missions,
+    legacyKey,
+    maxBlocks,
+    blankGarden,
+    lessonsPerChapter
+} from '../src/config/coding.js';
+import {
+    paintTile,
+    evaluateRun,
+    gardenIssue,
+    validGarden,
+    resizeGarden,
+    traceProgram,
+    validProgram
+} from '../src/utils/learning/program.js';
+import { loadBook, saveBook, newProject, readProject } from '../src/services/learning/codeBook.js';
+
+const solutions = [
+    ...[
+        '333',
+        '11333',
+        '32332',
+        '0220011',
+        '113323',
+        '2200102',
+        '33223311',
+        '11100220011',
+        '113022333113',
+        '0220003323',
+        '2200110022',
+        '23311220010022',
+        '33222033331112222',
+        '33133111302220011100',
+        '11002211332233311',
+        '22000001122332200',
+        '311332211133',
+        '311011333223311'
+    ].map((path) => [...path].map(Number)),
+    ...[
+        [{ repeat: 5, body: [3] }],
+        [{ repeat: 3, body: [3, 2] }, 3],
+        [
+            { repeat: 4, body: [0] },
+            { repeat: 3, body: [1] }
+        ],
+        [{ repeat: 2, body: [3] }, 1, 1, 3, 3, 1],
+        [{ repeat: 3, body: [3, 1] }, 3, 3],
+        [{ repeat: 4, body: [3] }, 2, 2, { repeat: 4, body: [0] }, 2, 2, 3, 3, 3, 3],
+        [{ repeat: 4, body: [3, 5] }],
+        [{ repeat: 4, body: [0, 5] }],
+        [{ repeat: 4, body: [3, 6] }, 2, 2],
+        [3, { repeat: 3, body: [2, 7] }, 3],
+        [{ repeat: 5, body: [3, 5] }],
+        [{ repeat: 4, body: [2, 4] }],
+        [3, 3, 3],
+        [3, 3, 2, 2, 3],
+        [0, 0, 1, 1, 0, 0],
+        [{ repeat: 2, body: [3, 3, 2] }],
+        [{ repeat: 4, body: [3, 6] }],
+        [0, 1, 0, 0, 1, 0]
+    ]
+];
+
+test('每关都能用合法程序过关，修理小镇的初始程序确实有错', () => {
+    assert.equal(missions.length, 6 * lessonsPerChapter);
+    assert.equal(new Set(missions.map((task) => task.rows.join('/'))).size, missions.length);
+    for (const [i, { rows, starter, name }] of missions.entries()) {
+        assert.ok(validGarden(rows), name);
+        assert.equal(gardenIssue(rows), '', name);
+        const program = solutions[i];
+        assert.ok(validProgram(program), name);
+        const frames = traceProgram(rows, program);
+        assert.equal(evaluateRun(rows, frames, i), '', name);
+        if (i < 18)
+            assert.equal(frames.filter((item) => item.picked).length, Math.floor(i / 6) + 1);
+        if (starter) {
+            assert.ok(validProgram(starter), name);
+            assert.ok(evaluateRun(rows, traceProgram(rows, starter), i), name);
+        }
+    }
+});
+
+test('小溪和越界停止执行，重复经过的胡萝卜只采一次', () => {
+    const rows = ['SC~', '..H'];
+    assert.match(traceProgram(rows, [0])[0].error, /草地/);
+    assert.match(traceProgram(rows, [1])[0].error, /草地/);
+    const steps = traceProgram(rows, [3, 3, 2]);
+    assert.match(steps.at(-1).error, /小溪/);
+    assert.equal(steps.length, 2);
+    assert.equal(steps.at(-1).at, 1);
+    const roundTrip = traceProgram(rows, [3, 0, 3, 2, 3]);
+    assert.equal(roundTrip.filter((frame) => frame.picked).length, 1);
+    assert.equal(evaluateRun(rows, roundTrip, 0), '');
+    assert.match(evaluateRun(rows, traceProgram(rows, [2, 3, 3]), 0), /剩/);
+});
+
+test('循环和条件要求执行到对应语句，记录每轮判断和跳过', () => {
+    const rows = missions[24].rows;
+    const plain = traceProgram(rows, [3, 3, 1, 3, 3]);
+    assert.match(evaluateRun(rows, plain, 24), /花朵/);
+    assert.match(evaluateRun(rows, plain, 18), /重复/);
+    const frames = traceProgram(rows, solutions[24]);
+    assert.deepEqual(
+        frames.filter((f) => f.conditional).map((f) => [f.round, f.skip]),
+        [
+            [1, true],
+            [2, false],
+            [3, true],
+            [4, true]
+        ]
+    );
+    assert.equal(frames.at(-1).at, 4);
+    assert.equal(evaluateRun(rows, frames, 24), '');
+});
+
+test('移动起点或小屋不破坏唯一性，检查被小溪隔开的目标', () => {
+    const big = resizeGarden(blankGarden, 7, 6);
+    assert.ok(validGarden(big));
+    assert.deepEqual(resizeGarden(big, 5, 4), blankGarden);
+    assert.equal(resizeGarden(paintTile(big, 41, 'F'), 5, 4), null);
+    const moved = paintTile(blankGarden, 0, 'S');
+    assert.equal(moved[2][0], '.');
+    assert.equal(blankGarden[2][0], 'S');
+    assert.equal(paintTile(moved, 0, 'C'), moved);
+    assert.ok(validGarden(paintTile(moved, 9, 'H')));
+    assert.match(gardenIssue(['S~.H', '.~C.', '.~..']), /小屋/);
+    assert.match(gardenIssue(['S~.C', 'H~..', '.~..']), /胡萝卜/);
+});
+
+test('作品文件限制尺寸、次数和嵌套层数，只接受积木数据', () => {
+    const item = newProject(1);
+    assert.deepEqual(readProject(item), item);
+    assert.equal(readProject({ ...item, rows: ['..', 'SS', 'HH'] }), null);
+    assert.equal(readProject({ ...item, rows: ['S.C.H', '.....', '..<..'] }), null);
+    for (const blocks of [
+        [{ repeat: 0, body: [1] }],
+        [{ repeat: 9, body: [1] }],
+        [{ repeat: 2, body: [{ repeat: 2, body: [1] }] }],
+        [null],
+        [9],
+        ['1'],
+        Array(maxBlocks + 1).fill(0)
+    ]) {
+        assert.equal(readProject({ ...item, blocks }), null);
+    }
+});
+
+test('从游乐园复制星星和关卡，重载时保留新进度和作品且不修改旧档', (t) => {
+    const old = JSON.stringify({
+        positions: [11, 5, 3, 2],
+        stars: ['path-1', 'path-1', 'scale-3', 'path-17', 'path-18']
+    });
+    const storage = new Map([[legacyKey, old]]);
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem: (key) => storage.get(key) ?? null,
+            setItem: (key, value) => storage.set(key, value)
+        }
+    });
+    t.after(() => {
+        if (original) Object.defineProperty(globalThis, 'localStorage', original);
+        else delete globalThis.localStorage;
+    });
+    const book = loadBook();
+    assert.deepEqual(book.stars, [1, 17]);
+    assert.equal(book.level, 11);
+    book.stars.push(24);
+    book.level = 24;
+    book.projects.push(newProject(1));
+    book.drafts[24] = solutions[24];
+    assert.ok(saveBook(book));
+    assert.deepEqual(loadBook(), book);
+    assert.equal(storage.get(legacyKey), old);
+});

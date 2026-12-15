@@ -10,6 +10,7 @@
                     @click="i !== active && stageAction.visit(i, positions[i])"
                     >{{ item.name }}</button
                 >
+                <button @click="$router.push('/learn/coding')">小兔编程 ↗</button>
             </nav>
         </template>
 
@@ -77,28 +78,16 @@
     import { ref, computed, onBeforeMount } from 'vue';
 
     import TuneBox from './TuneBox.vue';
-    import BunnyPath from './BunnyPath.vue';
     import MirrorArt from './MirrorArt.vue';
     import FruitScale from './FruitScale.vue';
     import LessonFrame from './LessonFrame.vue';
 
     import { levels } from '@/config/adventure';
-    import { tunes, scales, gardens, mosaics } from '@/config/playground';
+    import { tunes, scales, mosaics } from '@/config/playground';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
 
-    const storageKey = 'taotao.learn.play.v1';
+    const storageKey = 'taotao.learn.play.v2';
     const games = [
-        {
-            id: 'path',
-            name: '小兔编程',
-            component: BunnyPath,
-            tasks: gardens,
-            accent: '#17766b',
-            tint: '#d7f3e8',
-            titles: ['带小兔回家', '绕开小溪', '收齐胡萝卜'],
-            guide: '点箭头排路线，再点出发。采完胡萝卜，走到小屋。',
-            reward: '小兔到家了，胡萝卜全带回来了！'
-        },
         {
             id: 'scale',
             name: '水果天平',
@@ -133,7 +122,7 @@
             reward: '节拍和音高都对啦，试试自己编一首吧！'
         }
     ];
-    const perTier = gardens.length / levels.length;
+    const perTier = scales.length / levels.length;
     const total = games.reduce((sum, item) => sum + item.tasks.length, 0);
     const positions = ref(games.map(() => 0));
     const active = ref(0);
@@ -168,8 +157,15 @@
     const stageAction = {
         restore() {
             try {
-                const data = JSON.parse(localStorage.getItem(storageKey));
+                const data = JSON.parse(
+                    localStorage.getItem(storageKey) ?? localStorage.getItem('taotao.learn.play.v1')
+                );
                 if (!data || typeof data !== 'object') return;
+                // 小兔编程已独立，旧版第一项是小兔，保留其余三项的关卡位置。
+                if (Array.isArray(data.positions) && data.positions.length === games.length + 1) {
+                    data.positions = data.positions.slice(1);
+                    if (Number.isInteger(data.active)) data.active = Math.max(0, data.active - 1);
+                }
                 if (Array.isArray(data.stars)) {
                     const keys = new Set(
                         games.flatMap((item) => item.tasks.map((_, i) => item.id + '-' + i))

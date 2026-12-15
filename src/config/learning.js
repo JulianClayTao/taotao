@@ -1,5 +1,6 @@
 import sky from '@/assets/learning/sky.svg';
 import buddy from '@/assets/learning/buddy.svg';
+import logic from '@/assets/learning/logic.svg';
 import nature from '@/assets/learning/nature.svg';
 import natureIcon from '@/assets/learning/sprout.svg';
 import pinyin from '@/assets/learning/pinyin.webp';
@@ -25,13 +26,21 @@ export const lessons = [
         component: () => import('@/components/learning/AdventureLesson.vue')
     },
     {
-        id: 'playground',
+        id: 'coding',
         artwork: { cover: playground, icon: buddy, paper: '#d9f0cd', spine: '#4b9787' },
+        name: '小兔编程',
+        path: '/learn/coding',
+        description: '用积木写程序，挑战 36 关。学循环、条件和调试，创作自己的花园。',
+        keywords: '编程 积木 逻辑 迷宫 方向 小兔 顺序 规划 拆解 重复 循环 判断 条件 调试 作品 创作',
+        component: () => import('@/components/learning/CodingLesson.vue')
+    },
+    {
+        id: 'playground',
+        artwork: { cover: logic, icon: logic, paper: '#fae3cc', spine: '#bc7750' },
         name: '思维游乐园',
         path: '/learn/playground',
-        description: '排路线、配天平、补对称画、编小曲，动手玩 72 关。',
-        keywords:
-            '小兔 编程 逻辑 迷宫 方向 水果 天平 平衡 重量 数学 对称 镜子 像素画 音乐 乐队 节拍 旋律 编曲 闯关',
+        description: '配天平、补对称画、编小曲，动手玩 54 关。',
+        keywords: '逻辑 水果 天平 平衡 重量 数学 对称 镜子 像素画 音乐 乐队 节拍 旋律 编曲 闯关',
         component: () => import('@/components/learning/PlaygroundLesson.vue')
     },
     {
