@@ -39,6 +39,7 @@
                 <div class="lesson-main"><slot /></div>
                 <aside class="lesson-side" :aria-label="toolsLabel">
                     <slot name="tools" />
+                    <small v-if="temporary" role="status">进度暂时只在本页保留</small>
                 </aside>
             </div>
         </div>
@@ -53,6 +54,7 @@
     const props = defineProps({
         title: { type: String, required: true },
         directory: Boolean,
+        temporary: Boolean,
         toolsLabel: { type: String, default: '工具' }
     });
     const layouts = [

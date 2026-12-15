@@ -1,5 +1,10 @@
 <template>
-    <LessonFrame class="fieldbook classroom" title="数学启蒙" tools-label="数学提示">
+    <LessonFrame
+        :temporary="!saved"
+        class="fieldbook classroom"
+        title="数学启蒙"
+        tools-label="数学提示"
+    >
         <!-- 场景选择 -->
         <template #settings>
             <div class="routes" role="group" aria-label="数学活动">
@@ -20,7 +25,9 @@
                 v-if="game"
                 :key="game.name"
                 :game="game"
-                @earned="earned[game.name].add($event)"
+                :initial-round="initialRound"
+                @turn="progressAction.open(game.name, keys[$event])"
+                @earned="progressAction.earn(keys[$event])"
                 @message="lessonAction.speak"
             />
         </KeepAlive>
@@ -100,12 +107,12 @@
                     <p v-if="speechError" role="status">{{ speechError }}</p>
                 </div>
                 <div v-if="game" class="stamps">
-                    <strong>★ {{ earned[game.name].size }} / {{ game.items.length }}</strong>
+                    <strong>★ {{ section.stars.length }} / {{ game.items.length }}</strong>
                     <div
                         ><i
                             v-for="n in game.items.length"
                             :key="n"
-                            :class="{ filled: earned[game.name].has(n - 1) }"
+                            :class="{ filled: section.stars.includes(keys[n - 1]) }"
                         ></i
                     ></div>
                 </div>
@@ -132,7 +139,7 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
+    import { ref, computed, onBeforeUnmount } from 'vue';
     import { Headset } from '@element-plus/icons-vue';
 
     import DuckPond from './DuckPond.vue';
@@ -142,13 +149,24 @@
     import { marketGames } from '@/config/mathMarket';
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { useLessonProgress } from '@/hooks/useLessonProgress';
     import { playDuckCall } from '@/services/learning/duckCall';
 
     const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
-    const game = shallowRef(null);
-    const earned = ref(Object.fromEntries(marketGames.map((item) => [item.name, new Set()])));
-    const adding = ref(true);
-    const start = ref(2);
+    const pond = '小鸭池塘';
+    const chapters = [
+        { id: pond, keys: ['游来', '游走'] },
+        ...marketGames.map((entry) => ({
+            id: entry.name,
+            keys: entry.items.map((item) => JSON.stringify(item))
+        }))
+    ];
+    const { book, section, chapter, position, saved, progressAction } = useLessonProgress(
+        'numbers',
+        chapters
+    );
+    const adding = ref(book.sections[pond].at === '游来');
+    const start = ref(adding.value ? 2 : 4);
     const change = ref(1);
     const choices = ref(shuffled([2, 3, 4]));
     const phase = ref('look');
@@ -159,6 +177,13 @@
     let audio = null;
     const hint = ref('');
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
+    const game = computed(() => marketGames.find((entry) => entry.name === book.active));
+    const keys = computed(() => chapter.value.keys);
+    const initialRound = computed(() => {
+        if (!section.value.stars.includes(section.value.at)) return position.value;
+        const unplayed = keys.value.findIndex((key) => !section.value.stars.includes(key));
+        return Math.max(0, unplayed);
+    });
     const result = computed(() =>
         adding.value ? start.value + change.value : start.value - change.value
     );
@@ -193,11 +218,11 @@
 
     const lessonAction = {
         switchTo(entry) {
-            if (game.value === entry) return;
+            if (book.active === (entry?.name || pond)) return;
             voiceAction.stop();
             // 切走时池塘会卸载，先结束正在播放的游动。
             if (phase.value === 'swim') lessonAction.arrive();
-            game.value = entry;
+            progressAction.open(entry?.name || pond);
         },
 
         speak(text) {
@@ -222,6 +247,7 @@
         mode(value) {
             if (adding.value === value) return;
             adding.value = value;
+            progressAction.open(pond, value ? '游来' : '游走');
             lessonAction.next();
         },
 

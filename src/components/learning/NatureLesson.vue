@@ -1,5 +1,5 @@
 <template>
-    <LessonFrame class="nature" title="自然探秘" tools-label="观察记录">
+    <LessonFrame :temporary="!saved" class="nature" title="自然探秘" tools-label="观察记录">
         <!-- 选课时保留每段故事的观察进度 -->
         <template #settings>
             <nav class="topics routes" aria-label="自然小课堂">
@@ -10,7 +10,7 @@
                     @click="lessonAction.choose(index)"
                 >
                     <NatureSprite :kind="entry.id" />{{ entry.name }}
-                    <span v-if="records[index].earned" aria-label="已获得印章">★</span>
+                    <span v-if="stamps.has(entry.id)" aria-label="已获得印章">★</span>
                 </button>
             </nav>
         </template>
@@ -95,8 +95,8 @@
                     <button v-if="solved" @click="lessonAction.review">再玩一次</button>
                     <button
                         v-else
-                        :disabled="record.page === 0"
-                        @click="lessonAction.go(record.page - 1)"
+                        :disabled="position === 0"
+                        @click="lessonAction.go(asking ? stepIndex : position - 1)"
                         >上一步</button
                     >
                     <button class="primary sunny" @click="lessonAction.advance"
@@ -113,7 +113,7 @@
                 <ol aria-label="故事步骤">
                     <li v-for="(item, index) in story.steps" :key="item.name">
                         <button
-                            :disabled="index > record.reached"
+                            :disabled="index > reached"
                             :aria-current="stepIndex === index ? 'step' : undefined"
                             @click="lessonAction.go(index)"
                         >
@@ -131,10 +131,10 @@
                     >
                     <div class="stamps">
                         <span
-                            v-for="(entry, index) in natureStories"
+                            v-for="entry in natureStories"
                             :key="entry.id"
-                            :class="{ earned: records[index].earned }"
-                            :aria-label="entry.name + (records[index].earned ? '已收集' : '未收集')"
+                            :class="{ earned: stamps.has(entry.id) }"
+                            :aria-label="entry.name + (stamps.has(entry.id) ? '已收集' : '未收集')"
                             role="img"
                         >
                             <NatureSprite :kind="entry.id" />
@@ -159,10 +159,15 @@
 
     import { natureStories } from '@/config/natureStories';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { useLessonProgress } from '@/hooks/useLessonProgress';
 
-    const current = ref(0);
-    const records = ref(
-        natureStories.map(() => ({ page: 0, reached: 0, earned: false, solved: false }))
+    const chapters = natureStories.map((entry) => ({
+        id: entry.id,
+        keys: [...entry.steps.map((step) => step.name), '答题', '印章']
+    }));
+    const { book, section, position, saved, progressAction } = useLessonProgress(
+        'nature',
+        chapters
     );
     const attempted = shallowRef(null);
     const reading = ref(false);
@@ -174,11 +179,14 @@
     let ignoreClick = false;
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
 
+    const current = computed(() => natureStories.findIndex((entry) => entry.id === book.active));
+    const reached = computed(() => chapters[current.value].keys.indexOf(section.value.reached));
     const story = computed(() => natureStories[current.value]);
-    const record = computed(() => records.value[current.value]);
-    const asking = computed(() => record.value.page === story.value.steps.length);
-    const solved = computed(() => asking.value && record.value.solved);
-    const stepIndex = computed(() => Math.min(record.value.page, story.value.steps.length - 1));
+    const asking = computed(() => position.value >= story.value.steps.length);
+    const solved = computed(
+        () => section.value.at === '印章' && section.value.stars.includes('印章')
+    );
+    const stepIndex = computed(() => Math.min(position.value, story.value.steps.length - 1));
     const step = computed(() => story.value.steps[stepIndex.value]);
     const spotStyle = computed(() => {
         const [column, row, size] = step.value.spot;
@@ -188,7 +196,15 @@
             width: (size / 256) * 100 + '%'
         };
     });
-    const earnedCount = computed(() => records.value.filter((entry) => entry.earned).length);
+    const stamps = computed(
+        () =>
+            new Set(
+                natureStories
+                    .filter((entry) => book.sections[entry.id].stars.includes('印章'))
+                    .map((entry) => entry.id)
+            )
+    );
+    const earnedCount = computed(() => stamps.value.size);
     const allEarned = computed(() => earnedCount.value === natureStories.length);
     const caption = computed(() => {
         if (solved.value) return allEarned.value ? '三枚印章都集齐啦！' : '答对啦，收下这枚印章！';
@@ -278,8 +294,8 @@
         },
 
         choose(index) {
-            current.value = index;
-            lessonAction.go(record.value.page);
+            progressAction.open(natureStories[index].id);
+            lessonAction.go(position.value);
         },
 
         explore() {
@@ -293,30 +309,28 @@
             missed.value = false;
             exploring.value = false;
             attempted.value = null;
-            record.value.page = page;
-            if (page < story.value.steps.length) record.value.solved = false;
-            record.value.reached = Math.max(record.value.reached, page);
+            progressAction.open(story.value.id, chapters[current.value].keys[page]);
             lessonAction.narrate();
         },
 
         advance() {
             if (!solved.value) {
-                lessonAction.go(record.value.page + 1);
+                lessonAction.go(position.value + 1);
                 return;
             }
             if (allEarned.value) {
-                current.value = 0;
+                progressAction.open(natureStories[0].id);
                 lessonAction.review();
                 return;
             }
-            lessonAction.choose(records.value.findIndex((entry) => !entry.earned));
+            lessonAction.choose(natureStories.findIndex((entry) => !stamps.value.has(entry.id)));
         },
 
         answer(choice) {
             attempted.value = choice;
             if (choice.label === story.value.answer) {
-                record.value.earned = true;
-                record.value.solved = true;
+                progressAction.open(story.value.id, '印章');
+                progressAction.earn();
             }
             lessonAction.narrate();
         },

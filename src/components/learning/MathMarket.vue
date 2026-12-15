@@ -73,12 +73,15 @@
 
     import { fruitNames } from '@/config/mathMarket';
 
-    const props = defineProps({ game: { type: Object, required: true } });
-    const round = ref(0);
+    const props = defineProps({
+        game: { type: Object, required: true },
+        initialRound: { type: Number, default: 0 }
+    });
+    const round = ref(props.initialRound);
     const solved = ref(false);
     const retry = ref(false);
     const marked = ref([]);
-    const emit = defineEmits(['earned', 'message']);
+    const emit = defineEmits(['earned', 'message', 'turn']);
     const item = computed(() => props.game.items[round.value]);
     const compare = computed(() => Array.isArray(item.value));
     const ten = computed(() => typeof item.value === 'number');
@@ -143,6 +146,7 @@
         next() {
             marketAction.reset();
             round.value = (round.value + 1) % props.game.items.length;
+            emit('turn', round.value);
         }
     };
 </script>

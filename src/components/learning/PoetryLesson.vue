@@ -1,5 +1,5 @@
 <template>
-    <LessonFrame class="classroom poetry" title="古诗启蒙" tools-label="选诗">
+    <LessonFrame :temporary="!saved" class="classroom poetry" title="古诗启蒙" tools-label="选诗">
         <!-- 活动切换 -->
         <template #settings>
             <div class="routes" role="group" aria-label="诗词活动">
@@ -67,7 +67,7 @@
                     v-for="book in collections"
                     :key="book.name"
                     :aria-pressed="book === group"
-                    @click="poemAction.select(book, 0)"
+                    @click="poemAction.select(book)"
                     >{{ book.name }}</button
                 >
             </div>
@@ -90,7 +90,7 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, shallowRef } from 'vue';
+    import { ref, computed } from 'vue';
 
     import PoemScene from './PoemScene.vue';
     import LessonFrame from './LessonFrame.vue';
@@ -98,18 +98,30 @@
     import { collections } from '@/config/poetry';
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { useLessonProgress } from '@/hooks/useLessonProgress';
 
     const modes = ['看画读诗', '补诗句', '排诗句'];
     const total = collections.reduce((sum, book) => sum + book.poems.length, 0);
-    const group = shallowRef(collections[0]);
-    const index = ref(0);
+    const chapters = collections.map((entry) => ({
+        id: entry.name,
+        keys: entry.poems.map((item) => item.title)
+    }));
+    const {
+        book: log,
+        position: index,
+        saved,
+        progressAction
+    } = useLessonProgress('poetry', chapters);
     const mode = ref(modes[0]);
     const current = ref(0);
     const done = ref(false);
     const mistake = ref('');
     const choices = ref([]);
-    const stars = ref(new Set());
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
+    const stars = computed(
+        () => new Set(Object.values(log.sections).flatMap((section) => section.stars))
+    );
+    const group = computed(() => collections.find((entry) => entry.name === log.active));
     const poem = computed(() => group.value.poems[index.value]);
     const reading = computed(() => mode.value === modes[0]);
     const sorting = computed(() => mode.value === modes[2]);
@@ -123,8 +135,7 @@
 
     const poemAction = {
         select(book, i) {
-            group.value = book;
-            index.value = i;
+            progressAction.open(book.name, book.poems[i]?.title);
             poemAction.begin(mode.value);
         },
 
@@ -178,7 +189,7 @@
                 return;
             }
             done.value = true;
-            stars.value.add(poem.value.title);
+            progressAction.earn();
         }
     };
 </script>

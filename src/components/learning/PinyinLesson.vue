@@ -1,5 +1,10 @@
 <template>
-    <LessonFrame class="classroom phonics" title="拼音启蒙" tools-label="拼音表">
+    <LessonFrame
+        :temporary="!saved"
+        class="classroom phonics"
+        title="拼音启蒙"
+        tools-label="拼音表"
+    >
         <!-- 从拼读场景进入各类字卡 -->
         <template #settings>
             <div class="routes" role="group" aria-label="学习内容">
@@ -79,7 +84,7 @@
         <template #tools>
             <div class="index-title"
                 ><h2>{{ blending ? '选一站' : topic.name + '表' }}</h2
-                ><span>★ {{ collected.length }} / {{ cards.length }}</span></div
+                ><span>★ {{ section.stars.length }} / {{ cards.length }}</span></div
             >
             <div class="chart" :class="{ wide: isTone }">
                 <button
@@ -87,7 +92,7 @@
                     :key="entry.symbol"
                     :aria-label="entry.symbol"
                     :aria-pressed="card === entry && (!quiz || blending)"
-                    :class="{ earned: stars.has(entry) }"
+                    :class="{ earned: section.stars.includes(entry.symbol) }"
                     @click="cardAction.select(entry)"
                     ><WordPicture v-if="blending" :index="i" />{{ entry.symbol
                     }}<small v-if="isTone">{{ entry.reading }}</small></button
@@ -109,23 +114,29 @@
     import { blends, pinyinTopics } from '@/config/pinyin';
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { useLessonProgress } from '@/hooks/useLessonProgress';
 
     const topics = [{ name: '拼读列车', sections: [{ cards: blends }] }, ...pinyinTopics];
-    const topic = shallowRef(topics[0]);
-    const card = shallowRef(blends[0]);
-    const quiz = ref(true);
-    const choices = shallowRef(shuffled(blends[0].choices));
+    const chapters = topics.map((entry) => ({
+        id: entry.name,
+        keys: entry.sections.flatMap((group) => group.cards.map((item) => item.symbol))
+    }));
+    const { book, section, position, saved, progressAction } = useLessonProgress(
+        'pinyin',
+        chapters
+    );
+    const quiz = ref(book.active === topics[0].name);
+    const choices = shallowRef(shuffled(blends[position.value]?.choices || []));
     const answer = ref('');
-    const stars = shallowRef(new Set());
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
 
+    const topic = computed(() => topics.find((entry) => entry.name === book.active));
     const cards = computed(() => topic.value.sections.flatMap((section) => section.cards));
+    const card = computed(() => cards.value[position.value]);
     const sectionName = computed(() => {
-        const section = topic.value.sections.find((entry) => entry.cards.includes(card.value));
-        return section.name || topic.value.name;
+        const group = topic.value.sections.find((entry) => entry.cards.includes(card.value));
+        return group.name || topic.value.name;
     });
-    const collected = computed(() => cards.value.filter((item) => stars.value.has(item)));
-    const position = computed(() => cards.value.indexOf(card.value));
     const blending = computed(() => topic.value === topics[0]);
     const isTone = computed(() => topic.value.name === '声调');
     const target = computed(() => (card.value.symbol === '轻声' ? 1 : 0));
@@ -156,13 +167,13 @@
     const cardAction = {
         changeTopic(entry) {
             if (topic.value === entry) return;
-            topic.value = entry;
-            cardAction.select(cards.value[0]);
+            progressAction.open(entry.name);
+            cardAction.select(card.value);
         },
 
         select(entry) {
             voiceAction.stop();
-            card.value = entry;
+            progressAction.open(topic.value.name, entry.symbol);
             quiz.value = blending.value;
             if (entry.choices) choices.value = shuffled(entry.choices);
             answer.value = '';
@@ -178,18 +189,28 @@
         pick(choice) {
             answer.value = choice;
             if (!solved.value) return;
-            stars.value = new Set(stars.value).add(card.value);
+            progressAction.earn();
             voiceAction.play(card.value.word);
         },
 
         next() {
             if (blending.value) {
-                cardAction.step(1);
+                const rest = cards.value
+                    .slice(position.value + 1)
+                    .concat(cards.value.slice(0, position.value));
+                cardAction.select(
+                    rest.find((entry) => !section.value.stars.includes(entry.symbol)) || rest[0]
+                );
                 return;
             }
             const pool = shuffled(cards.value.filter((entry) => entry !== card.value));
-            cardAction.select(pool[0]);
-            choices.value = shuffled(pool.slice(0, 3)).map((entry) => entry.symbol);
+            const target =
+                pool.find((entry) => !section.value.stars.includes(entry.symbol)) || pool[0];
+            const others = cards.value.filter((entry) => entry !== target);
+            cardAction.select(target);
+            choices.value = shuffled([target, ...shuffled(others).slice(0, 2)]).map(
+                (entry) => entry.symbol
+            );
             quiz.value = true;
         }
     };
