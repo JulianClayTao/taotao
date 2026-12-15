@@ -1,7 +1,7 @@
 <template>
     <!-- 立体观察窗；同一条时间线也驱动无 WebGL 时的十格池塘 -->
     <div class="pond" role="group" :aria-label="description">
-        <span class="sun" aria-hidden="true"></span>
+        <NatureSprite class="sun" kind="sun" />
         <div ref="host" class="viewport" aria-hidden="true"></div>
         <div v-if="fallback" class="ten-frame">
             <div v-for="slot in 10" :key="slot">
@@ -37,6 +37,8 @@
 </template>
 <script setup>
     import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
+
+    import NatureSprite from './NatureSprite.vue';
 
     import { createDuckPond } from '@/services/learning/duckPond';
 
@@ -171,36 +173,31 @@
         overflow: hidden;
         height: clamp(215px, 26vw, 370px);
         border-radius: 16px;
-        background:
-            radial-gradient(ellipse at 50% 82%, #8bc4a5 0, transparent 43%),
-            linear-gradient(155deg, #c9ede4, #e9f4d8 70%, #f8edbf);
-        &::before,
-        &::after {
+        container-type: size;
+        background: #d9f3e0 url('@/assets/learning/hills.webp') center 58% / cover;
+        &::before {
             content: '';
             position: absolute;
-            z-index: -1;
-            height: 21%;
-            width: 58%;
-            bottom: -11%;
-            border-radius: 50%;
-            background: #8bbf94;
-            transform: rotate(7deg);
-        }
-        &::after {
-            right: -8%;
-            bottom: -13%;
-            transform: rotate(-8deg);
-            background: #a0cda0;
+            inset: 0;
+            background: radial-gradient(ellipse 49% 19% at 50% 80%, #26542f88, transparent);
+            @container (aspect-ratio < 1.2) {
+                background: radial-gradient(
+                    ellipse 52% 17cqw at 50% calc(50% + 23cqw),
+                    #26542f88,
+                    transparent
+                );
+            }
         }
         .sun {
             position: absolute;
-            right: 8%;
-            top: 10%;
-            width: clamp(28px, 4vw, 55px);
+            right: 30%;
+            top: 3%;
+            width: min(12cqh, 13cqw);
             aspect-ratio: 1;
-            border-radius: 50%;
-            background: #fff4bc;
-            box-shadow: 0 0 0 8px #fff5c040;
+            @container (aspect-ratio < 1.2) {
+                right: 7%;
+                top: 6%;
+            }
         }
         .viewport {
             position: absolute;

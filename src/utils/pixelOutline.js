@@ -30,3 +30,19 @@ export function pixelOutline(points) {
     }
     return commands.join('') + 'Z';
 }
+
+// 手绘和像素轮廓使用同一组拐点，切换风格时区域编号不变。
+// 短线段用平滑曲线衔接，屋顶、船帆等长边保留直线。
+export function drawingOutline(points) {
+    const nodes = points.split(' ').map((point) => point.split(',').map(Number));
+    let path = '';
+    for (const [i, [x, y]] of nodes.entries()) {
+        const [ax, ay] = nodes[(i + nodes.length - 1) % nodes.length];
+        const [bx, by] = nodes[(i + 1) % nodes.length];
+        const radius = Math.min(Math.hypot(x - ax, y - ay), Math.hypot(x - bx, y - by));
+        const amount = radius > 15 ? 0.05 : 0.3;
+        path += (i === 0 ? 'M' : 'L') + (x + (ax - x) * amount) + ' ' + (y + (ay - y) * amount);
+        path += `Q${x} ${y} ${x + (bx - x) * amount} ${y + (by - y) * amount}`;
+    }
+    return path + 'Z';
+}

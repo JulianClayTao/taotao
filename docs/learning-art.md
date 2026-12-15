@@ -1,0 +1,60 @@
+# 启蒙绘本插画
+
+五组插画由内置 imagegen 生成，以 WebP 格式随应用本地加载。标题、注音、诗文和操作控件由页面单独渲染。
+
+## 山谷场景
+
+[`src/assets/learning/hills.webp`](../src/assets/learning/hills.webp)
+
+生成提示词
+
+```text
+Use case: illustration-story. A pristine 2:1 aspect ratio wide panoramic environment illustration for a children's interactive pop-up storybook about a toy train and a garden. Panoramic landscape. Hand sculpted 3D clay and velvety paper diorama, sunny warm morning, round shapes, delightful, premium whimsical stop motion children's art direction, saturated but soft playful colors, matte smooth materials with tiny fabric texture, indirect shadows. Mint to pastel sky blue sky taking up upper 52%, sculpted puffy white clouds at the upper left and upper right, layers of soft distant periwinkle blue mountains and rolling grassy yellow-green hills, winding light cream path meandering through center towards horizon, a very small storybook cottage with warm terracotta roof on right third and a cluster of charming bulbous trees to the left, little white daisies and sculpted hedges on both lower corners. Framing is important, soft details and clear open central grass area and sky for placing interactive subjects later. No humans, no animals, no foreground objects in middle, no train, no tracks, no sun or faces, no writing, no letters or numbers, no UI, no text, no border. Fill whole image.
+```
+
+## 拼音词图
+
+[`src/assets/learning/words.webp`](../src/assets/learning/words.webp)
+
+生成提示词
+
+```text
+Use case: illustration-story. Landscape 3:2 aspect ratio sprite atlas containing EXACTLY 24 individual isolated colorful 3D clay sticker miniatures centered in 6 columns by 4 rows of SQUARE cells. Seamless PURE white background. No visible gridlines, border, words, writing, shadows outside objects, watermarks or labels. Each object is isolated, takes about 72% of its own square to leave generous white padding all around it. Bright sunny preschool storybook style, hand sculpted matte toys with detailed soft volume and realistic soft studio lighting, charming large expressive eyes for animals. Do NOT mix order. From left to right in ROW ONE: cute sitting orange kitten; white bunny; chunky toy number 8; blue bowl full of white rice; red and yellow bouncy ball; little blue airplane. ROW TWO: traditional red Chinese paper lantern; green leaf; black and white dairy cow; tan floppy-eared puppy; smiling red lips with teeth; bright red flower. ROW THREE: little yellow chick; little bright green frog; golden five-point star; cluster of bamboo stems; little red toy car; green mountain with snow peak. ROW FOUR: steaming cup of water; rising sun; small tuft of grass; little evergreen pine tree; fluffy white cloud with pale blue shading; pink peach fruit with green leaf. Maintain precise geometry of six equal-sized columns and four rows and identical solid white background throughout. Bright premium toy design.
+```
+
+## 古诗画卷
+
+[`src/assets/learning/poems.webp`](../src/assets/learning/poems.webp)
+
+生成提示词
+
+```text
+Use case: illustration-story. Generate a square 2048x2048 game texture atlas, EXACTLY FOUR rows of FOUR equal square illustrations each (16 tiles), straight edge-to-edge contact sheet with zero gutters, zero borders. Each square is its own magnificent children's storybook illustration for a different classical Chinese poem. Traditional Chinese watercolor and ink brush on warm fine xuan paper, luminous, poetic, delicate washes, jade green mountains, beautiful negative space, exquisitely painted subjects centered in the MIDDLE of each cell for cropping. NO words, text, characters, signatures, seals, frames or margins anywhere. NO repetition. Each cell filled with its own landscape. ROW ONE from left: A beautiful large white goose raising its curved neck, orange beak and red webbed feet swimming in a jade lotus pond under willow branches; spring birds singing amidst pink flowering peach branches; a small red dragonfly on the tip of a young lotus leaf, pink lotus and sparkling pond; a little child in a skiff picking white lotus among green lily pads. ROW TWO: a red pagoda on a hill by the wide Yellow River at orange sunset; a soaring white vertical waterfall from towering purple Lushan mountains; a lonely tiny fisherman on a boat in snow, white icy river and snowy mountains; a mossy green forest with brilliant rays of slanting sunlight. ROW THREE: a round bright moon at night through an open ancient Chinese lattice bedroom window, homesick mood; little boat floating on a river in violet dusk mist with moon reflected in the river; a high mountain temple tower above clouds among twinkling stars at deep blue midnight; tiny little apprentice under an ancient pine in cloud-filled green mountains. ROW FOUR: a farmer hoeing rice seedlings at noon in a green field; ripe golden ears of rice at autumn harvest; autumn leaves whipping in the wind over bent bamboo by a river; a red swallow-shaped kite flying high over a spring meadow with children by the willow trees. Exact 4x4 seamless grid, all 16 beautiful squares align on equal rows and columns.
+```
+
+## 小兔闯关岛地图
+
+[`src/assets/learning/treasure.webp`](../src/assets/learning/treasure.webp)
+
+生成提示词
+
+```text
+Use case: illustration-story. Original bright full bleed children's storybook panorama, 2:1 landscape, an idyllic adventure island in turquoise sea viewed from high above at a slanted 3/4 angle. This is the background plate for an interactive illustrated treasure map for preschoolers, NO user interface, NO writing or overlays anywhere. Soft handcrafted clay diorama with painterly gouache texture, high-end whimsical children's picture book, warm sunlight from upper left and volumetric shadows. Strong, clear silhouettes, joyful, luminous. Big oval irregular island fills the frame with golden sandy edges. In the upper far distance are pastel misty blue rounded mountains, a sparkling waterfall, small fluffy clouds. On leftmost shore near bottom left, tiny blue and white sailboat and wooden pier. A cherry red vintage lighthouse on far right edge at top. One charming windmill and little red-roofed houses nestle near top left and around upper outer edge. Round broccoli-like trees, little mushrooms, sunflowers, pebbles along the outer perimeter. At the bottom right foreground corner a beautiful half-open wooden treasure chest with gleaming gold coins rests on the beach. In the MIDDLE 75% of the frame leave a wide continuous open slightly hilly vivid yellow-green grass meadow with a few tiny daisies and scattered patches of low greenery, to later add interactive island paths over it. No buildings in the center. The view is idyllic yet inviting to explore. No people, no characters, no paths, no numbers, no signs, no lettering, no text, no logos, no frames.
+```
+
+## 动物图鉴
+
+[`src/assets/learning/wildlife.webp`](../src/assets/learning/wildlife.webp)
+
+生成提示词
+
+```text
+Use case: illustration-story. Create one 3:2 landscape sprite atlas on pure solid WHITE of EXACTLY 12 different miniature clay toy animals in an invisible perfect grid of 4 evenly spaced columns by 3 rows, equal square cells. Each animal is an individual carefully modeled cute but recognizable scientifically appropriate stylized educational animal figurine for preschool children, full body from head to tail including feet, crafted from colorful matte polymer clay with subtle tactile details, large sparkling dark little eyes. Soft high key studio lighting, faint contact shadows. Every toy is sized to fit entirely inside central 78% of its own grid cell with white space all sides and evenly aligned center points. No shared environment, NO text, NO lettering, NO frames or lines. Exactly four subjects per row centered at 12.5%, 37.5%, 62.5%, 87.5% width. Top row: a gray African elephant with long curved trunk and big ears; a bright green frog in crouched position; a tall yellow spotted giraffe with long neck standing; a black and white giant panda bear eating bamboo. Middle row: a playful blue bottlenose dolphin leaping; a black and white penguin with orange feet; a sea turtle with four flippers and green patterned shell; a bright tropical orange clown fish with white stripes. Bottom row: a brown round owl with wings folded; a yellow and black striped honeybee with translucent wings; a scarlet red ladybug beetle with black dots; an orange and black monarch butterfly with two pairs of spread wings. All are individual single subjects, no scenery, no water or splash, no people, no hats or clothes and absolutely no extras. Crisp focus.
+```
+
+## 科普内容参考
+
+- 天体顺序和大小参考 NASA 的[太阳系行星](https://science.nasa.gov/solar-system/planets/)和[天体大小](https://science.nasa.gov/resource/solar-system-sizes/)。课堂里的插图用来认特征，大小、色彩和间距都经过简化。
+- 日月与时间参考 NASA 的[地球自转和公转](https://science.nasa.gov/earth/facts/)与[月光](https://science.nasa.gov/moon/moonlight/)。行星和小天体的线索参考[水星](https://science.nasa.gov/mercury/facts/)、[金星](https://science.nasa.gov/venus/facts/)、[火星](https://science.nasa.gov/mars/facts/)、[木星](https://science.nasa.gov/jupiter/jupiter-facts/)、[土星](https://science.nasa.gov/saturn/facts/)、[天王星](https://science.nasa.gov/uranus/facts/)、[海王星](https://science.nasa.gov/neptune/neptune-facts/)、[小行星](https://science.nasa.gov/solar-system/asteroids/)和[彗星](https://science.nasa.gov/solar-system/comets/)的介绍。
+- 动物卡片参考 NOAA 的[海豚介绍](https://oceanservice.noaa.gov/facts/dolphin.html)、亚利桑那州立大学的[蜜蜂交流](https://askabiologist.asu.edu/honey-bee-communication)和圣迭戈动物园的[大象](https://animals.sandiegozoo.org/animals/elephant)与[大熊猫](https://animals.sandiegozoo.org/animals/giant-panda)资料。
+- 混光舞台参考 Science World 的[彩色影子实验](https://www.scienceworld.ca/resource/coloured-shadows/)，模拟红绿蓝色光叠加。影子实验用点光源、固定屏幕和正对光源的圆片演示相似三角形。

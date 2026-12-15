@@ -6,9 +6,9 @@
         :viewBox="`0 0 ${sheet.width} ${sheet.height}`"
         role="group"
         :aria-label="sheet.name"
-        :stroke-linecap="sheet.colors ? 'round' : 'butt'"
-        :stroke-linejoin="sheet.colors ? 'round' : 'miter'"
-        :shape-rendering="sheet.colors ? 'auto' : 'crispEdges'"
+        :stroke-linecap="pixel ? 'butt' : 'round'"
+        :stroke-linejoin="pixel ? 'miter' : 'round'"
+        :shape-rendering="pixel ? 'crispEdges' : 'auto'"
     >
         <defs data-guide>
             <pattern
@@ -33,7 +33,7 @@
                 :d="path"
                 :fill="reference ? base : fills[index] || paper"
                 :stroke="sheet.colors ? 'none' : ink"
-                stroke-width="1"
+                :stroke-width="pixel ? 1 : 1.22"
                 :role="reference ? undefined : 'button'"
                 :tabindex="reference ? undefined : 0"
                 :aria-label="`给${label}上色`"
@@ -92,6 +92,7 @@
     const props = defineProps({
         sheet: { type: Object, required: true },
         color: { type: String, required: true },
+        pixel: Boolean,
         reference: Boolean
     });
     const ink = '#38534f';
@@ -102,9 +103,10 @@
     let timer;
     const fills = ref([]);
     const history = ref([]);
+    const painted = computed(() => fills.value.filter(Boolean).length);
     const spacing = computed(() => Math.max(props.sheet.width, props.sheet.height) / 84);
     watch(
-        () => props.sheet,
+        () => (props.sheet.colors ? props.sheet : props.sheet.id),
         () => {
             fills.value = [];
             history.value = [];
@@ -176,14 +178,16 @@
             }
         }
     };
-    defineExpose({ history, undo: paintAction.undo, image: paintAction.image });
+    defineExpose({ history, painted, undo: paintAction.undo, image: paintAction.image });
 </script>
 <style scoped lang="scss">
     .coloring-sheet {
         display: block;
         width: 100%;
         height: 100%;
-        background: #faf6e8;
+        max-width: calc(100cqh * v-bind('sheet.width') / v-bind('sheet.height'));
+        max-height: calc(100cqw * v-bind('sheet.height') / v-bind('sheet.width'));
+        background: #fffbea;
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
         path[role='button'] {

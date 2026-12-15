@@ -3,26 +3,58 @@
         <!-- 画布和作品操作放在一起，画笔选择独立成组 -->
         <template #default>
             <div class="sheet-picker" role="group" aria-label="选择画纸">
-                <select
-                    :value="selected"
-                    aria-label="当前画纸"
-                    @change="sheetAction.select($event.target.value)"
+                <button class="browse sunny" aria-haspopup="dialog" @click="album.showModal()"
+                    >选画纸</button
                 >
-                    <option v-for="option in options" :key="option.id" :value="option.id">{{
-                        option.name
-                    }}</option>
-                </select>
-                <button
-                    v-for="option in options"
-                    :key="option.id"
-                    :aria-pressed="selected === option.id"
-                    @click="sheetAction.select(option.id)"
-                    >{{ option.name }}</button
+                <div class="pages">
+                    <button @click="sheetAction.step(-1)" aria-label="上一张画纸">‹</button>
+                    <strong>{{ sheet?.name || blank.name }}</strong>
+                    <button @click="sheetAction.step(1)" aria-label="下一张画纸">›</button>
+                </div>
+                <button class="blank" :aria-pressed="!sheet" @click="sheetAction.select('blank')"
+                    >空白画纸</button
                 >
                 <button class="import-trigger" aria-haspopup="dialog" @click="dialog.showModal()"
                     >上传底图</button
                 >
             </div>
+
+            <!-- 缩略图只展示线稿，不改变正在画的颜色 -->
+            <dialog ref="album" class="album" aria-label="我的画纸">
+                <header><h2>我的画纸</h2><button @click="album.close()">关闭</button></header>
+                <div class="papers">
+                    <button
+                        v-for="option in options"
+                        :key="option.id"
+                        :aria-pressed="selected === option.id"
+                        @click="sheetAction.select(option.id)"
+                    >
+                        <svg
+                            v-if="option.regions"
+                            :viewBox="['0 0', option.width, option.height].join(' ')"
+                            aria-hidden="true"
+                        >
+                            <path
+                                v-for="([, path], i) in option.regions"
+                                :key="i"
+                                :d="path"
+                                :fill="paper"
+                                :stroke="option.colors ? 'none' : '#284746'"
+                                stroke-width="2"
+                            />
+                            <path v-if="option.ink" :d="option.ink" fill="#284746" />
+                            <path
+                                v-if="option.detail"
+                                :d="option.detail"
+                                stroke="#284746"
+                                fill="none"
+                                stroke-width="2"
+                            />
+                        </svg>
+                        <i v-else>＋</i>{{ option.name }}
+                    </button>
+                </div>
+            </dialog>
 
             <!-- 切换画纸保留各自的上色与撤销记录 -->
             <div class="drawing-stage">
@@ -34,8 +66,9 @@
                         :sheet="sheet"
                         :color="color"
                         :reference="reference"
+                        :pixel="pixel && !sheet.colors"
                 /></KeepAlive>
-                <div v-show="!sheet" class="drawing-board"
+                <div v-show="!sheet" class="drawing-board" :class="{ mirror }"
                     ><canvas
                         ref="board"
                         width="32"
@@ -53,6 +86,15 @@
             ></div>
             <div class="drawing-actions">
                 <span class="guide-text">{{ guidance }}</span>
+                <button v-if="sheet && !sheet.colors" :aria-pressed="pixel" @click="pixel = !pixel"
+                    >像素轮廓</button
+                >
+                <button v-if="!sheet" :aria-pressed="mirror" @click="mirror = !mirror"
+                    >对称画{{ mirror ? '开' : '关' }}</button
+                >
+                <span v-else-if="!reference" class="progress"
+                    >{{ coloring?.painted || 0 }} / {{ sheet.regions.length }}</span
+                >
                 <button v-if="selected === 'upload'" @click="reference = !reference">{{
                     reference ? '返回填色' : '看量化色稿'
                 }}</button>
@@ -61,7 +103,9 @@
                     @click="sheet ? coloring.undo() : paintAction.undo()"
                     >撤销</button
                 >
-                <button @click="paintAction.save">{{ reference ? '保存色稿' : '保存图片' }}</button>
+                <button class="save" @click="paintAction.save">{{
+                    reference ? '保存色稿' : '保存图片'
+                }}</button>
             </div>
         </template>
 
@@ -87,7 +131,7 @@
                 <button
                     v-for="[name, tint] in colors"
                     :key="tint"
-                    :style="{ '--tint': tint }"
+                    :style="{ '--paint': tint }"
                     :aria-pressed="color === tint"
                     @click="color = tint"
                 >
@@ -102,23 +146,27 @@
                     :key="tint"
                     :aria-label="`选择提取色 ${tint}`"
                     :aria-pressed="color === tint"
-                    :style="{ '--tint': tint }"
+                    :style="{ '--paint': tint }"
                     @click="color = tint"
                 ></button>
             </div>
-            <!-- 像素画笔卡在宽屏显示当前笔色，窄屏留给画布 -->
-            <div class="brush-card" aria-hidden="true" :style="{ '--tint': color }">
-                <small>INK SLOT / 01</small>
-                <svg viewBox="0 0 24 24" shape-rendering="crispEdges" focusable="false">
+            <!-- 笔尖随当前颜色更新 -->
+            <div class="brush-card" aria-hidden="true" :style="{ '--paint': color }">
+                <svg viewBox="0 0 64 64">
+                    <path fill="#b7674d" d="M24 35Q51 -2 60 4Q68 10 31 41Z" />
+                    <path fill="#f4b665" d="M24 35Q51 -2 60 4L28 38Z" />
+                    <path fill="#879aae" d="M12 38l16 -13 11 11-14 16z" />
+                    <path fill="#dbe4e4" d="M12 38l16 -13 5 5-15 14z" />
                     <path
-                        fill="#213c42"
-                        d="M17 2H21V3H22V7H20V9H18V11H16V13H14V16H12V19H10V21H5V22H2V19H4V15H6V13H9V11H11V9H13V7H15V5H17Z"
+                        fill="var(--paint)"
+                        stroke="#75484a"
+                        stroke-width="1.4"
+                        d="M26 44Q27 63 1 59Q9 56 9 46Q15 29 26 44Z"
                     />
-                    <path fill="#ffc67a" d="M18 4H20V6H18V8H16V10H14V12H12V10H14V8H16V6H18Z" />
-                    <path fill="#c2e1cf" d="M10 12H12V14H13V15H11V16H9V14H8V13H10Z" />
-                    <path fill="var(--tint)" d="M6 15H8V16H10V18H8V19H5V20H4V18H5V16H6Z" />
                 </svg>
-                <strong>{{ brushName }}</strong>
+                <div
+                    ><small>我的画笔</small><strong>{{ brushName }}</strong></div
+                >
             </div>
             <dialog ref="dialog" class="import-sheet" aria-labelledby="paint-import-title">
                 <header
@@ -169,6 +217,8 @@
     import ColoringSheet from './ColoringSheet.vue';
 
     import { runWorker } from '@/services/runWorker';
+    import { pixelOutline } from '@/utils/pixelOutline';
+    import { gallerySheets } from '@/config/gallerySheets';
     import { paper, coloringSheets } from '@/config/coloringSheets';
     import SheetWorker from '@/workers/coloringSheet.js?worker';
 
@@ -180,11 +230,20 @@
         ['湖蓝', '#4e99a6'],
         ['靛蓝', '#505598'],
         ['粉色', '#e995ad'],
+        ['橘橙', '#f48a3c'],
+        ['浅蓝', '#8ad6ed'],
+        ['紫罗兰', '#995eb1'],
+        ['栗棕', '#9f6246'],
         ['橡皮', paper]
     ];
+    const papers = [...gallerySheets(), ...coloringSheets()];
+    const pixelPapers = [...gallerySheets(pixelOutline), ...coloringSheets(pixelOutline)];
     const history = [];
     const blank = { id: 'blank', name: '空白画纸' };
-    const selected = ref(coloringSheets[0].id);
+    const album = ref(null);
+    const mirror = ref(false);
+    const pixel = ref(false);
+    const selected = ref(papers[0].id);
     const imported = shallowRef(null);
     const source = shallowRef(null);
     const upload = ref(null);
@@ -206,7 +265,7 @@
         keyY = 0;
 
     const options = computed(() => [
-        ...coloringSheets,
+        ...(pixel.value ? pixelPapers : papers),
         ...(imported.value ? [imported.value] : []),
         blank
     ]);
@@ -220,7 +279,11 @@
     );
     const guidance = computed(() => {
         if (reference.value) return '这是量化后的参考色稿。';
-        return sheet.value ? '选个颜色，点一块涂上吧！' : '选个颜色，在格子上自由画。';
+        if (!sheet.value)
+            return mirror.value ? '画左边，右边也会跟着画！' : '选个颜色，在格子上自由画。';
+        if (coloring.value?.painted === sheet.value.regions.length)
+            return '涂满啦！把作品保存下来吧。';
+        return sheet.value.prompt || '选个颜色，点一块涂上吧！';
     });
     onMounted(() => {
         ctx = board.value.getContext('2d');
@@ -230,7 +293,14 @@
     onBeforeUnmount(() => task?.abort());
 
     const sheetAction = {
+        step(offset) {
+            const size = options.value.length;
+            const index = options.value.findIndex((item) => item.id === selected.value);
+            sheetAction.select(options.value[(index + offset + size) % size].id);
+        },
+
         select(id) {
+            album.value.close();
             task?.abort();
             status.value = '';
             selected.value = id;
@@ -307,14 +377,17 @@
             const steps = Math.max(1, Math.abs(x - last[0]), Math.abs(y - last[1]));
             ctx.fillStyle = color.value;
             for (let i = 0; i <= steps; i++)
-                ctx.fillRect(
+                paintAction.dot(
                     Math.round(last[0] + ((x - last[0]) * i) / steps),
-                    Math.round(last[1] + ((y - last[1]) * i) / steps),
-                    1,
-                    1
+                    Math.round(last[1] + ((y - last[1]) * i) / steps)
                 );
             last = [x, y];
         },
+        dot(x, y) {
+            ctx.fillRect(x, y, 1, 1);
+            if (mirror.value) ctx.fillRect(31 - x, y, 1, 1);
+        },
+
         finish(event) {
             if (active === event.pointerId) active = null;
         },
@@ -334,7 +407,7 @@
                 event.preventDefault();
                 paintAction.remember();
                 ctx.fillStyle = color.value;
-                ctx.fillRect(keyX, keyY, 1, 1);
+                paintAction.dot(keyX, keyY);
             } else return;
             board.value.parentElement.style.setProperty('--x', keyX);
             board.value.parentElement.style.setProperty('--y', keyY);
@@ -371,120 +444,167 @@
     };
 </script>
 <style scoped lang="scss">
-    @use '@/styles/pixelFont';
-
-    .painting.activity {
-        --pixel-ink: #233f43;
-        --pixel-shadow: #486961;
-        --pixel-frame: #34736d;
-        --pixel-font: 'Fusion Pixel', 'Microsoft YaHei', sans-serif;
-        overflow: clip;
-        background: repeating-conic-gradient(#e6dfbd 0 25%, #f2ecd1 0 50%) 0 0 / 16px 16px;
+    .school.activity.painting {
+        --ink: #513b5b;
+        --tint: #fce5dc;
+        --wash: #ebe4fc;
+        --accent: #915192;
+        --side: clamp(206px, 20%, 260px);
         :deep(.sheet) {
-            height: 100%;
-            display: grid;
             grid-template-rows: auto minmax(0, 1fr);
-            padding-block: clamp(4px, 1.5vh, 12px);
         }
         :deep(.lesson-heading) {
-            border-bottom: 4px solid var(--pixel-ink);
-            h1 {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-                font: 400 clamp(24px, 3vw, 40px)/1 var(--pixel-font);
-                &::before {
-                    content: '';
-                    width: 34px;
-                    height: 34px;
-                    background: url('@/assets/learning/paintingIcon.png') center / contain no-repeat;
-                    image-rendering: pixelated;
-                }
-            }
+            justify-self: stretch;
             &::after {
-                content: 'PIXEL PAINT   /   08-BIT';
+                content: '';
                 margin-left: auto;
-                font: 400 16px/1 var(--pixel-font);
-                color: var(--pixel-ink);
-                @media (max-width: 620px) {
+                width: 124px;
+                height: 29px;
+                border-radius: 15px;
+                background: linear-gradient(
+                    112deg,
+                    #f58a7b 19%,
+                    transparent 19% 21%,
+                    #f9c959 21% 39%,
+                    transparent 39% 41%,
+                    #7abe73 41% 59%,
+                    transparent 59% 61%,
+                    #69c3db 61% 79%,
+                    transparent 79% 81%,
+                    #bd9aee 81%
+                );
+                transform: rotate(-3deg);
+                @media (max-width: 550px), (max-height: 480px) {
                     display: none;
                 }
             }
-            margin-bottom: 12px;
-            padding-bottom: 10px;
-        }
-        :deep(.lesson-spread) {
-            border: 3px solid var(--pixel-ink);
-            border-radius: 0;
-            background: #efe4bf;
-            box-shadow: 3px 3px 0 var(--pixel-shadow);
-            grid-template-columns: minmax(0, 1fr) clamp(180px, 19%, 236px);
-            grid-template-rows: minmax(0, 1fr);
         }
         :deep(.lesson-main) {
-            padding: clamp(8px, 1vw, 16px);
             display: grid;
             grid-template-rows: auto minmax(0, 1fr) auto;
-            gap: 8px;
-            min-height: 0;
+            gap: var(--gap);
         }
         :deep(.lesson-side) {
-            background: #c8ddbe;
-            border-left: 3px solid var(--pixel-ink);
-            padding: 8px;
+            padding: clamp(8px, 1vw, 16px);
         }
-        :deep(button),
-        :deep(select),
-        :deep(.workspace-return) {
-            border: 2px solid var(--pixel-ink);
-            border-radius: 0;
-            box-shadow:
-                inset 2px 2px #ffffff65,
-                2px 2px var(--pixel-shadow);
+        .drawing-actions .save {
+            background: var(--accent);
+            color: white;
         }
-        :deep(button[aria-pressed='true']) {
-            box-shadow:
-                inset 2px 2px #203c3a,
-                2px 2px var(--pixel-shadow);
-        }
-        @media (max-width: 720px) and (orientation: portrait) {
-            :deep(.sheet) {
-                padding-inline: 6px;
-            }
+        @media (max-width: 760px) and (min-height: 521px),
+            (max-width: 480px),
+            (orientation: portrait) and (max-width: 1200px) {
             :deep(.lesson-spread) {
                 grid-template-columns: minmax(0, 1fr);
                 grid-template-rows: minmax(0, 1fr) auto;
             }
-            :deep(.lesson-side) {
-                border-left: 0;
-                border-top: 3px solid var(--pixel-ink);
-            }
         }
-        @media (max-height: 480px) {
-            :deep(.lesson-heading) {
-                margin-bottom: 4px;
-                padding-bottom: 4px;
-            }
+        @media (max-height: 520px) and (orientation: landscape) {
+            --side: 166px;
             :deep(.lesson-side) {
-                border-top: none;
-                border-left: 1px dashed #aeb8a0;
+                padding: 5px;
             }
         }
     }
-    .sheet-picker {
+    .painting.activity .sheet-picker {
         display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
+        gap: 8px;
         align-items: center;
-        select {
-            display: none;
+        button {
+            font-family: var(--type);
+            padding-inline: 10px;
         }
-        .import-trigger {
+        .browse {
+            font-weight: 700;
+        }
+        .pages {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            strong {
+                font: 800 clamp(16px, 1.7vw, 24px)/1 var(--type);
+            }
+            button {
+                font: 700 24px/1 monospace;
+            }
+        }
+        .blank {
             margin-left: auto;
         }
-        button {
-            padding: 6px 10px;
-            font-family: var(--pixel-font);
+    }
+    .album {
+        margin: auto;
+        width: min(840px, 98%, 105dvh);
+        max-height: calc(100dvh - 12px);
+        padding: 14px;
+        background: #fff3ed;
+        border-radius: var(--curve);
+        color: #244239;
+        border: 2px solid white;
+        &::backdrop {
+            background: #142b2799;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            h2 {
+                font: 400 26px/1 var(--type);
+            }
+        }
+        .papers {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            button {
+                display: grid;
+                place-items: center;
+                gap: 5px;
+                padding: 6px;
+                font: 700 17px/1.3 var(--type);
+            }
+            svg,
+            i {
+                display: grid;
+                place-items: center;
+                width: 100%;
+                aspect-ratio: 1.6;
+                max-height: min(21dvh, 138px);
+                background: #fffbea;
+                border-radius: 9px;
+                font-size: 34px;
+                color: #357677;
+            }
+            &:has(button:nth-child(10)) {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 640px), (max-height: 670px) {
+            padding: 8px;
+            .papers,
+            .papers:has(button:nth-child(10)) {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 5px;
+                button {
+                    font-size: 14px;
+                    padding: 3px;
+                }
+            }
+        }
+        @media (max-height: 670px) and (min-width: 481px) {
+            width: min(98%, 227dvh);
+            .papers,
+            .papers:has(button:nth-child(10)) {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                button {
+                    min-width: 0;
+                }
+                svg,
+                i {
+                    max-height: 24dvh;
+                }
+            }
         }
     }
     .drawing-stage {
@@ -494,10 +614,14 @@
         display: grid;
         place-items: center;
         grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-        padding: 3px;
-        border: 3px solid var(--pixel-ink);
-        background: var(--pixel-frame);
-        box-shadow: 2px 2px var(--pixel-shadow);
+        padding: 4px;
+        background: linear-gradient(145deg, #f8eee5, #f3e4dc);
+        border-radius: 16px;
+        box-shadow: inset 0 2px 7px #986e4925;
+        :deep(.coloring-sheet) {
+            box-shadow: 0 2px 8px #784f391f;
+            border-radius: 6px;
+        }
         overflow: hidden;
     }
     .palette-heading {
@@ -508,7 +632,7 @@
         h2#palette-title {
             margin: 0;
             font-size: 16px;
-            font-family: var(--pixel-font);
+            font-family: var(--type);
             .dot-key {
                 display: inline-flex;
                 align-items: center;
@@ -531,15 +655,19 @@
             font-size: 13px;
         }
     }
-    .source-palette {
+    .painting.activity .source-palette {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 5px;
         button {
             padding: 0;
-            background: var(--tint);
+            background: var(--paint);
+            &:hover {
+                background: var(--paint);
+            }
             &[aria-pressed='true'] {
-                outline: 3px solid #385b48;
+                outline: 3px solid var(--accent);
+                background: var(--paint);
             }
         }
     }
@@ -548,8 +676,9 @@
         width: min(340px, calc(100% - 20px));
         max-height: calc(100dvh - 12px);
         padding: clamp(8px, 2vh, 20px);
-        border: 2px solid #718b72;
-        box-shadow: 4px 4px var(--pixel-shadow);
+        border: 2px solid white;
+        border-radius: var(--curve);
+        box-shadow: 4px 4px #6b405122;
         background: #fffbea;
         color: #244239;
         &[open] {
@@ -584,12 +713,18 @@
         flex-wrap: wrap;
         gap: 10px;
         margin: 0;
-        span {
+        .progress {
+            font: 700 15px/1 monospace;
+            white-space: nowrap;
+        }
+        .guide-text {
+            flex: 1;
+            font-size: clamp(13px, 1.1vw, 17px);
             margin-right: auto;
             font-weight: 700;
         }
     }
-    .palette {
+    .painting.activity .palette {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
@@ -600,58 +735,64 @@
             gap: 6px;
             padding: 6px 3px;
             font-size: 14px;
+            min-height: clamp(39px, 8.2vh, 76px);
             i {
-                width: 17px;
-                height: 17px;
                 flex: none;
-                background: var(--tint);
-                border: 1px solid #5a675e;
+                border-radius: 45% 55% 52% 48%;
+                background:
+                    radial-gradient(ellipse at 33% 23%, #ffffffa0, transparent 40%), var(--paint);
                 box-shadow:
-                    inset 2px 2px #ffffff70,
-                    2px 2px #233f4350;
+                    inset 0 -3px 3px #65362d1a,
+                    0 1px 2px #6b4b4322;
+            }
+            &[aria-pressed='true'] {
+                color: var(--ink);
+                background: white;
+                box-shadow: 0 0 0 2px var(--accent);
             }
         }
-        @media (max-width: 720px) and (orientation: portrait) {
+        @media (max-width: 760px) and (min-height: 521px),
+            (max-width: 480px),
+            (orientation: portrait) and (max-width: 1200px) {
             grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 4px;
         }
     }
     .brush-card {
         display: none;
-        @media (min-width: 851px) and (min-height: 570px) {
+        @media (min-width: 901px) and (min-height: 620px) and (orientation: landscape) {
             display: grid;
-            grid-template-columns: 52px 1fr;
+            grid-template-columns: 58px 1fr;
             align-items: center;
-            gap: 4px 12px;
-            margin-top: 18px;
+            gap: 12px;
+            margin-top: 20px;
+            background: #f8e4ee;
+            border-radius: 18px;
             padding: 12px;
-            border: 3px solid var(--pixel-ink);
-            box-shadow: 3px 3px var(--pixel-shadow);
-            background: #37736c;
-            color: #fff6d9;
-            font-family: var(--pixel-font);
-            small {
-                grid-column: 1 / -1;
-                color: #ffe2a1;
-                font-size: 14px;
-            }
             svg {
-                width: 52px;
-                background: #e9ddba;
+                width: 58px;
             }
             strong {
-                font-weight: 400;
-                font-size: 20px;
+                display: block;
+                font-size: 18px;
             }
         }
     }
     @media (max-width: 850px), (max-height: 560px) {
-        .sheet-picker {
-            select {
-                display: block;
-            }
-            button:not(.import-trigger) {
+        .painting.activity .sheet-picker {
+            gap: 5px;
+            .blank {
                 display: none;
+            }
+            .import-trigger {
+                margin-left: auto;
+            }
+            .pages {
+                gap: 5px;
+            }
+            button {
+                font-size: 14px;
+                padding: 3px 6px;
             }
         }
         .drawing-actions {
@@ -665,7 +806,142 @@
             }
         }
     }
+    .painting.activity {
+        .palette button {
+            font-size: 14px;
+            i {
+                width: clamp(24px, 3vw, 42px);
+                height: clamp(24px, 3vw, 42px);
+                border: 1px solid #76413e20;
+            }
+        }
+        @media (min-width: 660px) and (max-width: 1200px) and (orientation: portrait) {
+            .palette,
+            .source-palette {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .palette button {
+                font-size: 16px;
+                i {
+                    width: 34px;
+                    height: 34px;
+                }
+            }
+            .drawing-actions .guide-text {
+                display: block;
+            }
+        }
+        @media (max-width: 650px), (max-height: 520px) {
+            :deep(.sheet) {
+                padding-inline: 5px;
+            }
+            :deep(.lesson-main) {
+                padding: 6px;
+                gap: 6px;
+            }
+            :deep(.lesson-side) {
+                padding: 5px;
+            }
+            :deep(button) {
+                min-height: 34px;
+            }
+            .palette {
+                gap: 4px;
+                button {
+                    min-height: 34px;
+                    padding: 2px;
+                    font-size: 12px;
+                    gap: 3px;
+                    i {
+                        width: 18px;
+                        height: 18px;
+                    }
+                }
+            }
+            .sheet-picker {
+                justify-content: space-between;
+                .pages {
+                    gap: 3px;
+                    strong {
+                        font-size: 14px;
+                    }
+                }
+                .import-trigger {
+                    margin-left: 0;
+                }
+                button {
+                    font-size: 13px;
+                    padding: 2px 4px;
+                }
+            }
+            .drawing-actions {
+                gap: 5px;
+                .progress {
+                    margin-right: auto;
+                }
+                button {
+                    font-size: 13px;
+                    padding: 3px 5px;
+                }
+            }
+        }
+        @media (max-width: 640px) and (min-height: 720px) and (orientation: portrait) {
+            .drawing-actions .guide-text {
+                display: block;
+                flex: 0 0 100%;
+                text-align: center;
+                padding: 6px;
+                background: #fff8db;
+            }
+            .palette button {
+                min-height: 46px;
+                font-size: 14px;
+            }
+        }
+        @media (max-width: 500px) and (min-height: 770px) {
+            .palette {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 7px;
+                button {
+                    min-height: 6vh;
+                    font-size: 16px;
+                    gap: 6px;
+                    i {
+                        width: 28px;
+                        height: 28px;
+                    }
+                }
+            }
+            .sheet-picker button,
+            .drawing-actions button {
+                min-height: 44px;
+            }
+        }
+        @media (max-height: 520px) and (orientation: landscape) {
+            .palette button {
+                min-height: 29px;
+            }
+            .palette-heading {
+                flex-wrap: wrap;
+                margin-bottom: 3px;
+                button {
+                    min-height: 27px;
+                    padding-block: 1px;
+                }
+            }
+        }
+    }
     .drawing-board {
+        &.mirror::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            border-left: 2px dashed #2f584f99;
+            pointer-events: none;
+        }
         position: relative;
         width: min(100cqw, 160cqh);
         &::after {

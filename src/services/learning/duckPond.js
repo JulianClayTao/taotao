@@ -40,7 +40,16 @@ export function createDuckPond(host, placeTargets) {
     layer('#ba8355', -0.48, 5.15, 0.48, 3.5);
     layer('#94b865', -0.18, 5.2, 0.22, 3.56);
     layer('#ffdf9f', -0.075, 4.88, 0.12, 3.22);
-    layer('#67cec4', -0.005, 4.7, 0.08, 3.03);
+    layer('#65c5b3', -0.005, 4.7, 0.08, 3.03);
+    layer('#59c9de', 0.03, 4.54, 0.024, 2.89);
+
+    // 沿岸摆放水面高光，避开两排可点数的小鸭。
+    for (let i = 0; i < 22; i++) {
+        const angle = i * 2.4;
+        const x = 4.02 * Math.cos(angle);
+        const z = 2.54 * Math.sin(angle);
+        oval(scene, '#9ce4e4', x, 0.047, z, 0.08 + (i % 3) * 0.045, 0.005, 0.025);
+    }
 
     // 岸边的小景留在后方，池心的两排位置只用于点数。
     for (const [left, depth, height] of [
@@ -109,12 +118,15 @@ export function createDuckPond(host, placeTargets) {
         );
         ripple.rotation.x = Math.PI / 2;
         ripple.scale.y = 1.22;
+        oval(duck, '#40afbe', 0, 0.053, 0.025, 0.43, 0.012, 0.52);
         const body = oval(duck, '#ffbf47', 0, 0.33, 0, 0.38, 0.31, 0.49);
         oval(duck, '#ffcb58', 0, 0.72, 0.17, 0.34, 0.34, 0.32);
         oval(duck, '#ff813a', 0, 0.66, 0.48, 0.16, 0.078, 0.19);
         oval(duck, '#ffbf47', 0, 0.47, -0.37, 0.17, 0.19, 0.19);
         for (const side of [-1, 1]) {
             oval(duck, '#43392e', side * 0.185, 0.78, 0.425, 0.04, 0.05, 0.037);
+            oval(duck, '#fff9e6', side * 0.185 - 0.009, 0.807, 0.452, 0.012, 0.012, 0.012);
+            oval(duck, '#ff9759', side * 0.233, 0.703, 0.405, 0.042, 0.022, 0.015);
             oval(duck, '#ffe088', side * 0.32, 0.4, -0.04, 0.12, 0.17, 0.27);
         }
         return { duck, body, ripple };
@@ -146,7 +158,7 @@ export function createDuckPond(host, placeTargets) {
         const width = host.clientWidth || 1;
         const height = host.clientHeight || 1;
         const aspect = width / height;
-        const halfWidth = Math.max(3.9, 2.75 * aspect);
+        const halfWidth = Math.max(4.7, 3.12 * aspect);
         Object.assign(camera, {
             left: -halfWidth,
             right: halfWidth,

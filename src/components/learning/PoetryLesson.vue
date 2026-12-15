@@ -1,179 +1,444 @@
 <template>
-    <LessonFrame title="古诗启蒙" tools-label="诗目">
-        <!-- 左页读诗、补句，右页从诗目直接切换 -->
-        <template #default>
-            <article class="verse">
-                <h2>{{ poem.title }}</h2>
-                <p class="author">唐 · {{ poem.author }}</p>
-                <p v-for="(line, i) in poem.lines" :key="line" class="line">
-                    <span
-                        v-if="quiz && i === blank && !solved"
-                        class="blank"
-                        aria-label="待补诗句"
-                    ></span>
-                    <span v-else>{{ line }}</span>
-                </p>
-            </article>
+    <LessonFrame class="classroom poetry" title="古诗启蒙" tools-label="选诗">
+        <!-- 活动切换 -->
+        <template #settings>
+            <div class="routes" role="group" aria-label="诗词活动">
+                <button
+                    v-for="label in modes"
+                    :key="label"
+                    :aria-pressed="mode === label"
+                    @click="poemAction.begin(label)"
+                    >{{ label }}</button
+                >
+            </div>
+        </template>
+
+        <!-- 左侧是随诗切换的景色，右侧诗句可逐行点读 -->
+        <article class="workshop">
+            <div class="scroll">
+                <div class="scenery"><PoemScene :scene="poem.scene" :line="current" /></div>
+                <div class="verses" :class="{ long: poem.lines[0].length > 6 }">
+                    <h2>{{ poem.title }}</h2>
+                    <p>〔{{ poem.dynasty || '唐' }}〕{{ poem.author }}</p>
+                    <button
+                        v-for="(line, i) in poem.lines"
+                        :key="i"
+                        :disabled="!reading && !done"
+                        :aria-pressed="i === current"
+                        @click="poemAction.read(i)"
+                        >{{ poemAction.visible(i) ? line : '﹏﹏﹏' }}</button
+                    >
+                </div>
+            </div>
+
+            <!-- 赏析、补句或按顺序还原整首诗 -->
             <div class="practice">
-                <button @click="poemAction.toggle">{{ quiz ? '回到原诗' : '试试补诗句' }}</button>
-                <p role="status">{{ feedback }}</p>
-                <div v-if="quiz" class="answers">
+                <p role="status">{{ speechError || guidance }}</p>
+                <div v-if="reading || done" class="ribbon">
+                    <button v-if="canSpeak" @click="voiceAction.play(poem.lines.join(''))"
+                        >听全诗</button
+                    >
+                    <button v-if="canSpeak" @click="voiceAction.play(poem.notes[current])"
+                        >听诗意</button
+                    >
+                    <button v-if="done" @click="poemAction.begin(mode)">再练习</button>
+                    <button class="sunny" @click="poemAction.next">下一首 →</button>
+                </div>
+                <div v-else class="bank">
                     <button
                         v-for="line in choices"
                         :key="line"
-                        :disabled="solved"
+                        :class="{ retry: mistake === line }"
+                        :disabled="sorting && poem.lines.indexOf(line) < current"
                         @click="poemAction.answer(line)"
                         >{{ line }}</button
                     >
                 </div>
             </div>
-        </template>
+        </article>
 
+        <!-- 分册诗目 -->
         <template #tools>
-            <h2>选一首诗</h2>
-            <div class="poem-index">
+            <h2
+                >我的诗集 <small>★ {{ stars.size }} / {{ total }}</small></h2
+            >
+            <div class="shelf">
                 <button
-                    v-for="(entry, i) in poems"
-                    :key="entry.title"
-                    :aria-pressed="index === i"
-                    @click="poemAction.choose(i)"
+                    v-for="book in collections"
+                    :key="book.name"
+                    :aria-pressed="book === group"
+                    @click="poemAction.select(book, 0)"
+                    >{{ book.name }}</button
                 >
-                    <strong>{{ entry.title }}</strong
-                    ><small>{{ entry.author }}</small>
+            </div>
+            <div class="contents">
+                <button
+                    v-for="(item, i) in group.poems"
+                    :key="item.title"
+                    :aria-pressed="i === index"
+                    @click="poemAction.select(group, i)"
+                >
+                    <PoemScene :scene="item.scene" thumb /><b
+                        v-if="stars.has(item.title)"
+                        aria-hidden="true"
+                        >★</b
+                    >{{ item.title }}<small>{{ item.author }}</small>
                 </button>
             </div>
+            <p class="tip">点一句，听一句。<br />补对诗句或排好顺序，就能摘星。</p>
         </template>
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed } from 'vue';
+    import { ref, computed, shallowRef } from 'vue';
 
+    import PoemScene from './PoemScene.vue';
     import LessonFrame from './LessonFrame.vue';
 
-    import { poems } from '@/config/learning';
+    import { collections } from '@/config/poetry';
+    import { shuffled } from '@/utils/games/session';
+    import { useLessonVoice } from '@/hooks/useLessonVoice';
 
-    const index = ref(0),
-        quiz = ref(false),
-        blank = ref(1),
-        solved = ref(false),
-        feedback = ref('');
-    const poem = computed(() => poems[index.value]);
-    const choices = computed(() =>
-        [
-            poem.value.lines[blank.value],
-            poems[(index.value + 1) % poems.length].lines[blank.value],
-            poems[(index.value + 2) % poems.length].lines[blank.value]
-        ].sort()
-    );
+    const modes = ['看画读诗', '补诗句', '排诗句'];
+    const total = collections.reduce((sum, book) => sum + book.poems.length, 0);
+    const group = shallowRef(collections[0]);
+    const index = ref(0);
+    const mode = ref(modes[0]);
+    const current = ref(0);
+    const done = ref(false);
+    const mistake = ref('');
+    const choices = ref([]);
+    const stars = ref(new Set());
+    const { canSpeak, speechError, voiceAction } = useLessonVoice();
+    const poem = computed(() => group.value.poems[index.value]);
+    const reading = computed(() => mode.value === modes[0]);
+    const sorting = computed(() => mode.value === modes[2]);
+    const guidance = computed(() => {
+        if (reading.value) return poem.value.notes[current.value];
+        if (done.value) return '整首诗读通啦！点诗句，再读一遍吧。';
+        if (mistake.value) return '找找写这个意思的诗句吧。' + poem.value.notes[current.value];
+        if (sorting.value) return '从头开始，选出第 ' + (current.value + 1) + ' 句。';
+        return '空白处少了哪一句？';
+    });
+
     const poemAction = {
-        choose(i) {
-            if (index.value === i) return;
+        select(book, i) {
+            group.value = book;
             index.value = i;
-            poemAction.reset();
+            poemAction.begin(mode.value);
         },
-        reset() {
-            quiz.value = false;
-            solved.value = false;
-            feedback.value = '';
+
+        next() {
+            const next = index.value + 1;
+            if (next < group.value.poems.length) poemAction.select(group.value, next);
+            else
+                poemAction.select(
+                    collections[(collections.indexOf(group.value) + 1) % collections.length],
+                    0
+                );
         },
-        toggle() {
-            if (quiz.value) {
-                poemAction.reset();
+
+        begin(label) {
+            voiceAction.stop();
+            mode.value = label;
+            mistake.value = '';
+            done.value = false;
+            current.value = 0;
+            if (reading.value) return;
+            if (sorting.value) {
+                const lines = poem.value.lines;
+                choices.value = shuffled(lines);
+                if (choices.value.every((line, i) => line === lines[i])) choices.value.reverse();
                 return;
             }
-            blank.value = Math.floor(Math.random() * 3) + 1;
-            quiz.value = true;
-            feedback.value = '哪一句应该填在空白处？';
+            current.value = 1 + Math.floor(Math.random() * 3);
+            choices.value = shuffled(group.value.poems.map((item) => item.lines[current.value]));
         },
+
+        visible(i) {
+            if (reading.value || done.value) return true;
+            return sorting.value ? i < current.value : i !== current.value;
+        },
+
+        read(i) {
+            current.value = i;
+            voiceAction.play(poem.value.lines[i]);
+        },
+
         answer(line) {
-            solved.value = line === poem.value.lines[blank.value];
-            feedback.value = solved.value
-                ? '答对了！把整首诗连起来读一遍吧。'
-                : '再听听上下句的意思，试试另一句。';
+            if (line !== poem.value.lines[current.value]) {
+                mistake.value = line;
+                voiceAction.play(poem.value.notes[current.value]);
+                return;
+            }
+            mistake.value = '';
+            voiceAction.play(line);
+            if (sorting.value && current.value < poem.value.lines.length - 1) {
+                current.value++;
+                return;
+            }
+            done.value = true;
+            stars.value.add(poem.value.title);
         }
     };
 </script>
 <style scoped lang="scss">
-    .verse {
-        position: relative;
-        overflow: hidden;
-        padding: clamp(22px, 4vw, 42px) 8px;
-        text-align: center;
-        background: linear-gradient(160deg, #f7efcd, #f5f2df 55%, #dae9d3);
-        border: 1px solid #c4ceb0;
-        border-radius: 8px;
-        font-family: 'Songti SC', SimSun, serif;
-        &::before,
-        &::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            width: 42%;
-            height: 22%;
-            background: #95b99b;
-            opacity: 0.34;
-            clip-path: polygon(0 20%, 22% 50%, 35% 38%, 69% 82%, 79% 68%, 100% 100%, 0 100%);
-            pointer-events: none;
+    .activity.poetry.classroom {
+        --tint: #d9eadf;
+        --wash: #f9ecd4;
+        --accent: #31665e;
+        --ink: #254740;
+        :deep(.lesson-heading h1) {
+            font-family: 'KaiTi', 'STKaiti', serif;
         }
-        &::before {
-            left: 0;
-        }
-        &::after {
-            right: 0;
-            transform: scaleX(-1);
-            height: 16%;
-        }
-        h2 {
-            font-size: clamp(30px, 4vw, 46px);
-            letter-spacing: 0.08em;
-        }
-        .author {
-            margin: 8px 0 20px;
-            color: #4e6b56;
-        }
-        .line {
-            position: relative;
-            z-index: 1;
-            font-size: clamp(22px, 3.1vw, 32px);
-            line-height: 1.7;
-            letter-spacing: 0.08em;
-        }
-        .blank {
-            display: inline-block;
-            width: 5em;
-            border-bottom: 2px dashed #739c79;
-        }
-    }
-    .practice {
-        margin-top: 16px;
-        [role='status']:empty {
-            margin: 0;
-            min-height: 0;
-        }
-        .answers {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-    }
-    .poem-index {
-        display: grid;
-        gap: 9px;
-        button {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 5px;
-            text-align: left;
-            small {
-                font-size: 12px;
+        .scroll {
+            display: grid;
+            container-type: size;
+            grid-template: minmax(0, 1fr) / 50% minmax(0, 1fr);
+            background: radial-gradient(ellipse at 70% 20%, #fffdf1, #f8edd7);
+            border-radius: calc(var(--curve) * 0.73);
+            overflow: hidden;
+            .scenery {
+                overflow: hidden;
+                position: relative;
+                mask-image: linear-gradient(90deg, black 78%, #000c 90%, transparent);
+            }
+            .verses {
+                container-type: size;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 2cqh;
+                text-align: center;
+                flex-direction: column;
+                font-family: 'KaiTi', 'STKaiti', serif;
+                h2 {
+                    font-size: min(11cqw, 10cqh);
+                    color: #314039;
+                    letter-spacing: 0.06em;
+                    line-height: 1.2;
+                }
+                p {
+                    font-size: min(6cqw, 5.5cqh);
+                    color: #826043;
+                    letter-spacing: 0.08em;
+                    margin: 1cqh 0 2cqh;
+                }
+                button {
+                    background: transparent;
+                    box-shadow: none;
+                    border: 0;
+                    border-radius: 0;
+                    font:
+                        400 min(9.6cqw, 9.5cqh)/1.25 'KaiTi',
+                        'STKaiti',
+                        serif;
+                    min-height: 0;
+                    width: 95%;
+                    padding: 1cqh 0;
+                    opacity: 1;
+                    &:is(:hover, [aria-pressed='true']) {
+                        background: linear-gradient(
+                            90deg,
+                            transparent,
+                            #ebcf9963 19% 80%,
+                            transparent
+                        );
+                        color: #aa442e;
+                    }
+                }
+                &.long button {
+                    font-size: min(9.5cqw, 9.5cqh);
+                }
             }
         }
-        @media (max-width: 720px) {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        .practice {
+            display: grid;
+            gap: var(--gap);
+            p {
+                padding-inline: 4px;
+                font-size: clamp(16px, 1.55vw, 22px);
+                line-height: 1.45;
+            }
+            .bank {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: var(--gap);
+                button {
+                    font-size: clamp(15px, 1.6vw, 22px);
+                    padding-inline: 1px;
+                    &.retry {
+                        border-style: dashed;
+                        background: #ffdbb9;
+                        color: #673d2a;
+                    }
+                }
+            }
+        }
+        h2 small {
+            float: right;
+            color: var(--accent);
+            font-size: 17px;
+        }
+        .shelf,
+        .contents {
+            display: grid;
+            gap: var(--gap);
+            margin-top: var(--gap);
+        }
+        .shelf {
+            grid-template-columns: repeat(2, 1fr);
             button {
-                flex-wrap: wrap;
+                padding-inline: 3px;
+            }
+        }
+        .contents button {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-height: clamp(42px, 9vh, 84px);
+            padding-inline: 7px;
+            font-size: clamp(16px, 1.55vw, 21px);
+            position: relative;
+            .painting-scene {
+                height: clamp(30px, 6.7vh, 62px);
+                width: clamp(30px, 6.7vh, 62px);
+                flex: none;
+                border-radius: 10px;
+            }
+            b {
+                position: absolute;
+                left: 2px;
+                top: -4px;
+                font-size: 18px;
+                color: #ffc652;
+                text-shadow: 0 1px 3px #623822;
+            }
+
+            small {
+                margin-left: auto;
+                font-size: 13px;
+            }
+        }
+        @media (max-width: 1024px) and (min-width: 761px) {
+            .contents button small {
+                display: none;
+            }
+        }
+        .tip {
+            margin-top: var(--gap);
+            font-size: 14px;
+            line-height: 1.8;
+        }
+        @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+            :deep(.lesson-side h2),
+            .tip {
+                display: none;
+            }
+            .shelf,
+            .contents {
+                margin: 0;
+                gap: 5px;
+            }
+            .shelf {
+                grid-template-columns: repeat(4, 1fr);
+                button {
+                    font-size: clamp(12px, 3.5vw, 16px);
+                    padding: 3px;
+                }
+            }
+            .contents {
+                grid-template-columns: repeat(2, 1fr);
+                margin-top: 7px;
+                button {
+                    min-height: 36px;
+                    gap: 4px;
+                    font-size: clamp(14px, 3.7vw, 19px);
+                    .painting-scene {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 7px;
+                    }
+                    padding: 2px;
+                    small {
+                        display: none;
+                    }
+                }
+            }
+            .scroll {
+                grid-template-columns: 42% minmax(0, 1fr);
+                .verses {
+                    gap: 0.6vh;
+                    h2 {
+                        font-size: min(13cqw, 10cqh);
+                    }
+                    p {
+                        font-size: min(8cqw, 7cqh);
+                    }
+                    button {
+                        font-size: min(13cqw, 10cqh);
+                    }
+                    &.long button {
+                        font-size: min(11cqw, 10cqh);
+                    }
+                }
+            }
+            .practice {
+                .ribbon {
+                    gap: 3px;
+                    button {
+                        font-size: 14px;
+                        padding: 4px;
+                    }
+                }
+                p {
+                    font-size: 15px;
+                }
+            }
+        }
+        @media (max-height: 600px) {
+            .tip {
+                display: none;
+            }
+        }
+        @media (min-width: 761px) and (max-aspect-ratio: 1/1),
+            (max-width: 500px) and (min-height: 760px) {
+            .scroll {
+                grid-template: 45% minmax(0, 1fr) / minmax(0, 1fr);
+                .scenery {
+                    mask-image: linear-gradient(black 80%, transparent);
+                }
+                .verses {
+                    gap: 1cqh;
+                }
+            }
+        }
+        @media (max-height: 520px) and (min-width: 481px) {
+            .shelf,
+            .contents {
+                margin-top: 6px;
+                button {
+                    font-size: 13px;
+                    min-height: var(--tap);
+                    padding: 2px;
+                    small {
+                        display: none;
+                    }
+                    .painting-scene {
+                        height: 23px;
+                        width: 23px;
+                        border-radius: 5px;
+                    }
+                    b {
+                        font-size: 14px;
+                    }
+                }
+            }
+            .practice p {
+                font-size: 14px;
+            }
+            .scroll .verses {
+                gap: 0;
             }
         }
     }

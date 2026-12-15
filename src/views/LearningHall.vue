@@ -50,10 +50,6 @@
                     ><p role="status">没有找到匹配的学习活动</p
                     ><button @click="keyword = ''">清除搜索</button></div
                 >
-                <!-- 进阶内容暂未开放 -->
-                <aside v-if="!keyword.trim()" class="advanced"
-                    ><h2>进阶学习</h2><p>内容筹备中</p></aside
-                >
             </section>
         </template>
     </LessonFrame>
@@ -78,7 +74,10 @@
     const visibleLessons = computed(() => {
         const query = keyword.value.trim().toLowerCase();
         return lessons.filter((lesson) =>
-            (lesson.name + ' ' + lesson.description).toLowerCase().includes(query)
+            [lesson.name, lesson.description, lesson.keywords]
+                .join(' ')
+                .toLowerCase()
+                .includes(query)
         );
     });
 
@@ -212,6 +211,9 @@
                     object-fit: contain;
                     image-rendering: pixelated;
                 }
+            }
+            &[data-lesson='adventure'] .art img {
+                image-rendering: auto;
             }
             &[data-lesson='numbers'] .effect {
                 left: 29%;
@@ -504,35 +506,6 @@
                     gap: 16px;
                 }
             }
-        }
-    }
-    .advanced {
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 10px 18px;
-        padding-block: 15px;
-        padding-inline: clamp(12px, 2vw, 32px);
-        min-height: 76px;
-        color: #d7deeb;
-        border: 2px dashed #515e71;
-        background: #202a3a;
-        &::after {
-            content: '';
-            width: clamp(110px, 18vw, 230px);
-            aspect-ratio: 170 / 42;
-            margin-left: auto;
-            background: url('@/assets/learning/school.png') center / contain no-repeat;
-            image-rendering: pixelated;
-            @media (max-width: 530px) {
-                display: none;
-            }
-        }
-        h2 {
-            font-size: 20px;
-        }
-        p {
-            font-size: 14px;
         }
     }
     @media (prefers-reduced-motion: reduce) {

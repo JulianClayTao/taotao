@@ -1,5 +1,5 @@
 <template>
-    <!-- 学习目录和活动共用纸色背景与像素边框 -->
+    <!-- 学习馆保留像素目录，进入课程后使用绘本主题 -->
     <section class="school" :class="directory ? ['directory', layout] : 'activity'">
         <div class="sheet">
             <header class="lesson-heading">
@@ -86,6 +86,8 @@
     };
 </script>
 <style scoped lang="scss">
+    @use '@/styles/classroom';
+
     .school {
         height: 100%;
         overflow: auto;
@@ -313,72 +315,9 @@
                 }
             }
         }
-        &.activity {
-            .sheet {
-                padding-block: clamp(14px, 3.8vw, 46px) 36px;
-            }
-            .lesson-heading {
-                flex-wrap: wrap;
-                justify-content: flex-start;
-                column-gap: clamp(12px, 2vw, 24px);
-                padding-bottom: 16px;
-                border-bottom: 2px solid #afbb9b;
-                margin-bottom: clamp(16px, 3vw, 32px);
-                .workspace-return {
-                    min-height: 42px;
-                }
-            }
-            h1 {
-                font-size: clamp(23px, 3vw, 37px);
-            }
-            .lesson-spread {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) clamp(220px, 26%, 288px);
-                background: #fffbeb;
-                border: 1px solid #98aa8e;
-                border-radius: 12px;
-                box-shadow:
-                    0 3px #d6d6bc,
-                    0 4px #a3b298;
-            }
-            .lesson-side {
-                min-width: 0;
-                padding: clamp(16px, 2.4vw, 28px);
-                border-left: 1px dashed #aeb8a0;
-                :deep(h2) {
-                    font-size: 19px;
-                    margin: 0 0 16px;
-                }
-            }
-            .lesson-main {
-                min-width: 0;
-                padding: clamp(16px, 3vw, 36px);
-            }
-            :deep(button),
-            :deep(select) {
-                min-height: 44px;
-            }
-            :deep(button:focus-visible),
-            :deep(select:focus-visible) {
-                outline: 3px solid #34674e;
-                outline-offset: 2px;
-            }
-            @media (max-width: 720px) {
-                .lesson-spread {
-                    grid-template-columns: minmax(0, 1fr);
-                }
-                .lesson-side {
-                    border-left: 0;
-                    border-top: 1px dashed #aeb8a0;
-                }
-            }
-        }
         @media (max-width: 620px) {
             .lesson-heading .view-switch {
                 margin-left: 0;
-            }
-            &.activity .lesson-heading {
-                row-gap: 10px;
             }
         }
         :deep(button),

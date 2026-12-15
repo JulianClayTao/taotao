@@ -1,9 +1,34 @@
 <template>
-    <LessonFrame class="fieldbook" title="数学启蒙" tools-label="小鸭老师的引导">
+    <LessonFrame class="fieldbook classroom" title="数学启蒙" tools-label="数学提示">
+        <!-- 场景选择 -->
+        <template #settings>
+            <div class="routes" role="group" aria-label="数学活动">
+                <button :aria-pressed="!game" @click="lessonAction.switchTo(null)">小鸭池塘</button>
+                <button
+                    v-for="entry in marketGames"
+                    :key="entry.name"
+                    :aria-pressed="entry === game"
+                    @click="lessonAction.switchTo(entry)"
+                    >{{ entry.name }}</button
+                >
+            </div>
+        </template>
+
+        <!-- 水果摊动手练习 -->
+        <KeepAlive>
+            <MathMarket
+                v-if="game"
+                :key="game.name"
+                :game="game"
+                @earned="earned[game.name].add($event)"
+                @message="lessonAction.speak"
+            />
+        </KeepAlive>
+
         <!-- 观察页：从情境到数量，再把两者连成算式 -->
-        <article class="observation">
+        <article v-if="!game" class="observation">
             <header class="story-title">
-                <h2>小鸭池塘<span>观察课</span></h2>
+                <h2>小鸭池塘</h2>
             </header>
             <div class="modes" role="group" aria-label="练习内容">
                 <button :aria-pressed="adding" @click="lessonAction.mode(true)">＋ 游来了</button>
@@ -25,7 +50,7 @@
                 <strong>{{ dockTitle }}</strong>
                 <button
                     v-if="phase === 'look' || phase === 'swim'"
-                    class="primary"
+                    class="primary sunny"
                     :disabled="phase === 'swim'"
                     @click="lessonAction.swim"
                     >{{
@@ -49,7 +74,7 @@
                         >{{ answer }}</button
                     >
                 </div>
-                <button v-if="phase === 'done'" class="primary" @click="lessonAction.next"
+                <button v-if="phase === 'done'" class="primary sunny" @click="lessonAction.next"
                     >再来一题 →</button
                 >
             </div>
@@ -58,16 +83,33 @@
         <!-- 引导页：观察和点数均可重复，不限时、不扣分 -->
         <template #tools>
             <section class="guide">
-                <h2>{{ heading }}</h2>
-                <p class="message" role="status">{{ message }}</p>
-                <button class="listen" :aria-pressed="sound" @click="lessonAction.toggleSound"
-                    >声音{{ sound ? '开' : '关' }}</button
-                >
-                <button v-if="canSpeak && sound" class="listen" @click="voiceAction.play(message)"
-                    ><el-icon><Headset /></el-icon> 听提示</button
-                >
-                <p v-if="speechError" role="status">{{ speechError }}</p>
-                <footer class="equation" aria-label="本题算式">
+                <div class="guidance">
+                    <h2>{{ game ? game.name : heading }}</h2>
+                    <p class="message" role="status">{{ game ? game.hint : message }}</p>
+                </div>
+                <div class="audio">
+                    <button class="listen" :aria-pressed="sound" @click="lessonAction.toggleSound"
+                        >声音{{ sound ? '开' : '关' }}</button
+                    >
+                    <button
+                        v-if="canSpeak && sound"
+                        class="listen"
+                        @click="voiceAction.play(game ? game.question + game.hint : message)"
+                        ><el-icon><Headset /></el-icon> 听提示</button
+                    >
+                    <p v-if="speechError" role="status">{{ speechError }}</p>
+                </div>
+                <div v-if="game" class="stamps">
+                    <strong>★ {{ earned[game.name].size }} / {{ game.items.length }}</strong>
+                    <div
+                        ><i
+                            v-for="n in game.items.length"
+                            :key="n"
+                            :class="{ filled: earned[game.name].has(n - 1) }"
+                        ></i
+                    ></div>
+                </div>
+                <footer v-else class="equation" aria-label="本题算式">
                     <span>我的算式</span
                     ><strong
                         >{{ start }} <i>{{ adding ? '+' : '−' }}</i>
@@ -75,7 +117,7 @@
                         <em>{{ phase === 'done' ? result : '?' }}</em></strong
                     >
                 </footer>
-                <div v-if="phase === 'ask' || phase === 'done'" class="helpers">
+                <div v-if="!game && (phase === 'ask' || phase === 'done')" class="helpers">
                     <button v-if="phase === 'ask'" @click="lessonAction.count">{{
                         !counted.length
                             ? '一起数一数'
@@ -90,17 +132,21 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, onBeforeUnmount } from 'vue';
+    import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
     import { Headset } from '@element-plus/icons-vue';
 
     import DuckPond from './DuckPond.vue';
+    import MathMarket from './MathMarket.vue';
     import LessonFrame from './LessonFrame.vue';
 
+    import { marketGames } from '@/config/mathMarket';
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { playDuckCall } from '@/services/learning/duckCall';
 
     const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    const game = shallowRef(null);
+    const earned = ref(Object.fromEntries(marketGames.map((item) => [item.name, new Set()])));
     const adding = ref(true);
     const start = ref(2);
     const change = ref(1);
@@ -146,6 +192,19 @@
     onBeforeUnmount(() => audio?.close().catch(() => {}));
 
     const lessonAction = {
+        switchTo(entry) {
+            if (game.value === entry) return;
+            voiceAction.stop();
+            // 切走时池塘会卸载，先结束正在播放的游动。
+            if (phase.value === 'swim') lessonAction.arrive();
+            game.value = entry;
+        },
+
+        speak(text) {
+            if (!text) voiceAction.stop();
+            else if (sound.value) voiceAction.play(text);
+        },
+
         toggleSound() {
             sound.value = !sound.value;
             if (!sound.value) voiceAction.stop();
@@ -253,196 +312,252 @@
     };
 </script>
 <style scoped lang="scss">
-    .fieldbook {
-        --pond-ink: #215847;
-        --pond-orange: #ad5127;
-        :deep(.lesson-side) {
-            align-content: center;
-            background: #f7f2df;
-            border-radius: 0 12px 12px 0;
-        }
-        @media (max-width: 720px) {
-            :deep(.lesson-side) {
-                border-radius: 0 0 12px 12px;
-            }
-        }
-    }
-    .observation {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 16px;
-        align-items: end;
-        .story-title {
-            h2 {
-                margin: 5px 0 0;
-                font-size: clamp(28px, 3.4vw, 50px);
-                line-height: 1.18;
-                letter-spacing: -0.04em;
-                color: var(--pond-ink);
-                span {
-                    display: inline-block;
-                    margin-left: 10px;
-                    padding: 4px 7px;
-                    vertical-align: middle;
-                    border: 1px solid #d6ac73;
-                    border-radius: 5px;
-                    color: #875327;
-                    font-size: 13px;
-                    letter-spacing: 0.08em;
-                    transform: rotate(-4deg);
-                }
-            }
-        }
-        .modes {
-            display: flex;
-            gap: 3px;
-            padding: 3px;
-            border: 1px solid #c7d2b9;
-            border-radius: 26px;
-            background: #f2f3df;
-            button {
-                border: 0;
-                border-radius: 20px;
-                min-height: 44px;
-                padding: 6px 12px;
+    .school.activity.fieldbook.classroom {
+        --tint: #d7f2ec;
+        --wash: #fff3d8;
+        --accent: #117568;
+        --ink: #26494d;
+        :deep(.lesson-spread) {
+            background: #ffffffdc;
+            border-radius: var(--curve);
+            box-shadow: var(--shadow);
+            gap: 0;
+            .lesson-main,
+            .lesson-side {
                 background: transparent;
-                color: #385b48;
-                font-weight: 700;
-                &[aria-pressed='true'] {
-                    background: var(--pond-ink);
-                    color: white;
-                }
+                box-shadow: none;
             }
         }
-        .pond {
-            grid-column: 1 / -1;
-        }
-        @media (max-width: 1000px) {
-            grid-template-columns: 1fr;
-            .modes {
-                justify-self: start;
-            }
-        }
-    }
-    .action-dock {
-        grid-column: 1 / -1;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        border-radius: 14px;
-        padding: 12px 16px;
-        background: #edf4df;
-        color: var(--pond-ink);
-        &.solved {
-            background: #fff0ba;
-        }
-        > strong {
-            font-size: clamp(17px, 2vw, 23px);
-        }
-        .primary {
-            display: block;
-            min-width: 128px;
-            padding: 12px;
-            border-radius: 12px;
-            border: 0;
-            background: var(--pond-ink);
-            color: #fff8d9;
-            font-weight: 700;
-            box-shadow: 0 3px #133f34;
-        }
-        .answers {
+        .observation {
+            height: 100%;
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 7px;
-            min-width: 150px;
-            button {
-                padding: 8px 0;
-                border-radius: 10px;
-                font:
-                    800 26px/1.3 Consolas,
-                    monospace;
-                &.correct {
-                    background: var(--pond-ink);
-                    color: white;
-                    opacity: 1;
+            grid-template: min-content minmax(0, 1fr) auto / 1fr auto;
+            align-items: center;
+            gap: var(--gap);
+            .story-title h2 {
+                font: 800 clamp(18px, 2.35vw, 30px)/1.15 var(--type);
+            }
+            .modes {
+                display: flex;
+                gap: 6px;
+                button {
+                    padding-inline: 6px;
                 }
-                &.retry {
-                    border-style: dashed;
-                    background: #ffebc8;
-                    color: #764420;
+            }
+            .pond {
+                grid-column: 1/-1;
+                height: 100%;
+                border-radius: calc(var(--curve) * 0.75);
+            }
+            .action-dock {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: var(--gap);
+                grid-column: 1/-1;
+                strong {
+                    font-size: clamp(15px, 1.6vw, 23px);
+                }
+
+                .answers {
+                    display: flex;
+                    gap: var(--gap);
+                    button {
+                        font-size: 20px;
+                        min-width: 42px;
+                        &.retry {
+                            background: #ffe6bd;
+                            color: #733510;
+                        }
+                        &.correct {
+                            background: var(--accent);
+                            color: white;
+                            opacity: 1;
+                        }
+                    }
                 }
             }
         }
-        @media (max-width: 540px) {
-            padding: 10px;
-            .answers {
-                flex: 1;
+        .guide {
+            display: grid;
+            gap: var(--gap);
+            align-content: center;
+            height: 100%;
+            @media (min-width: 761px) and (min-height: 640px) {
+                .guidance::before {
+                    content: '';
+                    display: block;
+                    width: clamp(88px, 15vh, 158px);
+                    aspect-ratio: 1;
+                    margin: 0 auto var(--gap);
+                    background: url('@/assets/learning/buddy.svg') center / contain no-repeat;
+                }
+                .guidance {
+                    text-align: center;
+                }
+                .audio,
+                .helpers {
+                    justify-content: center;
+                }
+                .equation {
+                    text-align: center;
+                }
             }
-            &.solved .answers {
+            .message {
+                margin-top: var(--gap);
+                font-size: clamp(16px, 1.45vw, 22px);
+                line-height: 1.6;
+            }
+            .audio,
+            .helpers {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                button {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 3px;
+                    font-size: 14px;
+                    padding-inline: 6px;
+                }
+                p {
+                    font-size: 13px;
+                }
+            }
+            .equation,
+            .stamps {
+                color: var(--ink);
+                background: #fff7d4;
+                border: 1px solid #f3dbad;
+                border-radius: 16px;
+                padding: var(--pad);
+                margin-top: var(--gap);
+                display: grid;
+                gap: var(--gap);
+                strong {
+                    font: 800 clamp(22px, 2.4vw, 36px)/1.1 var(--type);
+                    white-space: nowrap;
+                }
+                i,
+                em {
+                    font-style: normal;
+                    color: #ac4b1f;
+                }
+            }
+            .stamps div {
+                display: flex;
+                gap: 3px;
+                i {
+                    flex: 1;
+                    height: 16px;
+                    background: #e1d6b0;
+                    border-radius: 12px;
+                    &.filled {
+                        background: #ffac3f;
+                    }
+                }
+            }
+        }
+        @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+            .guide {
+                grid-template-columns: 1fr auto;
+                .guidance {
+                    grid-column: 1/-1;
+                    h2 {
+                        display: none;
+                    }
+                    .message {
+                        font-size: 14px;
+                        line-height: 1.3;
+                        margin: 0;
+                    }
+                }
+                .equation,
+                .stamps {
+                    order: 1;
+                    padding: 6px;
+                    margin: 0;
+                    span {
+                        display: none;
+                    }
+                    strong {
+                        font-size: 18px;
+                    }
+                }
+                .stamps {
+                    display: flex;
+                    align-items: center;
+                    div {
+                        flex: 1;
+                        i {
+                            height: 11px;
+                        }
+                    }
+                }
+                .audio {
+                    order: 2;
+                    button {
+                        padding-inline: 3px;
+                        font-size: 13px;
+                    }
+                }
+                .helpers {
+                    order: 3;
+                    grid-column: 1/-1;
+                    button {
+                        flex: 1;
+                    }
+                }
+            }
+            .observation {
+                .story-title h2 {
+                    font-size: 17px;
+                }
+                .modes button {
+                    font-size: 14px;
+                }
+                .action-dock {
+                    strong {
+                        font-size: 14px;
+                    }
+                    button {
+                        font-size: 14px;
+                        padding-inline: 5px;
+                    }
+                    &.solved .answers {
+                        display: none;
+                    }
+                }
+            }
+        }
+        @media (max-height: 520px) and (min-width: 481px) {
+            .guide {
+                .message {
+                    font-size: 13px;
+                    line-height: 1.35;
+                    margin-top: 3px;
+                }
+                .equation,
+                .stamps {
+                    margin-top: 0;
+                    span {
+                        display: none;
+                    }
+                    strong {
+                        font-size: 19px;
+                    }
+                }
+                .audio,
+                .helpers {
+                    button {
+                        padding-inline: 3px;
+                        font-size: 12px;
+                    }
+                }
+            }
+            .observation .action-dock.solved .answers {
                 display: none;
             }
-        }
-    }
-    .guide {
-        color: var(--pond-ink);
-        .equation {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-            padding: 6px 3px;
-            span {
-                font-weight: 700;
-                color: #506555;
-            }
-            strong {
-                font:
-                    800 clamp(24px, 3vw, 40px)/1.2 Consolas,
-                    monospace;
-                color: var(--pond-ink);
-            }
-            i {
-                font-style: normal;
-                color: #708775;
-            }
-            em {
-                font-style: normal;
-                color: var(--pond-orange);
-            }
-        }
-        h2 {
-            font-size: clamp(20px, 2vw, 28px);
-            margin: 0 0 6px;
-        }
-        .message {
-            margin: 0;
-            line-height: 1.7;
-            color: #385247;
-        }
-        .listen,
-        .helpers button {
-            display: inline-flex;
-            gap: 4px;
-            align-items: center;
-            border: 0;
-            background: transparent;
-            padding: 5px 0;
-            color: #35624f;
-            font-size: 14px;
-            text-decoration: underline;
-            text-underline-offset: 4px;
-        }
-        .helpers {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 8px;
-        }
-        .listen {
-            margin-right: 12px;
         }
     }
 </style>
