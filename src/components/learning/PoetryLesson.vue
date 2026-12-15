@@ -31,9 +31,16 @@
                 </div>
             </div>
 
-            <!-- 赏析、补句或按顺序还原整首诗 -->
+            <!-- 赏析、补句、排序与白话诗意配对 -->
             <div class="practice">
-                <p role="status">{{ speechError || guidance }}</p>
+                <div class="prompt">
+                    <p role="status">{{ speechError || guidance }}</p>
+                    <button
+                        v-if="matching && !done && canSpeak"
+                        @click="voiceAction.play(poem.notes[current])"
+                        >听诗意</button
+                    >
+                </div>
                 <div v-if="reading || done" class="ribbon">
                     <button v-if="canSpeak" @click="voiceAction.play(poem.lines.join(''))"
                         >听全诗</button
@@ -49,7 +56,7 @@
                         v-for="line in choices"
                         :key="line"
                         :class="{ retry: mistake === line }"
-                        :disabled="sorting && poem.lines.indexOf(line) < current"
+                        :disabled="matched.includes(line)"
                         @click="poemAction.answer(line)"
                         >{{ line }}</button
                     >
@@ -85,7 +92,7 @@
                     >{{ item.title }}<small>{{ item.author }}</small>
                 </button>
             </div>
-            <p class="tip">点一句，听一句。<br />补对诗句或排好顺序，就能摘星。</p>
+            <p class="tip">点一句，听一句。<br />读懂诗意、补句或排序都能摘星。</p>
         </template>
     </LessonFrame>
 </template>
@@ -100,7 +107,7 @@
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
 
-    const modes = ['看画读诗', '补诗句', '排诗句'];
+    const modes = ['看画读诗', '补诗句', '排诗句', '猜诗意'];
     const total = collections.reduce((sum, book) => sum + book.poems.length, 0);
     const chapters = collections.map((entry) => ({
         id: entry.name,
@@ -117,6 +124,8 @@
     const done = ref(false);
     const mistake = ref('');
     const choices = ref([]);
+    const order = ref([]);
+    const matched = ref([]);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const stars = computed(
         () => new Set(Object.values(log.sections).flatMap((section) => section.stars))
@@ -125,9 +134,16 @@
     const poem = computed(() => group.value.poems[index.value]);
     const reading = computed(() => mode.value === modes[0]);
     const sorting = computed(() => mode.value === modes[2]);
+    const matching = computed(() => mode.value === modes[3]);
     const guidance = computed(() => {
         if (reading.value) return poem.value.notes[current.value];
         if (done.value) return '整首诗读通啦！点诗句，再读一遍吧。';
+        if (matching.value) {
+            const clue = poem.value.notes[current.value];
+            if (mistake.value)
+                return '再想想，这句以“' + poem.value.lines[current.value][0] + '”开头。' + clue;
+            return '找诗句（' + (matched.value.length + 1) + '/4）' + clue;
+        }
         if (mistake.value) return '找找写这个意思的诗句吧。' + poem.value.notes[current.value];
         if (sorting.value) return '从头开始，选出第 ' + (current.value + 1) + ' 句。';
         return '空白处少了哪一句？';
@@ -155,9 +171,13 @@
             mistake.value = '';
             done.value = false;
             current.value = 0;
+            matched.value = [];
             if (reading.value) return;
-            if (sorting.value) {
+            if (sorting.value || matching.value) {
                 const lines = poem.value.lines;
+                const indices = lines.map((_, i) => i);
+                order.value = matching.value ? shuffled(indices) : indices;
+                current.value = order.value[0];
                 choices.value = shuffled(lines);
                 if (choices.value.every((line, i) => line === lines[i])) choices.value.reverse();
                 return;
@@ -168,7 +188,8 @@
 
         visible(i) {
             if (reading.value || done.value) return true;
-            return sorting.value ? i < current.value : i !== current.value;
+            if (sorting.value || matching.value) return matched.value.includes(poem.value.lines[i]);
+            return i !== current.value;
         },
 
         read(i) {
@@ -184,9 +205,12 @@
             }
             mistake.value = '';
             voiceAction.play(line);
-            if (sorting.value && current.value < poem.value.lines.length - 1) {
-                current.value++;
-                return;
+            if (sorting.value || matching.value) {
+                matched.value.push(line);
+                if (matched.value.length < order.value.length) {
+                    current.value = order.value[matched.value.length];
+                    return;
+                }
             }
             done.value = true;
             progressAction.earn();
@@ -270,6 +294,17 @@
                 padding-inline: 4px;
                 font-size: clamp(16px, 1.55vw, 22px);
                 line-height: 1.45;
+            }
+            .prompt {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 4px;
+                button {
+                    flex: none;
+                    font-size: 14px;
+                    padding: 4px 8px;
+                }
             }
             .bank {
                 display: grid;

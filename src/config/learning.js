@@ -58,7 +58,7 @@ export const lessons = [
         artwork: { cover: pinyin, icon: pinyinIcon, paper: '#fae4bc', spine: '#ae6650' },
         name: '拼音启蒙',
         path: '/learn/pinyin',
-        description: '搭上拼读列车，认声母、韵母和整体认读音节，听词练声调。',
+        description: '选韵母、找声母、自己拼，开动拼读列车，听词练声调。',
         component: () => import('@/components/learning/PinyinLesson.vue')
     },
     {
@@ -66,7 +66,7 @@ export const lessons = [
         artwork: { cover: poetry, icon: poetryIcon, paper: '#d4e5da', spine: '#548a85' },
         name: '古诗启蒙',
         path: '/learn/poetry',
-        description: '走进 16 首古诗的画卷，听诗意、补诗句、排顺序。',
+        description: '走进 16 首古诗的画卷，补诗句、排顺序、听诗意找原句。',
         component: () => import('@/components/learning/PoetryLesson.vue')
     },
     {

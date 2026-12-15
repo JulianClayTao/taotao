@@ -39,8 +39,13 @@
                 <div class="track"></div>
                 <div class="train" lang="zh-Latn">
                     <template v-if="blending"
-                        ><b>{{ card.initial }}</b
-                        ><i>+</i><b>{{ solved ? card.final : '?' }}</b
+                        ><b :class="{ waiting: needInitial }">{{
+                            needInitial ? '?' : card.initial
+                        }}</b
+                        ><i>+</i
+                        ><b :class="{ waiting: !needInitial && !solved }">{{
+                            solved || stage === 1 ? card.final : '?'
+                        }}</b
                         ><i>=</i><b>{{ solved ? card.reading : '?' }}</b></template
                     >
                     <b v-else>{{ quiz || isTone ? card.reading : card.symbol }}</b>
@@ -82,8 +87,17 @@
 
         <!-- 认读索引保持教材顺序 -->
         <template #tools>
-            <div class="index-title"
-                ><h2>{{ blending ? '选一站' : topic.name + '表' }}</h2
+            <div class="index-title">
+                <div v-if="blending" class="levels" role="group" aria-label="拼读难度">
+                    <button
+                        v-for="(label, i) in stages"
+                        :key="label"
+                        :aria-pressed="stage === i"
+                        @click="cardAction.level(i)"
+                        >{{ label }}</button
+                    >
+                </div>
+                <h2 v-else>{{ topic.name }}表</h2
                 ><span>★ {{ section.stars.length }} / {{ cards.length }}</span></div
             >
             <div class="chart" :class="{ wide: isTone }">
@@ -99,7 +113,7 @@
                 >
             </div>
             <p class="note">{{
-                blending ? '选对韵母，点亮这一站。' : '点选字卡，读完来试试小测吧。'
+                blending ? '按亮起的车厢拼读，每种玩法都能摘星。' : '点选字卡，读完来试试小测吧。'
             }}</p>
         </template>
     </LessonFrame>
@@ -116,31 +130,59 @@
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
 
+    const stages = ['选韵母', '选声母', '自己拼'];
     const topics = [{ name: '拼读列车', sections: [{ cards: blends }] }, ...pinyinTopics];
+    const trainIds = [topics[0].name, ...stages.slice(1)];
+    const similar = [
+        ['b', 'p', 'm', 'f'],
+        ['d', 't', 'n', 'l'],
+        ['g', 'k', 'h'],
+        ['j', 'q', 'x'],
+        ['zh', 'ch', 'sh', 'r'],
+        ['z', 'c', 's']
+    ];
     const chapters = topics.map((entry) => ({
         id: entry.name,
         keys: entry.sections.flatMap((group) => group.cards.map((item) => item.symbol))
     }));
-    const { book, section, position, saved, progressAction } = useLessonProgress(
-        'pinyin',
-        chapters
-    );
-    const quiz = ref(book.active === topics[0].name);
-    const choices = shallowRef(shuffled(blends[position.value]?.choices || []));
+    const { book, section, position, saved, progressAction } = useLessonProgress('pinyin', [
+        ...chapters,
+        ...trainIds.slice(1).map((id) => ({ id, keys: chapters[0].keys }))
+    ]);
+    const quiz = ref(trainIds.includes(book.active));
+    const assembled = ref(false);
+    const symbols = shallowRef([]);
     const answer = ref('');
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
 
-    const topic = computed(() => topics.find((entry) => entry.name === book.active));
+    const stage = computed(() => trainIds.indexOf(book.active));
+    const blending = computed(() => stage.value >= 0);
+    const topic = computed(() =>
+        blending.value ? topics[0] : topics.find((entry) => entry.name === book.active)
+    );
     const cards = computed(() => topic.value.sections.flatMap((section) => section.cards));
     const card = computed(() => cards.value[position.value]);
     const sectionName = computed(() => {
         const group = topic.value.sections.find((entry) => entry.cards.includes(card.value));
         return group.name || topic.value.name;
     });
-    const blending = computed(() => topic.value === topics[0]);
+    const needInitial = computed(() => stage.value > 0 && !assembled.value);
+    const choices = computed(() => {
+        if (!blending.value) return symbols.value;
+        if (stage.value === 0 || (stage.value === 2 && assembled.value))
+            return shuffled(card.value.choices);
+        const initial = card.value.initial;
+        const group = similar.find((items) => items.includes(initial));
+        const others = shuffled(group.filter((item) => item !== initial));
+        return shuffled([initial, ...others.slice(0, 2)]);
+    });
     const isTone = computed(() => topic.value.name === '声调');
     const target = computed(() => (card.value.symbol === '轻声' ? 1 : 0));
-    const solved = computed(() => answer.value === (card.value.final || card.value.symbol));
+    const solved = computed(() => {
+        if (stage.value === 1) return assembled.value;
+        if (needInitial.value) return false;
+        return answer.value === (card.value.final || card.value.symbol);
+    });
     const clue = computed(() => {
         if (quiz.value && !solved.value) return '？';
         return isTone.value ? card.value.symbol : card.value.reading;
@@ -156,6 +198,12 @@
             return entry.symbol === 'ün'
                 ? 'ün 跟 y 拼成 yun 时，ü 上的两点省去。'
                 : topic.value.hint;
+        if (needInitial.value)
+            return answer.value
+                ? '慢慢读“' + entry.reading + '”，听听开头的声音。'
+                : '“' + entry.symbol + '”的声母是什么？先装好第一节车厢。';
+        if (assembled.value && !answer.value)
+            return '声母选对了！再给“' + entry.symbol + '”装上韵母。';
         if (blending.value)
             return answer.value
                 ? '跟着读“' + entry.reading + '”，找找后半段。'
@@ -171,11 +219,17 @@
             cardAction.select(card.value);
         },
 
+        level(i) {
+            if (stage.value === i) return;
+            progressAction.open(trainIds[i], card.value.symbol);
+            cardAction.select(card.value);
+        },
+
         select(entry) {
             voiceAction.stop();
-            progressAction.open(topic.value.name, entry.symbol);
+            progressAction.open(book.active, entry.symbol);
             quiz.value = blending.value;
-            if (entry.choices) choices.value = shuffled(entry.choices);
+            assembled.value = false;
             answer.value = '';
         },
 
@@ -187,6 +241,15 @@
 
     const quizAction = {
         pick(choice) {
+            if (solved.value) return;
+            if (needInitial.value && choice === card.value.initial) {
+                assembled.value = true;
+                if (stage.value === 2) {
+                    answer.value = '';
+                    voiceAction.play(card.value.word);
+                    return;
+                }
+            }
             answer.value = choice;
             if (!solved.value) return;
             progressAction.earn();
@@ -208,7 +271,7 @@
                 pool.find((entry) => !section.value.stars.includes(entry.symbol)) || pool[0];
             const others = cards.value.filter((entry) => entry !== target);
             cardAction.select(target);
-            choices.value = shuffled([target, ...shuffled(others).slice(0, 2)]).map(
+            symbols.value = shuffled([target, ...shuffled(others).slice(0, 2)]).map(
                 (entry) => entry.symbol
             );
             quiz.value = true;
@@ -322,6 +385,11 @@
                         inset 0 -0.12em #ebc486,
                         0 0.14em #20877c,
                         0 0.22em #2d5161;
+                    &.waiting {
+                        color: #933d11;
+                        border-color: #bc580c;
+                        background: #ffdf7d;
+                    }
                     &::before,
                     &::after {
                         content: '';
@@ -391,10 +459,21 @@
         }
         .index-title {
             display: flex;
+            .levels {
+                display: flex;
+                gap: 3px;
+                button {
+                    padding: 4px;
+                    min-height: 36px;
+                    font-size: clamp(13px, 1.1vw, 16px);
+                    white-space: nowrap;
+                }
+            }
             align-items: center;
             justify-content: space-between;
             span {
                 font-weight: 700;
+                font-size: clamp(13px, 1.15vw, 17px);
                 color: #8f4d17;
                 white-space: nowrap;
             }
@@ -514,6 +593,22 @@
             }
         }
         @media (max-height: 520px) and (min-width: 481px) {
+            .index-title {
+                .levels {
+                    flex: 1;
+                    button {
+                        flex: 1;
+                        padding: 3px 0;
+                        min-height: 31px;
+                        font-size: 12px;
+                    }
+                }
+                .levels + span {
+                    font-size: 12px;
+                    margin-left: 2px;
+                    word-spacing: -2px;
+                }
+            }
             .chart {
                 gap: 5px;
                 button {
