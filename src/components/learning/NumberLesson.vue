@@ -34,16 +34,22 @@
 
         <!-- 观察页：从情境到数量，再把两者连成算式 -->
         <article v-if="!game" class="observation">
-            <header class="story-title">
-                <h2>小鸭池塘</h2>
-            </header>
+            <div class="modes levels" role="group" aria-label="小鸭池塘难度">
+                <button
+                    v-for="(name, i) in levels"
+                    :key="name"
+                    :aria-pressed="level === i"
+                    @click="lessonAction.mode(adding, i)"
+                    >{{ name }}</button
+                >
+            </div>
             <div class="modes" role="group" aria-label="练习内容">
                 <button :aria-pressed="adding" @click="lessonAction.mode(true)">＋ 游来了</button>
                 <button :aria-pressed="!adding" @click="lessonAction.mode(false)">− 游走了</button>
             </div>
             <DuckPond
-                :start="start"
-                :change="change"
+                :start="round.start"
+                :change="round.change"
                 :adding="adding"
                 :phase="phase"
                 :counted="counted"
@@ -70,10 +76,10 @@
                 >
                 <div v-else class="answers" role="group" aria-label="选择小鸭数量">
                     <button
-                        v-for="answer in choices"
+                        v-for="answer in round.choices"
                         :key="answer"
                         :class="{
-                            correct: phase === 'done' && answer === result,
+                            correct: phase === 'done' && answer === round.answer,
                             retry: answer === retry
                         }"
                         :disabled="phase === 'done'"
@@ -119,16 +125,15 @@
                 <footer v-else class="equation" aria-label="本题算式">
                     <span>我的算式</span
                     ><strong
-                        >{{ start }} <i>{{ adding ? '+' : '−' }}</i>
-                        {{ phase === 'look' ? '□' : change }} <i>=</i>
-                        <em>{{ phase === 'done' ? result : '?' }}</em></strong
+                        >{{ round.start }} <i>{{ adding ? '+' : '−' }}</i> {{ changeLabel }}
+                        <i>=</i> <em>{{ resultLabel }}</em></strong
                     >
                 </footer>
                 <div v-if="!game && (phase === 'ask' || phase === 'done')" class="helpers">
                     <button v-if="phase === 'ask'" @click="lessonAction.count">{{
                         !counted.length
                             ? '一起数一数'
-                            : counted.length === result
+                            : counted.length === round.result
                               ? '重新点数'
                               : '数下一只'
                     }}</button>
@@ -139,7 +144,7 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, onBeforeUnmount } from 'vue';
+    import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
     import { Headset } from '@element-plus/icons-vue';
 
     import DuckPond from './DuckPond.vue';
@@ -147,15 +152,17 @@
     import LessonFrame from './LessonFrame.vue';
 
     import { marketGames } from '@/config/mathMarket';
-    import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
+    import { pondRound } from '@/utils/learning/pondRound';
     import { playDuckCall } from '@/services/learning/duckCall';
 
     const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
     const pond = '小鸭池塘';
+    const levels = ['5以内', '10以内', '猜变化'];
+    const modes = ['游来', '游走', '十游来', '十游走', '猜游来', '猜游走'];
     const chapters = [
-        { id: pond, keys: ['游来', '游走'] },
+        { id: pond, keys: modes },
         ...marketGames.map((entry) => ({
             id: entry.name,
             keys: entry.items.map((item) => JSON.stringify(item))
@@ -165,10 +172,10 @@
         'numbers',
         chapters
     );
-    const adding = ref(book.sections[pond].at === '游来');
-    const start = ref(adding.value ? 2 : 4);
-    const change = ref(1);
-    const choices = ref(shuffled([2, 3, 4]));
+    const modeIndex = modes.indexOf(book.sections[pond].at);
+    const adding = ref(modeIndex % 2 === 0);
+    const level = ref(Math.floor(modeIndex / 2));
+    const round = shallowRef(pondRound(adding.value, level.value, true));
     const phase = ref('look');
     const counted = ref([]);
     const tap = ref(null);
@@ -184,34 +191,49 @@
         const unplayed = keys.value.findIndex((key) => !section.value.stars.includes(key));
         return Math.max(0, unplayed);
     });
-    const result = computed(() =>
-        adding.value ? start.value + change.value : start.value - change.value
-    );
+    const guessing = computed(() => level.value === 2);
+    const changeLabel = computed(() => {
+        if (phase.value === 'look' || phase.value === 'swim') return '□';
+        if (guessing.value && phase.value === 'ask') return '?';
+        return round.value.change;
+    });
+    const resultLabel = computed(() => {
+        if (phase.value === 'done' || (guessing.value && phase.value === 'ask'))
+            return round.value.result;
+        return '?';
+    });
     const dockTitle = computed(() => {
-        if (phase.value === 'done') return `✓ 答对啦！一共 ${result.value} 只`;
+        if (guessing.value && phase.value === 'ask')
+            return adding.value ? '游来几只？' : '游走几只？';
+        if (phase.value === 'done') return `✓ 答对啦！一共 ${round.value.result} 只`;
         if (phase.value === 'ask') return retry.value === null ? '池里有几只？' : '再数数，试一次';
         if (phase.value === 'swim') return adding.value ? '看！小鸭来了' : '看！小鸭出发了';
-        return counted.value.length === start.value ? '都点到啦！' : '先点点小鸭';
+        return counted.value.length === round.value.start ? '都点到啦！' : '先点点小鸭';
     });
     const heading = computed(
         () =>
             ({
                 look: '池里有谁？',
                 swim: '看，小鸭动了！',
-                ask: '现在有几只？',
+                ask: guessing.value ? '变了几只？' : '现在有几只？',
                 done: '你数对啦！'
             })[phase.value]
     );
     const message = computed(() => {
         const verb = adding.value ? '游来' : '游走';
         if (phase.value === 'look')
-            return hint.value || `池塘里有 ${start.value} 只小鸭。点点每只小鸭，听它叫，跟着数。`;
+            return (
+                hint.value || `池塘里有 ${round.value.start} 只小鸭。点点每只小鸭，听它叫，跟着数。`
+            );
+        if (guessing.value && phase.value === 'swim') return '仔细看，有几只小鸭' + verb + '了？';
         if (phase.value === 'swim')
-            return `仔细看，${change.value} 只小鸭正从${adding.value ? '码头游进池塘' : '池心游向码头'}。`;
+            return `仔细看，${round.value.change} 只小鸭正从${adding.value ? '码头游进池塘' : '池心游向码头'}。`;
         if (phase.value === 'done')
-            return `原来有 ${start.value} 只，${verb}了 ${change.value} 只，现在有 ${result.value} 只。`;
+            return `原来有 ${round.value.start} 只，${verb}了 ${round.value.change} 只，现在有 ${round.value.result} 只。`;
         if (hint.value) return hint.value;
-        return `${verb}了 ${change.value} 只。点一点现在池里的每只小鸭，再选出数量。`;
+        if (guessing.value)
+            return `原来有 ${round.value.start} 只，现在有 ${round.value.result} 只。${verb}了几只呢？`;
+        return `${verb}了 ${round.value.change} 只。点一点现在池里的每只小鸭，再选出数量。`;
     });
 
     onBeforeUnmount(() => audio?.close().catch(() => {}));
@@ -244,22 +266,17 @@
             hint.value = '';
         },
 
-        mode(value) {
-            if (adding.value === value) return;
+        mode(value, difficulty = level.value) {
+            if (adding.value === value && difficulty === level.value) return;
             adding.value = value;
-            progressAction.open(pond, value ? '游来' : '游走');
+            level.value = difficulty;
+            progressAction.open(pond, modes[difficulty * 2 + Number(!value)]);
             lessonAction.next();
         },
 
         next() {
             lessonAction.reset();
-            start.value = 1 + Math.floor(Math.random() * (adding.value ? 9 : 10));
-            const limit = adding.value ? 10 - start.value : start.value;
-            change.value = 1 + Math.floor(Math.random() * limit);
-            const other = Array.from({ length: 11 }, (_, index) => index).filter(
-                (value) => value !== result.value
-            );
-            choices.value = shuffled([result.value, ...shuffled(other).slice(0, 2)]);
+            round.value = pondRound(adding.value, level.value);
         },
 
         swim() {
@@ -279,7 +296,7 @@
 
         pick(slot) {
             if (phase.value !== 'look' && phase.value !== 'ask') return;
-            const total = phase.value === 'look' ? start.value : result.value;
+            const total = phase.value === 'look' ? round.value.start : round.value.result;
             if (!Number.isInteger(slot) || slot < 1 || slot > total) return;
             retry.value = null;
             if (sound.value)
@@ -300,6 +317,11 @@
             counted.value = [...counted.value, slot];
             const number = counted.value.length;
             if (sound.value) voiceAction.play(numerals[number], enqueue);
+            if (guessing.value && phase.value === 'ask' && number === total) {
+                hint.value =
+                    '现在有 ' + total + ' 只。和原来的 ' + round.value.start + ' 只相差几只？';
+                return;
+            }
             hint.value =
                 number === total
                     ? `一共 ${number} 只，每只都数到了！`
@@ -307,13 +329,13 @@
         },
 
         count() {
-            if (!result.value) {
+            if (!round.value.result) {
                 hint.value = '池塘空了，一只也没有，我们用 0 表示。';
                 if (sound.value) voiceAction.play(numerals[0]);
                 return;
             }
-            if (counted.value.length === result.value) counted.value = [];
-            for (let slot = 1; slot <= result.value; slot++) {
+            if (counted.value.length === round.value.result) counted.value = [];
+            for (let slot = 1; slot <= round.value.result; slot++) {
                 if (!counted.value.includes(slot)) {
                     lessonAction.pick(slot);
                     break;
@@ -323,11 +345,18 @@
 
         answer(value) {
             voiceAction.stop();
-            if (value !== result.value) {
+            if (value !== round.value.answer) {
                 retry.value = value;
+                if (guessing.value) {
+                    const low = Math.min(round.value.start, round.value.result);
+                    const high = Math.max(round.value.start, round.value.result);
+                    hint.value =
+                        '从 ' + low + ' 数到 ' + high + '，要往前走几步？点“重看这题”再看一次吧。';
+                    return;
+                }
                 hint.value =
-                    counted.value.length === result.value
-                        ? `我们数到了 ${result.value} 只，找找这个数字。`
+                    counted.value.length === round.value.result
+                        ? `我们数到了 ${round.value.result} 只，找找这个数字。`
                         : '试试点还没戴数字的小鸭，再选一次。';
                 return;
             }
@@ -360,8 +389,11 @@
             grid-template: min-content minmax(0, 1fr) auto / 1fr auto;
             align-items: center;
             gap: var(--gap);
-            .story-title h2 {
-                font: 800 clamp(18px, 2.35vw, 30px)/1.15 var(--type);
+            .levels {
+                justify-self: start;
+                button {
+                    font-size: clamp(14px, 1.35vw, 18px);
+                }
             }
             .modes {
                 display: flex;
@@ -536,11 +568,13 @@
                 }
             }
             .observation {
-                .story-title h2 {
-                    font-size: 17px;
-                }
-                .modes button {
-                    font-size: 14px;
+                .modes {
+                    gap: 3px;
+                    button {
+                        font-size: clamp(12px, 3.65vw, 15px);
+                        padding-inline: 3px;
+                        white-space: nowrap;
+                    }
                 }
                 .action-dock {
                     strong {
@@ -579,6 +613,13 @@
                         padding-inline: 3px;
                         font-size: 12px;
                     }
+                }
+            }
+            .observation .modes {
+                gap: 3px;
+                button {
+                    font-size: 13px;
+                    padding-inline: 4px;
                 }
             }
             .observation .action-dock.solved .answers {

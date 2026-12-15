@@ -1,5 +1,5 @@
 <template>
-    <LessonFrame class="science" title="小小科普馆" tools-label="探索清单">
+    <LessonFrame :temporary="!saved" class="science" title="小小科普馆" tools-label="探索清单">
         <!-- 观察、预测和自由操作 -->
         <template #settings>
             <div class="routes" role="group" aria-label="科普主题">
@@ -7,13 +7,22 @@
                     v-for="(name, i) in topics"
                     :key="name"
                     :aria-pressed="tab === i"
-                    @click="tab = i"
+                    @click="labAction.switchTo(i)"
                     >{{ name }}</button
                 >
             </div>
         </template>
 
-        <article class="lab">
+        <!-- 问题用本课图鉴出题，答案揭晓后可回到对应图解 -->
+        <QuestTask
+            v-if="quiz"
+            :key="task.art + '-' + difficulty"
+            :id="routes[tab]"
+            :task="task"
+            :solved="solved"
+            @result="labAction.check"
+        />
+        <article v-else class="lab">
             <header
                 ><h2>{{ title }}</h2
                 ><button v-if="canSpeak" @click="voiceAction.play(title + '。' + note)"
@@ -22,10 +31,10 @@
             >
             <div class="window" :class="{ dark: tab === 1 || tab === 2 }">
                 <template v-if="tab === 0">
-                    <QuestToken :code="'a' + positions[0]" :key="positions[0]" />
+                    <QuestToken :code="'a' + position" :key="position" />
                 </template>
                 <template v-else-if="tab === 1">
-                    <QuestToken :code="'s' + positions[1]" :key="positions[1]" />
+                    <QuestToken :code="'s' + position" :key="position" />
                     <small>天体示意图 · 大小和颜色仅供辨认</small>
                 </template>
                 <LightStage v-else-if="tab === 2" :lights="lights" />
@@ -69,7 +78,7 @@
             <footer>
                 <template v-if="tab < 2">
                     <button @click="labAction.step(-1)">上一个</button>
-                    <strong>{{ positions[tab] + 1 }} / {{ deck.length }}</strong>
+                    <strong>{{ position + 1 }} / {{ deck.length }}</strong>
                     <button @click="labAction.step(1)">下一个</button>
                 </template>
                 <template v-else-if="tab === 2">
@@ -107,14 +116,43 @@
 
         <!-- 选图和实验预设都能反复操作 -->
         <template #tools>
-            <section class="catalog">
+            <section v-if="quiz" class="detective">
+                <div class="difficulty" role="group" aria-label="猜谜难度">
+                    <button
+                        v-for="(name, i) in tiers"
+                        :key="name"
+                        :aria-pressed="difficulty === i"
+                        @click="labAction.challenge(i)"
+                        >{{ name }}</button
+                    >
+                </div>
+                <div class="brief">
+                    <h2
+                        >{{ solved ? '猜对啦' : topics[tab] + '小侦探' }}
+                        <span>★ {{ section.stars.length }} / {{ deck.length }}</span></h2
+                    >
+                    <p role="status">{{ speechError || clue }}</p>
+                </div>
+                <div class="tools">
+                    <button @click="labAction.switchTo(tab)">看图鉴</button>
+                    <button
+                        v-if="canSpeak"
+                        @click="voiceAction.play(solved ? task.fact : task.prompt + '。' + clue)"
+                        >听一听</button
+                    >
+                    <button class="sunny" @click="labAction.advance()">{{
+                        solved ? '下一题' : '换一题'
+                    }}</button>
+                </div>
+            </section>
+            <section v-else class="catalog">
                 <h2>{{ tab < 2 ? '探索图鉴' : '试试看' }}</h2>
                 <div v-if="tab < 2" class="grid">
                     <button
                         v-for="(item, i) in deck"
                         :key="item[0]"
-                        :aria-pressed="positions[tab] === i"
-                        @click="positions[tab] = i"
+                        :aria-pressed="position === i"
+                        @click="labAction.show(i)"
                     >
                         <QuestToken :code="(tab ? 's' : 'a') + i" />{{ item[0] }}
                     </button>
@@ -127,9 +165,14 @@
                         >{{ label }}</button
                     >
                 </div>
-                <button class="sunny" @click="labAction.play"
-                    >去闯关 · {{ islands[target].short }} →</button
-                >
+                <div class="tools">
+                    <button v-if="tab < 2" class="sunny" @click="labAction.challenge(0)"
+                        >猜一猜</button
+                    >
+                    <button :class="{ sunny: tab >= 2 }" @click="labAction.play"
+                        >去闯关 · {{ islands[target].short }} →</button
+                    >
+                </div>
             </section>
         </template>
     </LessonFrame>
@@ -139,6 +182,7 @@
     import { useRouter } from 'vue-router';
     import { Headset } from '@element-plus/icons-vue';
 
+    import QuestTask from './QuestTask.vue';
     import LightStage from './LightStage.vue';
     import QuestToken from './QuestToken.vue';
     import LessonFrame from './LessonFrame.vue';
@@ -146,11 +190,14 @@
     import { lamps, colors, lightNames } from '@/config/lightLab';
     import { islands } from '@/config/adventure';
     import { sky, animals } from '@/config/discovery';
+    import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
-    import { clockText } from '@/utils/learning/mission';
+    import { clockText, discovery } from '@/utils/learning/mission';
+    import { useLessonProgress } from '@/hooks/useLessonProgress';
 
     const topics = ['动物', '太空', '混光', '影子', '时间'];
     const routes = ['zoo', 'space', 'lamp', 'lamp', 'time'];
+    const tiers = ['看图', '线索', '推理'];
     const presets = [
         [
             ['红光和绿光', 3],
@@ -170,26 +217,49 @@
             ['睡前故事', 495]
         ]
     ];
+    const chapters = [animals, sky].flatMap((items, i) => {
+        const keys = items.map((item) => item[0]);
+        return ['', ...tiers].map((name) => ({ id: topics[i] + name, keys }));
+    });
     const router = useRouter();
-    const tab = ref(0);
-    const positions = ref([0, 0]);
+    const { book, section, position, saved, progressAction } = useLessonProgress(
+        'science',
+        chapters
+    );
+    const tab = ref(book.active.startsWith(topics[1]) ? 1 : 0);
+    const solved = ref(false);
+    const missed = ref(false);
     const lights = ref(3);
     const distance = ref(156);
     const minutes = ref(420);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const target = computed(() => islands.findIndex((item) => item.id === routes[tab.value]));
     const deck = computed(() => (tab.value === 0 ? animals : sky));
+    const difficulty = computed(() =>
+        tiers.findIndex((name) => book.active === topics[tab.value] + name)
+    );
+    const quiz = computed(() => difficulty.value >= 0);
+    const task = computed(() => {
+        if (!quiz.value) return null;
+        return discovery(routes[tab.value], difficulty.value, position.value);
+    });
+    const clue = computed(() => {
+        if (solved.value) return task.value.fact;
+        if (missed.value) return '再试试。' + task.value.hint;
+        if (difficulty.value === 0) return '看看轮廓和形状，选出对应的名字。';
+        return '读一读线索，选出最符合的答案。';
+    });
     // 固定光源和屏幕，使用相似三角形求出投在屏幕上的影子半高。
     const shadow = computed(() => (15 * (290 - 24)) / (distance.value - 24));
     const title = computed(() => {
-        if (tab.value < 2) return deck.value[positions.value[tab.value]][0];
+        if (tab.value < 2) return deck.value[position.value][0];
         if (tab.value === 2) return '彩光实验室';
         if (tab.value === 3) return '会变的影子';
         return '现在是' + clockText(minutes.value);
     });
     const note = computed(() => {
         if (tab.value < 2) {
-            const row = deck.value[positions.value[tab.value]];
+            const row = deck.value[position.value];
             return row[tab.value === 0 ? 3 : 4];
         }
         if (tab.value === 2) {
@@ -206,12 +276,51 @@
             );
         return '短针指小时，长针指分钟。长针走完一圈，短针刚好走一大格。';
     });
-    watch([tab, positions, lights, minutes, distance], voiceAction.stop, { deep: true });
+    watch([tab, position, lights, minutes, distance], voiceAction.stop);
 
     const labAction = {
+        switchTo(i) {
+            voiceAction.stop();
+            if (i < 2) {
+                const at =
+                    tab.value === i && quiz.value && solved.value ? section.value.at : undefined;
+                progressAction.open(topics[i], at);
+            }
+            tab.value = i;
+        },
+
+        show(index) {
+            voiceAction.stop();
+            solved.value = false;
+            missed.value = false;
+            progressAction.open(book.active, deck.value[index][0]);
+        },
+
+        challenge(i) {
+            const id = topics[tab.value] + tiers[i];
+            if (book.active === id) return;
+            progressAction.open(id);
+            labAction.advance(true);
+        },
+
+        advance(begin = false) {
+            const others = shuffled(
+                deck.value.map((_, i) => i).filter((i) => begin || i !== position.value)
+            );
+            const fresh = others.find((i) => !section.value.stars.includes(deck.value[i][0]));
+            labAction.show(fresh ?? others[0]);
+        },
+
+        check(correct) {
+            solved.value = correct;
+            missed.value = !correct;
+            if (correct) progressAction.earn();
+            voiceAction.play(clue.value);
+        },
+
         step(delta) {
             const size = deck.value.length;
-            positions.value[tab.value] = (positions.value[tab.value] + delta + size) % size;
+            labAction.show((position.value + delta + size) % size);
         },
 
         set(value) {
@@ -231,6 +340,45 @@
         --tint: #ebe5ff;
         --accent: #654ca4;
         --ink: #3c3961;
+        .tools,
+        .difficulty {
+            display: flex;
+            gap: 5px;
+            button {
+                flex: 1;
+                padding-inline: 4px;
+                font-size: clamp(13px, 1.2vw, 18px);
+                white-space: nowrap;
+            }
+        }
+        .catalog .tools button {
+            flex: auto;
+        }
+        .detective {
+            height: 100%;
+            display: grid;
+            gap: var(--gap);
+            grid-template-rows: auto minmax(0, 1fr) auto;
+            .brief {
+                align-self: center;
+                h2 {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 4px;
+                    span {
+                        font-size: 15px;
+                        white-space: nowrap;
+                        color: #995110;
+                    }
+                }
+                p {
+                    font-size: clamp(15px, 1.65vw, 22px);
+                    margin-top: var(--gap);
+                    line-height: 1.5;
+                }
+            }
+        }
         .lab,
         .catalog {
             display: grid;
@@ -354,6 +502,12 @@
             }
         }
         @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+            .detective {
+                grid-template-rows: auto;
+                .brief p {
+                    margin-top: 4px;
+                }
+            }
             .lab p {
                 font-size: 15px;
             }
@@ -392,6 +546,15 @@
             }
         }
         @media (max-height: 520px) and (min-width: 481px) {
+            .detective {
+                .tools button {
+                    font-size: 12px;
+                    padding-inline: 1px;
+                }
+                .brief p {
+                    font-size: 13px;
+                }
+            }
             .lab {
                 p,
                 footer button {

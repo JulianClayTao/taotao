@@ -11,7 +11,7 @@ function choices(pool, answer, size) {
     return shuffled([answer, ...others.slice(0, size - 1)]);
 }
 
-function discovery(id, level, index) {
+export function discovery(id, level, index) {
     const zoo = id === 'zoo';
     const deck = zoo ? animals : sky;
     const [answer, clue, question, detail, extra] = deck[index];
