@@ -6,6 +6,7 @@
             <span>{{ blocks.length }} / {{ maxBlocks }}</span>
             <button
                 :disabled="!past.length || running"
+                :class="{ suggested: prompt?.undo }"
                 aria-label="撤销"
                 title="撤销"
                 @click="editAction.undo"
@@ -30,6 +31,7 @@
                 v-for="(block, i) in blocks"
                 :key="i"
                 :class="{
+                    suggested: prompt?.edit === i,
                     loop: block.body,
                     chosen: frame?.index === i,
                     failed: problem === i,
@@ -63,6 +65,7 @@
             <button
                 v-for="(move, i) in moves"
                 :key="move.label"
+                :class="{ suggested: prompt?.right && move.dx === 1 }"
                 :aria-label="'向' + move.label"
                 :disabled="full"
                 @click="editAction.append(i)"
@@ -101,6 +104,7 @@
         blocks: { type: Array, required: true },
         running: Boolean,
         frame: Object,
+        prompt: Object,
         problem: Number
     });
     const strip = ref(null);
@@ -242,6 +246,12 @@
 </script>
 <style scoped lang="scss">
     .composer {
+        button.suggested {
+            outline: 3px solid #e6932d;
+            outline-offset: 1px;
+            background: #fff1b6;
+            color: #794207;
+        }
         display: grid;
         grid-template-rows: auto minmax(0, 1fr) auto auto;
         grid-template-columns: minmax(0, 1fr);

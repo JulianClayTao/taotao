@@ -2,7 +2,7 @@ import { ref, computed, onBeforeUnmount } from 'vue';
 
 import { evaluateRun, gardenIssue, initialBoard, traceProgram } from '@/utils/learning/program';
 
-export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed = 1) {
+export function useProgramRun(getRows, getBlocks, getLevel, onFinish, initialSpeed = 1) {
     const frameIndex = ref(-1);
     const running = ref(false);
     const preview = ref(false);
@@ -67,6 +67,7 @@ export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed 
                 const result = evaluateRun(getRows(), frames.value, getLevel());
                 if (result) {
                     message.value = result;
+                    onFinish?.(false);
                     return;
                 }
                 won.value = true;
@@ -76,7 +77,7 @@ export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed 
                         : '成功到家！一共走了 ' +
                           frames.value.filter((item) => !item.skip).length +
                           ' 步。';
-                onWin?.();
+                onFinish?.(true);
                 return;
             }
             if (current.event) message.value = current.event;

@@ -55,6 +55,7 @@
     import CodeDialog from './CodeDialog.vue';
 
     import { chapters, missions, lessonsPerChapter } from '@/config/coding';
+    import { chapterCounts } from '@/utils/learning/coach';
 
     const props = defineProps({ book: { type: Object, required: true } });
     const chapter = ref(Math.floor(props.book.level / lessonsPerChapter));
@@ -62,11 +63,7 @@
     const page = computed(() => Math.floor(chapter.value / 6));
     const start = computed(() => chapter.value * lessonsPerChapter);
     const tasks = computed(() => missions.slice(start.value, start.value + lessonsPerChapter));
-    const counts = computed(() =>
-        chapters.map(
-            (_, i) => props.book.stars.filter((n) => Math.floor(n / lessonsPerChapter) === i).length
-        )
-    );
+    const counts = computed(() => chapterCounts(props.book.stars));
     const next = computed(() => {
         if (!props.book.stars.includes(props.book.level)) return props.book.level;
         const first = missions.findIndex((_, i) => !props.book.stars.includes(i));

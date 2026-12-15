@@ -10,6 +10,13 @@ import {
     lessonsPerChapter
 } from '../src/config/coding.js';
 import {
+    dailyLevel,
+    firstSteps,
+    calendarDay,
+    practiceList,
+    recordAttempt
+} from '../src/utils/learning/coach.js';
+import {
     paintTile,
     evaluateRun,
     gardenIssue,
@@ -213,6 +220,8 @@ test('从游乐园复制星星和关卡，重载时保留新进度和作品且�
     book.level = 24;
     book.projects.push(newProject(1));
     book.drafts[24] = solutions[24];
+    recordAttempt(book, 4, false, 20111);
+    recordAttempt(book, 5, true, 20111);
     assert.ok(saveBook(book));
     assert.deepEqual(loadBook(), book);
     assert.equal(storage.get(legacyKey), old);
@@ -229,4 +238,21 @@ test('机关只改变当前帧，锁和箱子不能被直接越过', () => {
     assert.ok(slide[0].picked);
     assert.equal(traceProgram(['SP~H', '~~~P', '....'], [3])[0].at, 7);
     assert.equal(validGarden(['SP~H', '~~~P', '....']), false);
+});
+test('成长记录按自然日去重，补练成功移除待练习，示范不计入', () => {
+    const date = calendarDay(new Date(2026, 10, 1, 23, 59));
+    assert.equal(calendarDay(new Date(2026, 10, 2)), date + 1);
+    const book = { attempts: {}, practice: {}, days: [], daily: null };
+    const today = dailyLevel(date);
+    recordAttempt(book, -1, true, date);
+    assert.deepEqual(book.days, []);
+    recordAttempt(book, today, false, date);
+    assert.deepEqual(practiceList(book), [today]);
+    recordAttempt(book, today, true, date);
+    recordAttempt(book, today, true, date);
+    assert.equal(book.daily, date);
+    assert.deepEqual(book.days, [date]);
+    assert.deepEqual(practiceList(book), []);
+    assert.equal(firstSteps([3, 3, 3]).run, true);
+    assert.equal(firstSteps([3, 1]).edit, 1);
 });

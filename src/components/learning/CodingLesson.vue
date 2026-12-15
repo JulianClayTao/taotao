@@ -32,7 +32,12 @@
                         >{{ chapter.skill }} · {{ book.level + 1 }}/{{ missions.length }}</button
                     >
                     <h2>{{ mission.name }}</h2>
-                    <span>★ {{ book.stars.length }}</span>
+                    <button
+                        class="achievements"
+                        aria-label="成长手册"
+                        @click="pageAction.open('growth')"
+                        ><span>★ {{ book.stars.length }}</span></button
+                    >
                 </template>
                 <button
                     v-if="!editing"
@@ -82,7 +87,12 @@
                 <button v-else-if="!project && !running" @click="pageAction.hint">提示</button>
             </div>
             <div class="controls" v-if="!editing">
-                <button class="go" :disabled="!ready" @click="runAction.toggle">
+                <button
+                    class="go"
+                    :class="{ suggested: prompt?.run }"
+                    :disabled="!ready"
+                    @click="runAction.toggle"
+                >
                     {{ running ? 'Ⅱ 暂停' : playLabel }}
                 </button>
                 <button :disabled="!ready || running" @click="runAction.step">单步</button>
@@ -142,12 +152,19 @@
                 :blocks="blocks"
                 :running="running"
                 :frame="frame"
+                :prompt="prompt"
                 :problem="problem"
                 @pause="runAction.pause"
                 @update="pageAction.update"
             />
             <span class="save-note" v-if="!book.saved">本机存储不可用，仅本次有效</span>
 
+            <GrowthBook
+                v-if="panel === 'growth'"
+                :book="book"
+                @close="panel = ''"
+                @choose="pageAction.choose"
+            />
             <ChapterMap
                 v-if="panel === 'map'"
                 :book="book"
@@ -192,6 +209,7 @@
     import LessonFrame from './LessonFrame.vue';
     import ChapterMap from './coding/ChapterMap.vue';
     import CodeDialog from './coding/CodeDialog.vue';
+    import GrowthBook from './coding/GrowthBook.vue';
     import BlockEditor from './coding/BlockEditor.vue';
     import ProgramDemo from './coding/ProgramDemo.vue';
     import ProjectShelf from './coding/ProjectShelf.vue';
@@ -199,6 +217,7 @@
     import { terrain, chapters, missions, lessonsPerChapter } from '@/config/coding';
     import { useProgramRun } from '@/hooks/useProgramRun';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { firstSteps, calendarDay, recordAttempt } from '@/utils/learning/coach';
     import { paintTile, resizeGarden } from '@/utils/learning/program';
     import { loadBook, saveBook, newProject, projectLimit } from '@/services/learning/codeBook';
 
@@ -214,6 +233,7 @@
     const editing = ref(false);
     const session = ref(0);
     const brush = ref('C');
+    const hints = ref(0);
     const history = ref([]);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const {
@@ -235,7 +255,7 @@
         () => rows.value,
         () => blocks.value,
         () => level.value,
-        () => pageAction.win()
+        (success) => pageAction.finish(success)
     );
     const project = computed(() => book.projects[work.value]);
     const level = computed(() => (project.value ? -1 : book.level));
@@ -262,6 +282,10 @@
         if (frameIndex.value === frames.value.length - 1) return '▶ 再玩';
         return '▶ 继续';
     });
+    const prompt = computed(() => {
+        if (level.value !== 0 || book.stars.includes(0) || frame.value) return null;
+        return firstSteps(blocks.value);
+    });
     const feedback = computed(() => {
         if (editing.value && message.value) return message.value;
         if (issue.value) return issue.value;
@@ -274,7 +298,7 @@
             return carrots.value ? '让小兔采齐胡萝卜，最后停在小屋。' : '带小兔走到小屋。';
         if (chapter.value.theme) return chapter.value.tip;
         if (mission.value.starter) return '这段程序有个小错误。点单步，看看哪里走错了。';
-        if (book.level === 0) return '点三次向右，再点运行，带小兔采萝卜回家！';
+        if (prompt.value) return prompt.value.text;
         if (book.level >= 4 * lessonsPerChapter)
             return '在重复里加花朵指令，让它走一次、跳过一次。';
         if (book.level >= 3 * lessonsPerChapter) return '试试重复积木，把相同的动作放成一组。';
@@ -296,6 +320,7 @@
             runAction.reset();
             voiceAction.stop();
             history.value = [];
+            hints.value = 0;
             panel.value = '';
             preview.value = false;
             session.value++;
@@ -367,9 +392,17 @@
             session.value++;
         },
 
-        win() {
+        finish(success) {
             if (project.value) return;
             const i = book.level;
+            recordAttempt(book, i, success, calendarDay());
+            if (!success) {
+                const misses = book.practice[i];
+                if (misses === 2) message.value += ' 再点提示试试。';
+                if (misses >= 3) message.value = mission.value.hint;
+                pageAction.save();
+                return;
+            }
             if (!book.stars.includes(i)) {
                 book.stars.push(i);
                 const start = Math.floor(i / lessonsPerChapter) * lessonsPerChapter;
@@ -398,7 +431,9 @@
         },
 
         hint() {
-            const text = mission.value.hint;
+            hints.value++;
+            const detail = hints.value > 1 || book.practice[book.level] >= 2;
+            const text = detail ? mission.value.hint : chapter.value.tip;
             message.value = text;
             voiceAction.play(text);
         }
@@ -465,6 +500,19 @@
                 }
             }
             .headline {
+                .achievements {
+                    background: #fff1c9;
+                    color: #99520e;
+                    white-space: nowrap;
+                    padding-inline: 6px;
+                    &::after {
+                        content: ' 成长';
+                        font-size: 14px;
+                    }
+                    span {
+                        padding: 0;
+                    }
+                }
                 .chapter {
                     color: var(--accent);
                     background: var(--tint);
@@ -529,6 +577,10 @@
                 }
             }
             .controls {
+                .go.suggested {
+                    outline: 3px solid #f3b734;
+                    outline-offset: 2px;
+                }
                 .go {
                     flex: 1;
                     max-width: 224px;
@@ -616,6 +668,16 @@
                     button {
                         padding-block: 0;
                     }
+                }
+            }
+        }
+        @media (max-width: 990px) {
+            .stage .headline .achievements {
+                &::after {
+                    display: none;
+                }
+                span {
+                    padding: 0;
                 }
             }
         }

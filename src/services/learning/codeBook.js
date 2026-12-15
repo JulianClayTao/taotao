@@ -20,7 +20,18 @@ export function readProject(item) {
 }
 
 export function loadBook() {
-    const book = { level: 0, stars: [], drafts: {}, best: {}, projects: [], saved: true };
+    const book = {
+        level: 0,
+        stars: [],
+        drafts: {},
+        best: {},
+        projects: [],
+        attempts: {},
+        practice: {},
+        days: [],
+        daily: null,
+        saved: true
+    };
     try {
         const data = JSON.parse(localStorage.getItem(bookKey));
         if (!data || typeof data !== 'object') {
@@ -36,7 +47,14 @@ export function loadBook() {
             return book;
         }
         if (Number.isInteger(data.level) && missions[data.level]) book.level = data.level;
+        if (Array.isArray(data.days))
+            book.days = [...new Set(data.days.filter(Number.isSafeInteger))].slice(-31);
+        if (Number.isSafeInteger(data.daily)) book.daily = data.daily;
         for (const i of missions.keys()) {
+            for (const field of ['attempts', 'practice']) {
+                const value = data[field]?.[i];
+                if (Number.isSafeInteger(value) && value > 0) book[field][i] = value;
+            }
             if (Array.isArray(data.stars) && data.stars.includes(i)) book.stars.push(i);
             const blocks = data.drafts?.[i];
             if (validProgram(blocks)) book.drafts[i] = blocks;
@@ -54,8 +72,21 @@ export function loadBook() {
 
 export function saveBook(book) {
     try {
-        const { level, stars, drafts, best, projects } = book;
-        localStorage.setItem(bookKey, JSON.stringify({ level, stars, drafts, best, projects }));
+        const { level, stars, drafts, best, projects, attempts, practice, days, daily } = book;
+        localStorage.setItem(
+            bookKey,
+            JSON.stringify({
+                level,
+                stars,
+                drafts,
+                best,
+                projects,
+                attempts,
+                practice,
+                days,
+                daily
+            })
+        );
         return true;
     } catch {
         return false;
