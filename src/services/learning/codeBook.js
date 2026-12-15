@@ -10,7 +10,7 @@ export function newProject(number) {
 
 export function readProject(item) {
     if (!item || typeof item.name !== 'string') return null;
-    if (!validGarden(item.rows) || !validProgram(item.blocks)) return null;
+    if (!validGarden(item.rows, false, { draft: true }) || !validProgram(item.blocks)) return null;
     const name = item.name.trim().slice(0, 18) || '我的花园';
     const blocks = item.blocks.map((block) => {
         if (typeof block === 'number') return block;

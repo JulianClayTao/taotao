@@ -190,7 +190,7 @@
                 '行，第' +
                 ((i % width.value) + 1) +
                 '列，' +
-                terrain[cell]
+                (terrain[cell] ?? features[cell])
             );
         }
     };

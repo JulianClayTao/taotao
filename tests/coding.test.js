@@ -9,6 +9,7 @@ import {
     blankGarden,
     lessonsPerChapter
 } from '../src/config/coding.js';
+import { examples } from '../src/config/codeExamples.js';
 import {
     dailyLevel,
     firstSteps,
@@ -116,9 +117,14 @@ test('每关都能用合法程序过关，修理小镇的初始程序确实有�
     assert.equal(new Set(missions.map((task) => task.rows.join('/'))).size, missions.length);
     for (const [i, { rows, starter, name }] of missions.entries()) {
         assert.ok(validGarden(rows, true), name);
-        if (i < 36) assert.equal(gardenIssue(rows), '', name);
+        assert.equal(gardenIssue(rows), '', name);
         const program = solutions[i];
         assert.ok(validProgram(program), name);
+        const copy = readProject({ name, rows, blocks: program });
+        assert.deepEqual(copy.rows, rows);
+        assert.notEqual(copy.rows, rows);
+        assert.notEqual(copy.blocks, program);
+        assert.equal(evaluateRun(copy.rows, traceProgram(copy.rows, copy.blocks), -1), '', name);
         const frames = traceProgram(rows, program);
         assert.equal(evaluateRun(rows, frames, i), '', name);
         if (i < 18)
@@ -226,6 +232,7 @@ test('从游乐园复制星星和关卡，重载时保留新进度和作品且�
     assert.deepEqual(loadBook(), book);
     assert.equal(storage.get(legacyKey), old);
 });
+
 test('机关只改变当前帧，锁和箱子不能被直接越过', () => {
     const lamps = traceProgram(['S*H.', '....', '....'], [3, 0, 3, 3]);
     assert.equal(lamps[0].board.lights.size, 1);
@@ -239,6 +246,7 @@ test('机关只改变当前帧，锁和箱子不能被直接越过', () => {
     assert.equal(traceProgram(['SP~H', '~~~P', '....'], [3])[0].at, 7);
     assert.equal(validGarden(['SP~H', '~~~P', '....']), false);
 });
+
 test('成长记录按自然日去重，补练成功移除待练习，示范不计入', () => {
     const date = calendarDay(new Date(2026, 10, 1, 23, 59));
     assert.equal(calendarDay(new Date(2026, 10, 2)), date + 1);
@@ -255,4 +263,37 @@ test('成长记录按自然日去重，补练成功移除待练习，示范不�
     assert.deepEqual(practiceList(book), []);
     assert.equal(firstSteps([3, 3, 3]).run, true);
     assert.equal(firstSteps([3, 1]).edit, 1);
+});
+
+test('机关草稿可以存到一半，试玩时提示缺少的搭档，合法传送可以跨过小溪', () => {
+    const project = newProject(1);
+    project.rows = ['SP~H', '~~~~', '....'];
+    assert.deepEqual(readProject(project), project);
+    assert.match(gardenIssue(project.rows), /成对/);
+    assert.match(gardenIssue(['SB.H', '....', '....']), /圆靶/);
+    assert.match(gardenIssue(['ST.H', '....', '....']), /木箱/);
+    assert.match(gardenIssue(['SD.H', '....', '....']), /钥匙/);
+    assert.match(gardenIssue(['SDKH', '~~~~', '....']), /拿不到/);
+    const paired = paintTile(project.rows, 7, 'P');
+    assert.equal(gardenIssue(paired), '');
+    assert.equal(paintTile(paired, 9, 'P'), paired);
+    for (const code of ['B', 'T', 'K']) {
+        const first = paintTile(blankGarden, 0, code);
+        assert.equal(paintTile(first, 1, code)[0], '.' + code + '...');
+        assert.equal(
+            readProject({ ...project, rows: ['S' + code + code + 'H', '....', '....'] }),
+            null
+        );
+    }
+    assert.equal(readProject({ ...project, rows: ['SPPH', '...P', '....'] }), null);
+});
+
+test('教学演示与正式运行共用机关、重复和条件规则', () => {
+    for (const demo of examples) {
+        const program = demo.repeat ? [{ repeat: demo.repeat, body: demo.arrows }] : demo.arrows;
+        assert.ok(validProgram(program));
+        assert.ok(validGarden(demo.rows, true));
+        assert.equal(gardenIssue(demo.rows), '', demo.label);
+        assert.equal(evaluateRun(demo.rows, traceProgram(demo.rows, program), -1), '', demo.label);
+    }
 });

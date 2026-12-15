@@ -173,6 +173,23 @@
                         &[data-tile='~'] {
                             background: #53b4e2;
                         }
+                        &[data-tile='I'] {
+                            background: #ace5f8;
+                        }
+                        &[data-tile='P'] {
+                            background: #8b56d6;
+                        }
+                        &[data-tile='*'],
+                        &[data-tile='K'] {
+                            background: #fcc236;
+                        }
+                        &[data-tile='B'],
+                        &[data-tile='D'] {
+                            background: #a75f31;
+                        }
+                        &[data-tile='T'] {
+                            background: #dc4d3f;
+                        }
                         &[data-tile='H'] {
                             background: #eb634c;
                         }

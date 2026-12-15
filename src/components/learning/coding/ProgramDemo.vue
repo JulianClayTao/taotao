@@ -10,7 +10,15 @@
                 >{{ example.label }}</button
             >
         </div>
-        <BunnyPath :puzzle="sample.rows" :route="route" :collected="collected" :won="won" />
+        <BunnyPath
+            :board="board"
+            :theme="sample.theme"
+            :teleport="frame?.portal !== undefined"
+            :puzzle="sample.rows"
+            :route="route"
+            :collected="collected"
+            :won="won"
+        />
         <div class="line">
             <strong>{{ sample.caption }}</strong>
             <b v-for="(arrow, i) in sample.arrows" :key="i" :class="{ lit: current === i }">{{
@@ -32,35 +40,15 @@
 
     import BunnyPath from '../BunnyPath.vue';
 
+    import { examples } from '@/config/codeExamples';
     import { useProgramRun } from '@/hooks/useProgramRun';
     import { blockLabel } from '@/utils/learning/program';
 
     const props = defineProps({ chapter: { type: Number, required: true } });
-    const examples = [
-        {
-            label: '顺序',
-            caption: '依次走',
-            arrows: [3, 3, 2],
-            rows: ['.~..', 'S.C~', '~~H.'],
-            tip: '按顺序向右两格，再向下一格。'
-        },
-        {
-            label: '循环',
-            caption: '重复 2 次',
-            arrows: [3, 2],
-            rows: ['S.~~', '~C.~', '~~H.'],
-            tip: '右、下是一组。第一组结束后，再走一组。'
-        },
-        {
-            label: '条件',
-            caption: '重复 3 次',
-            arrows: [3, 5],
-            rows: ['..CH', 'S.F~', '..~~'],
-            tip: '向右一步，检查脚下。只有遇到花才向上。'
-        }
-    ];
-    const selected = ref(Math.max(0, Math.min(2, props.chapter - 2)));
-    const { route, collected, frame, running, won, runAction } = useProgramRun(
+    // 前三章教顺序，调试章复习条件。第七章起逐章对应机关示范。
+    const lessons = [0, 0, 0, 1, 2, 2, 3, 4, 5, 6, 7, 8];
+    const selected = ref(lessons[props.chapter] ?? 0);
+    const { board, route, collected, frame, running, won, runAction } = useProgramRun(
         () => sample.value.rows,
         () => blocks.value,
         () => -1,
@@ -69,16 +57,20 @@
     );
     const sample = computed(() => examples[selected.value]);
     const blocks = computed(() => {
-        if (!selected.value) return sample.value.arrows;
-        return [{ repeat: selected.value + 1, body: sample.value.arrows }];
+        if (!sample.value.repeat) return sample.value.arrows;
+        return [{ repeat: sample.value.repeat, body: sample.value.arrows }];
     });
     const current = computed(() => {
         if (!frame.value) return -1;
-        return selected.value ? frame.value.offset : frame.value.index;
+        return sample.value.repeat ? frame.value.offset : frame.value.index;
     });
     const explain = computed(() => {
         if (won.value) return '成功回家！换个例子，猜猜小兔会怎么走。';
         if (!frame.value) return sample.value.tip;
+        if (frame.value.event) return frame.value.event;
+        if (sample.value.theme === 'ice') return '一块向右的积木，滑过了两块冰面！';
+        if (sample.value.theme === 'key' || sample.value.theme === 'mix')
+            return '栅栏打开了，向右通过。';
         if (frame.value.skip) return '这里没有花，跳过向上，小兔留在原地。';
         if (frame.value.conditional) return '脚下有花，向上走一格，采到胡萝卜！';
         return '执行亮起的积木，' + blockLabel(frame.value.code, true) + '走一格。';
@@ -107,6 +99,54 @@
                 flex: 1;
                 padding-inline: 3px;
                 min-height: 36px;
+            }
+        }
+        .switch {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            gap: 4px;
+            button {
+                font-size: 15px;
+                padding: 2px;
+                white-space: nowrap;
+            }
+            @media (max-width: 530px) and (min-height: 521px), (max-width: 480px) {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                button {
+                    font-size: 14px;
+                    min-height: 32px;
+                }
+            }
+        }
+        @media (max-height: 660px) {
+            grid-template-rows: auto clamp(88px, 22dvh, 145px) auto auto auto;
+            gap: 5px;
+        }
+        @media (max-height: 520px) and (min-width: 481px) {
+            grid-template-columns: 42% minmax(0, 1fr);
+            grid-template-rows: auto auto minmax(30px, auto) auto;
+            .switch {
+                grid-column: span 2;
+                button {
+                    min-height: 29px;
+                    font-size: 13px;
+                }
+            }
+            .meadow {
+                grid-row: 2 / 5;
+            }
+            .play button {
+                min-height: 32px;
+                padding: 2px;
+            }
+            .line {
+                gap: 3px;
+                font-size: 13px;
+            }
+            p {
+                font-size: 13px;
+                align-self: center;
+                line-height: 1.25;
             }
         }
         .line {

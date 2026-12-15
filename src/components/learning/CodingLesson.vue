@@ -120,7 +120,7 @@
         <template #tools>
             <!-- 同一套积木可以用来闯关，也可以运行自己设计的地图 -->
             <div v-if="editing" class="designer">
-                <h2>画一座花园</h2>
+                <h2>{{ mechanisms ? '设计机关' : '画一座花园' }}</h2>
                 <div class="tools sizes" aria-label="地图大小">
                     <button
                         v-for="size in sizes"
@@ -129,18 +129,34 @@
                         @click="gardenAction.resize(size)"
                         >{{ size.width }} × {{ size.height }}</button
                     >
-                </div>
-                <div class="brushes">
                     <button
-                        v-for="(label, code) in terrain"
+                        class="toggle-set"
+                        :aria-pressed="mechanisms"
+                        @click="gardenAction.toggle"
+                        >{{ mechanisms ? '基础' : '机关' }}</button
+                    >
+                </div>
+
+                <!-- 机关画笔沿用试玩时的图案，两个工具组都能直接擦除 -->
+                <div class="brushes" :class="{ mechanisms }">
+                    <button
+                        v-for="(label, code) in brushes"
                         :key="code"
                         :aria-pressed="brush === code"
-                        @click="brush = code"
-                        ><i :data-brush="code">{{ icons[code] }}</i
+                        :aria-label="label"
+                        @click="gardenAction.select(code)"
+                        ><BoardTile v-if="features[code]" :tile="code" :box="code === 'B'" /><i
+                            v-else
+                            :data-brush="code"
+                            >{{ icons[code] }}</i
                         >{{ label }}</button
                     >
                 </div>
-                <p>选好画笔，点格子摆放。重新摆放小兔或小屋就能移动它。用草地擦除障碍。</p>
+                <p>{{
+                    mechanisms
+                        ? '传送门成对摆放。木箱、圆靶、钥匙各有一个，重新放就会移动。'
+                        : '点格子摆放，草地可以擦除。点「机关」设计传送门、冰面和星灯。'
+                }}</p>
                 <div class="tools">
                     <button :disabled="!history.length" @click="gardenAction.undo">撤销</button>
                     <button class="sunny" @click="pageAction.mode(false)">开始编程</button>
@@ -190,9 +206,10 @@
                     <h3>{{ project ? '先画地图，再写程序' : chapter.title }}</h3>
                     <p>{{ guide }}</p>
                 </div>
-                <ProgramDemo :chapter="project ? 0 : Math.floor(book.level / lessonsPerChapter)" />
+                <ProgramDemo :chapter="demoChapter" />
                 <div class="learn-actions">
                     <button v-if="canSpeak" @click="voiceAction.play(guide)">听讲解</button>
+                    <button v-if="!project" @click="pageAction.remix">改编这关</button>
                     <button v-if="!project && mission.starter" @click="pageAction.restore"
                         >还原原程序</button
                     >
@@ -207,6 +224,7 @@
 
     import BunnyPath from './BunnyPath.vue';
     import LessonFrame from './LessonFrame.vue';
+    import BoardTile from './coding/BoardTile.vue';
     import ChapterMap from './coding/ChapterMap.vue';
     import CodeDialog from './coding/CodeDialog.vue';
     import GrowthBook from './coding/GrowthBook.vue';
@@ -214,14 +232,30 @@
     import ProgramDemo from './coding/ProgramDemo.vue';
     import ProjectShelf from './coding/ProjectShelf.vue';
 
-    import { terrain, chapters, missions, lessonsPerChapter } from '@/config/coding';
+    import { terrain, chapters, features, missions, lessonsPerChapter } from '@/config/coding';
     import { useProgramRun } from '@/hooks/useProgramRun';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { firstSteps, calendarDay, recordAttempt } from '@/utils/learning/coach';
     import { paintTile, resizeGarden } from '@/utils/learning/program';
-    import { loadBook, saveBook, newProject, projectLimit } from '@/services/learning/codeBook';
+    import {
+        loadBook,
+        saveBook,
+        newProject,
+        readProject,
+        projectLimit
+    } from '@/services/learning/codeBook';
 
     const icons = { S: '🐰', H: '🏠', C: '🥕', F: '🌸', '~': '≈', '.': '🌱' };
+    const instructions = {
+        I: '小兔会直直滑到下一块陆地，给冰面留个出口。',
+        P: '放两个旋涡，从一个进去，从另一个出来。',
+        '*': '每踩一次就切换亮暗，回家前要全部点亮。',
+        B: '给木箱后面留个站位，前面留出推行的空地。',
+        T: '把木箱推到圆靶，再回到小屋。',
+        K: '拿到钥匙，所有栅栏都会打开。',
+        D: '钥匙要放在栅栏外，小兔才能拿到。',
+        '.': '点格子擦除。小兔和小屋要用对应的画笔移动。'
+    };
     const sizes = [
         { width: 5, height: 4 },
         { width: 6, height: 5 },
@@ -233,6 +267,7 @@
     const editing = ref(false);
     const session = ref(0);
     const brush = ref('C');
+    const mechanisms = ref(false);
     const hints = ref(0);
     const history = ref([]);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
@@ -257,6 +292,9 @@
         () => level.value,
         (success) => pageAction.finish(success)
     );
+    const brushes = computed(() =>
+        mechanisms.value ? { ...features, '.': terrain['.'] } : terrain
+    );
     const project = computed(() => book.projects[work.value]);
     const level = computed(() => (project.value ? -1 : book.level));
     const chapter = computed(() => chapters[Math.floor(book.level / lessonsPerChapter)]);
@@ -267,10 +305,27 @@
     );
     const carrots = computed(() => rows.value.join('').split('C').length - 1);
     const ready = computed(() => !issue.value && blocks.value.length > 0);
+    const objective = computed(() => {
+        const cells = rows.value.join('');
+        const goals = [];
+        if (cells.includes('K')) goals.push('拿钥匙');
+        if (cells.includes('B')) goals.push('推箱上靶');
+        if (cells.includes('*')) goals.push('点亮全部星灯');
+        if (carrots.value) goals.push('采齐胡萝卜');
+        if (!goals.length) return '带小兔走到小屋。';
+        return goals.join('、') + '，最后回到小屋。';
+    });
+    const demoChapter = computed(() => {
+        if (!project.value) return Math.floor(book.level / lessonsPerChapter);
+        const cells = rows.value.join('');
+        const tools = ['I', 'P', '*', 'B', 'K'];
+        const placed = tools.filter((tile) => cells.includes(tile));
+        if (placed.length > 1) return 11;
+        if (placed.length === 1) return 6 + tools.indexOf(placed[0]);
+        return 0;
+    });
     const guide = computed(() =>
-        project.value
-            ? '地图和程序会自动存到我的作品。先摆好小兔和屋子，再让它采齐胡萝卜回家。'
-            : chapter.value.tip
+        project.value ? '点基础或机关画笔布置地图，再写程序。' + objective.value : chapter.value.tip
     );
     const problem = computed(() => {
         if (frame.value?.error) return frame.value.index;
@@ -289,13 +344,13 @@
     const feedback = computed(() => {
         if (editing.value && message.value) return message.value;
         if (issue.value) return issue.value;
+        if (editing.value && instructions[brush.value]) return instructions[brush.value];
         if (editing.value)
             return book.saved ? '地图自动保存，画好就去写程序吧。' : '选一个画笔，点格子摆放。';
         if (message.value) return message.value;
         if (plan.value?.blocked)
             return '第 ' + (problem.value + 1) + ' 块走不通。点红色积木改一改。';
-        if (project.value)
-            return carrots.value ? '让小兔采齐胡萝卜，最后停在小屋。' : '带小兔走到小屋。';
+        if (project.value) return objective.value;
         if (chapter.value.theme) return chapter.value.tip;
         if (mission.value.starter) return '这段程序有个小错误。点单步，看看哪里走错了。';
         if (prompt.value) return prompt.value.text;
@@ -342,8 +397,22 @@
         project(i) {
             work.value = i;
             editing.value = true;
-            brush.value = 'C';
+            const feature = [...project.value.rows.join('')].find((tile) =>
+                Object.hasOwn(features, tile)
+            );
+            mechanisms.value = Boolean(feature);
+            brush.value = feature || 'C';
             pageAction.start();
+            if (feature && !issue.value) message.value = objective.value;
+        },
+
+        remix() {
+            const copy = readProject({
+                name: mission.value.name + ' · 改编',
+                rows: rows.value,
+                blocks: blocks.value
+            });
+            if (copy) pageAction.create(copy);
         },
 
         create(imported) {
@@ -440,6 +509,17 @@
     };
 
     const gardenAction = {
+        toggle() {
+            mechanisms.value = !mechanisms.value;
+            gardenAction.select(mechanisms.value ? 'I' : 'C');
+        },
+
+        select(code) {
+            voiceAction.stop();
+            message.value = '';
+            brush.value = code;
+        },
+
         resize({ width, height }) {
             const updated = resizeGarden(rows.value, width, height);
             if (!updated) {
@@ -451,7 +531,16 @@
         },
 
         paint(i) {
+            const cell = rows.value.join('')[i];
+            if (cell === 'S' || cell === 'H') {
+                message.value = '要移动' + terrain[cell] + '，选它的画笔，再点另一块空地。';
+                return;
+            }
             const updated = paintTile(rows.value, i, brush.value);
+            if (updated === rows.value && brush.value === 'P' && cell !== 'P') {
+                message.value = '已经有两个传送门啦，先用草地擦掉一个吧。';
+                return;
+            }
             gardenAction.commit(updated);
         },
 
@@ -649,11 +738,63 @@
         }
         .learn-actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 6px;
             button {
                 flex: 1;
                 padding-inline: 3px;
+                min-width: 70px;
                 font-size: 14px;
+            }
+        }
+        @media (max-height: 520px) and (min-width: 481px) {
+            .guide {
+                h3 {
+                    display: none;
+                }
+                p {
+                    font-size: 13px;
+                    line-height: 1.3;
+                }
+            }
+            .learn-actions button {
+                min-height: 30px;
+                padding: 2px;
+            }
+        }
+        @media (max-width: 360px) {
+            .learn-actions button {
+                min-width: 60px;
+                font-size: 13px;
+            }
+            .guide h3 {
+                display: none;
+            }
+        }
+        .designer .sizes {
+            gap: 5px;
+            .toggle-set {
+                background: #f3e8ff;
+                border-color: #d0b4f2;
+                color: #6238a7;
+                font-weight: 800;
+            }
+        }
+        .designer .brushes.mechanisms {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            button {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                font-size: clamp(14px, 1.3vw, 20px);
+                i {
+                    font-size: 22px;
+                }
+                svg {
+                    width: clamp(22px, 4vh, 38px);
+                    height: auto;
+                }
             }
         }
         .designer .sizes button {
@@ -727,6 +868,21 @@
                 p {
                     display: none;
                 }
+                .brushes.mechanisms {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 4px;
+                    button {
+                        gap: 2px;
+                        font-size: 13px;
+                        padding: 2px;
+                        svg {
+                            width: 21px;
+                        }
+                        i {
+                            font-size: 16px;
+                        }
+                    }
+                }
                 .brushes {
                     grid-template-columns: repeat(3, 1fr);
                     button {
@@ -747,6 +903,23 @@
                 h2,
                 p {
                     display: none;
+                }
+                .sizes button {
+                    font-size: 12px;
+                    padding: 2px;
+                }
+                .brushes.mechanisms {
+                    gap: 4px;
+                    button {
+                        font-size: 13px;
+                        padding: 1px;
+                        i {
+                            font-size: 16px;
+                        }
+                        svg {
+                            width: 21px;
+                        }
+                    }
                 }
                 .brushes button {
                     font-size: 13px;

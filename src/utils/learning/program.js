@@ -24,41 +24,66 @@ export function validProgram(blocks) {
     });
 }
 
-export function validGarden(rows, lesson = false) {
+// 默认仍只接受基础地形。创作草稿允许未成对的机关，缺少搭档时禁止试玩。
+export function validGarden(rows, lesson = false, { draft = false } = {}) {
     if (!Array.isArray(rows) || rows.length < 3 || rows.length > 6) return false;
     if (typeof rows[0] !== 'string' || rows[0].length < 4 || rows[0].length > 7) return false;
     if (!rows.every((row) => typeof row === 'string' && row.length === rows[0].length))
         return false;
     const cells = rows.join('');
-    if (lesson) {
+    if (lesson || draft) {
         const portals = cells.split('P').length - 1;
-        if (portals !== 0 && portals !== 2) return false;
-        if (cells.includes('B') !== cells.includes('T')) return false;
+        if (portals > 2 || (!draft && portals === 1)) return false;
+        for (const tile of ['B', 'T', 'K']) {
+            if (cells.indexOf(tile) !== cells.lastIndexOf(tile)) return false;
+        }
+        if (!draft && cells.includes('B') !== cells.includes('T')) return false;
+        if (!draft && cells.includes('D') && !cells.includes('K')) return false;
     }
-    if (
-        ![...cells].every(
-            (cell) => Object.hasOwn(terrain, cell) || (lesson && Object.hasOwn(features, cell))
-        )
-    )
-        return false;
+    for (const cell of cells) {
+        if (Object.hasOwn(terrain, cell)) continue;
+        if (!lesson && !draft) return false;
+        if (!Object.hasOwn(features, cell)) return false;
+    }
     return cells.split('S').length === 2 && cells.split('H').length === 2;
 }
 
-// 自由创作时用连通性判断，不要求孩子事先写出完整解法。
+// 只检查必要条件。复用运行器的滑行和传送规则，木箱暂作空地，推箱路线留给孩子试走。
 export function gardenIssue(rows) {
     const cells = rows.join('');
-    const width = rows[0].length;
-    const seen = new Set([cells.indexOf('S')]);
-    for (const at of seen) {
-        for (const { dx, dy } of moves) {
-            const x = (at % width) + dx;
-            const y = Math.floor(at / width) + dy;
-            if (rows[y]?.[x] && rows[y][x] !== '~') seen.add(y * width + x);
+    const portals = cells.split('P').length - 1;
+    if (portals === 1) return '传送门要成对，再放一个出口吧。';
+    if (portals > 2) return '只能放一对传送门，先用草地擦掉一个吧。';
+    if (cells.includes('B') && !cells.includes('T')) return '给木箱放一个圆靶吧。';
+    if (cells.includes('T') && !cells.includes('B')) return '圆靶准备好了，再放一个木箱吧。';
+    if (cells.includes('D') && !cells.includes('K')) return '栅栏锁住了，别忘了放一把钥匙。';
+
+    const start = cells.indexOf('S');
+    const seen = new Set([start]);
+    const pending = [{ at: start, key: false }];
+    const visited = new Set();
+    for (const { at, key } of pending) {
+        const tag = at * 2 + Number(key);
+        if (visited.has(tag)) continue;
+        visited.add(tag);
+        for (let direction = 0; direction < moves.length; direction++) {
+            const state = { box: -1, key, lights: new Set() };
+            const next = advance(rows, at, direction, state);
+            if (next.error) continue;
+            seen.add(next.at);
+            pending.push({ at: next.at, key: state.key });
         }
     }
-    if (!seen.has(cells.indexOf('H'))) return '小屋被小溪围住了，留一条路吧。';
-    if ([...cells].some((cell, i) => cell === 'C' && !seen.has(i)))
-        return '有胡萝卜被小溪围住了，试着挪一挪。';
+    if (cells.includes('K') && !seen.has(cells.indexOf('K')))
+        return '拿不到钥匙，试着把它放在栅栏外面。';
+    if (!seen.has(cells.indexOf('H'))) return '小兔走不到小屋，给它留一条路吧。';
+    for (const [i, cell] of [...cells].entries()) {
+        if (seen.has(i)) continue;
+        if (cell === 'C' || cell === '*')
+            return '有' + (cell === 'C' ? '胡萝卜' : '星灯') + '够不到，试着挪一挪。';
+    }
+    if (cells.includes('B') && !seen.has(cells.indexOf('B')))
+        return '木箱离得太远，给它留一条路吧。';
     return '';
 }
 
@@ -77,7 +102,9 @@ export function resizeGarden(rows, width, height) {
 export function paintTile(rows, index, brush) {
     const cells = [...rows.join('')];
     if (cells[index] === brush || ['S', 'H'].includes(cells[index])) return rows;
-    if (brush === 'S' || brush === 'H') cells[cells.indexOf(brush)] = '.';
+    if (brush === 'P' && cells.filter((cell) => cell === 'P').length >= 2) return rows;
+    if (['S', 'H', 'B', 'K', 'T'].includes(brush) && cells.includes(brush))
+        cells[cells.indexOf(brush)] = '.';
     cells[index] = brush;
     const w = rows[0].length;
     return rows.map((_, i) => cells.slice(i * w, (i + 1) * w).join(''));
