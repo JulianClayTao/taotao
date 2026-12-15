@@ -1,6 +1,6 @@
 <template>
     <!-- 草场复用于关卡、地图编辑和试玩，预览不改变运行进度 -->
-    <div class="meadow" :class="{ editing, won }">
+    <div class="meadow" :class="[theme, { editing, won, teleport }]">
         <div
             class="field"
             :style="{ '--cols': width, '--rows': puzzle.length }"
@@ -11,14 +11,27 @@
                 v-for="(cell, i) in cells"
                 :key="i"
                 class="square"
-                :class="{ water: cell === '~', visited: route.includes(i) }"
+                :class="{
+                    water: cell === '~',
+                    visited: route.includes(i),
+                    'ice-tile': cell === 'I',
+                    star: cell === '*',
+                    shining: board?.lights.has(i)
+                }"
             >
                 <button
                     v-if="editing"
                     :aria-label="boardAction.label(i, cell)"
                     @click="emit('paint', i)"
                 ></button>
-                <svg v-if="cell === '~'" viewBox="0 0 80 80">
+                <BoardTile
+                    v-if="board && (board.box === i || features[cell])"
+                    :tile="cell"
+                    :box="board.box === i"
+                    :lit="board.lights.has(i)"
+                    :unlocked="board.key"
+                />
+                <svg v-else-if="cell === '~'" viewBox="0 0 80 80">
                     <path
                         d="M8 32q8 8 16 0t16 0t16 0t16 0M26 48q8 8 16 0t16 0"
                         stroke="#d6fafe"
@@ -91,14 +104,14 @@
                 fill="none"
                 aria-hidden="true"
             >
-                <polyline
-                    :points="preview.points"
+                <path
+                    :d="preview.path"
                     stroke="#fff8d6"
                     stroke-width=".13"
                     stroke-linejoin="round"
                 />
-                <polyline
-                    :points="preview.points"
+                <path
+                    :d="preview.path"
                     stroke="#246a60"
                     stroke-width=".075"
                     stroke-linejoin="round"
@@ -138,12 +151,17 @@
 <script setup>
     import { computed } from 'vue';
 
-    import { terrain } from '@/config/coding';
+    import BoardTile from './coding/BoardTile.vue';
+
+    import { terrain, features } from '@/config/coding';
 
     const props = defineProps({
         puzzle: { type: Array, required: true },
         route: { type: Array, required: true },
         collected: { type: Set, required: true },
+        board: Object,
+        theme: String,
+        teleport: Boolean,
         preview: Object,
         editing: Boolean,
         won: Boolean
@@ -156,7 +174,10 @@
         props.puzzle
             .map(
                 (row, i) =>
-                    '第' + (i + 1) + '行，' + [...row].map((cell) => terrain[cell]).join('，')
+                    '第' +
+                    (i + 1) +
+                    '行，' +
+                    [...row].map((cell) => terrain[cell] ?? features[cell]).join('，')
             )
             .join('。')
     );
@@ -186,6 +207,104 @@
             url('@/assets/learning/hills.webp') center/cover;
         overflow: hidden;
         border-radius: calc(var(--curve) * 0.8);
+        &.ice,
+        &.portal,
+        &.light,
+        &.box,
+        &.key,
+        &.mix {
+            background: var(--sky);
+            &::before,
+            &::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                pointer-events: none;
+            }
+            &::before {
+                background:
+                    radial-gradient(circle at 15% 12%, #fffacc 0 5%, transparent 5.4%),
+                    radial-gradient(#fff9 1.5px, transparent 2px) 0 0/49px 47px,
+                    radial-gradient(#fff9 1px, transparent 1.5px) 0 0/31px 34px;
+            }
+            &::after {
+                background: linear-gradient(#ffffff90, #ffffff38);
+                clip-path: polygon(
+                    0 51%,
+                    9% 38%,
+                    23% 68%,
+                    38% 61%,
+                    54% 74%,
+                    70% 60%,
+                    83% 71%,
+                    94% 40%,
+                    100% 55%,
+                    100% 100%,
+                    0 100%
+                );
+            }
+            .field {
+                background: var(--seam);
+                box-shadow:
+                    0 0 0 5px #fffcdd,
+                    0 10px 0 3px var(--seam),
+                    0 16px 26px #28214259;
+            }
+            .field .square {
+                background: var(--tile);
+                &.water {
+                    background: #319fc3;
+                }
+                &.visited {
+                    background: #f8d589;
+                }
+                &.ice-tile {
+                    background: linear-gradient(135deg, #68caf7, #2d92cb);
+                }
+                &.star {
+                    background: #364267;
+                }
+                &.shining {
+                    background: #ca8628;
+                }
+            }
+        }
+        &.ice {
+            --sky: linear-gradient(160deg, #5696d6, #cbecf6);
+            --tile: linear-gradient(#fff, #afdae9);
+            --seam: #6097bd;
+        }
+        &.portal,
+        &.light {
+            --sky: radial-gradient(ellipse at bottom, #7662b4, #1c2147);
+            --tile: linear-gradient(#c4bbf7, #9891d6);
+            --seam: #544584;
+        }
+        &.light {
+            --sky: linear-gradient(135deg, #12364c, #217676);
+            --tile: linear-gradient(#96e8d3, #56bda4);
+            --seam: #264d62;
+        }
+        &.box,
+        &.key {
+            --sky: linear-gradient(150deg, #e0a66c, #fff2ac);
+            --tile: linear-gradient(#ffebb6, #f3c88f);
+            --seam: #ba844c;
+        }
+        &.key {
+            --sky: linear-gradient(#85d5be, #ffe680);
+            --tile: linear-gradient(#e6f2a2, #cadf84);
+            --seam: #729858;
+        }
+        &.mix {
+            --sky: linear-gradient(125deg, #948acb, #e7a4b6, #ffcf87);
+            --tile: linear-gradient(#fff5ec, #f6c3c7);
+            --seam: #a05e84;
+        }
+        &.teleport .field .bunny {
+            transition: none;
+        }
         &.won .field {
             box-shadow:
                 0 0 0 6px #ffdc58,

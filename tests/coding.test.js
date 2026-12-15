@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+    chapters,
     missions,
     legacyKey,
     maxBlocks,
@@ -62,15 +63,53 @@ const solutions = [
         [{ repeat: 2, body: [3, 3, 2] }],
         [{ repeat: 4, body: [3, 6] }],
         [0, 1, 0, 0, 1, 0]
-    ]
+    ],
+    ...[
+        '333',
+        '3332',
+        '320023',
+        '002323',
+        '3333002002',
+        '32023331',
+        '333333',
+        '333000',
+        '330023321',
+        '2210222',
+        '3330000333323',
+        '33100332330012002',
+        '333',
+        '32323',
+        '3333220000',
+        '11330222331132',
+        '223233101133',
+        '3222330111333222',
+        '333223',
+        '1313',
+        '313231',
+        '000110',
+        '233322000',
+        '231101331',
+        '3333',
+        '22113333',
+        '22333311',
+        '113322332',
+        '00221100',
+        '1133233122',
+        '322000',
+        '3333333',
+        '333000',
+        '332200330333',
+        '33323',
+        '3332200033333'
+    ].map((path) => [...path].map(Number))
 ];
 
 test('每关都能用合法程序过关，修理小镇的初始程序确实有错', () => {
-    assert.equal(missions.length, 6 * lessonsPerChapter);
+    assert.equal(missions.length, chapters.length * lessonsPerChapter);
     assert.equal(new Set(missions.map((task) => task.rows.join('/'))).size, missions.length);
     for (const [i, { rows, starter, name }] of missions.entries()) {
-        assert.ok(validGarden(rows), name);
-        assert.equal(gardenIssue(rows), '', name);
+        assert.ok(validGarden(rows, true), name);
+        if (i < 36) assert.equal(gardenIssue(rows), '', name);
         const program = solutions[i];
         assert.ok(validProgram(program), name);
         const frames = traceProgram(rows, program);
@@ -177,4 +216,17 @@ test('从游乐园复制星星和关卡，重载时保留新进度和作品且�
     assert.ok(saveBook(book));
     assert.deepEqual(loadBook(), book);
     assert.equal(storage.get(legacyKey), old);
+});
+test('机关只改变当前帧，锁和箱子不能被直接越过', () => {
+    const lamps = traceProgram(['S*H.', '....', '....'], [3, 0, 3, 3]);
+    assert.equal(lamps[0].board.lights.size, 1);
+    assert.equal(lamps.at(-1).board.lights.size, 0);
+    assert.match(evaluateRun(['S*H.', '....', '....'], lamps, 48), /星星/);
+    assert.match(traceProgram(['SBDH', '..TK', '....'], [3])[0].error, /木箱/);
+    assert.match(traceProgram(['SDHK', '....', '....'], [3])[0].error, /钥匙/);
+    const slide = traceProgram(['SIIC', '..H.', '....'], [3]);
+    assert.equal(slide[0].at, 3);
+    assert.ok(slide[0].picked);
+    assert.equal(traceProgram(['SP~H', '~~~P', '....'], [3])[0].at, 7);
+    assert.equal(validGarden(['SP~H', '~~~P', '....']), false);
 });

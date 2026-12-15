@@ -46,6 +46,9 @@
                 :route="route"
                 :collected="collected"
                 :preview="plan"
+                :theme="project ? '' : chapter.theme"
+                :board="board"
+                :teleport="frame?.portal !== undefined"
                 :editing="editing"
                 :won="won"
                 @paint="gardenAction.paint"
@@ -85,7 +88,7 @@
                 <button :disabled="!ready || running" @click="runAction.step">单步</button>
                 <button @click="runAction.reset">复位</button>
                 <button aria-label="切换速度" @click="pageAction.speed">{{ speed }}×</button>
-                <div class="counter" aria-label="已采胡萝卜">
+                <div class="counter" v-if="carrots" aria-label="已采胡萝卜">
                     <svg viewBox="0 0 40 40" aria-hidden="true">
                         <path
                             fill="#309c5f"
@@ -214,6 +217,7 @@
     const history = ref([]);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const {
+        board,
         frameIndex,
         frame,
         frames,
@@ -268,6 +272,7 @@
             return '第 ' + (problem.value + 1) + ' 块走不通。点红色积木改一改。';
         if (project.value)
             return carrots.value ? '让小兔采齐胡萝卜，最后停在小屋。' : '带小兔走到小屋。';
+        if (chapter.value.theme) return chapter.value.tip;
         if (mission.value.starter) return '这段程序有个小错误。点单步，看看哪里走错了。';
         if (book.level === 0) return '点三次向右，再点运行，带小兔采萝卜回家！';
         if (book.level >= 4 * lessonsPerChapter)
@@ -374,7 +379,7 @@
                 if (complete)
                     message.value = '集齐六颗星，获得「' + chapter.value.name + '」奖章！';
                 if (book.stars.length === missions.length)
-                    message.value = '六枚奖章集齐啦！去创作自己的花园吧。';
+                    message.value = '所有奖章集齐啦！去创作自己的花园吧。';
             }
             book.best[i] = Math.min(book.best[i] ?? Infinity, blocks.value.length);
             pageAction.save();

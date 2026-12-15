@@ -4,10 +4,20 @@
         @close="emit('close')"
     >
         <!-- 章节可以自由切换，集齐本章六颗星点亮奖章 -->
+        <div class="sides">
+            <button
+                v-for="(name, i) in ['编程基础', '机关冒险']"
+                :key="i"
+                :aria-pressed="page === i"
+                @click="chapter = i * 6"
+                >{{ name }}</button
+            >
+        </div>
         <nav class="regions">
             <button
                 v-for="(item, i) in chapters"
                 :key="item.name"
+                v-show="Math.floor(i / 6) === page"
                 :aria-pressed="chapter === i"
                 @click="chapter = i"
             >
@@ -49,6 +59,7 @@
     const props = defineProps({ book: { type: Object, required: true } });
     const chapter = ref(Math.floor(props.book.level / lessonsPerChapter));
     const emit = defineEmits(['close', 'choose']);
+    const page = computed(() => Math.floor(chapter.value / 6));
     const start = computed(() => chapter.value * lessonsPerChapter);
     const tasks = computed(() => missions.slice(start.value, start.value + lessonsPerChapter));
     const counts = computed(() =>
@@ -72,6 +83,14 @@
     };
 </script>
 <style scoped lang="scss">
+    .sides {
+        display: flex;
+        gap: 8px;
+        button {
+            flex: 1;
+            min-height: 32px;
+        }
+    }
     .regions,
     .pins {
         display: grid;

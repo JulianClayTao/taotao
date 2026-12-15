@@ -1,6 +1,7 @@
 import {
     moves,
     terrain,
+    features,
     maxGroup,
     maxBlocks,
     maxRepeat,
@@ -23,13 +24,23 @@ export function validProgram(blocks) {
     });
 }
 
-export function validGarden(rows) {
+export function validGarden(rows, lesson = false) {
     if (!Array.isArray(rows) || rows.length < 3 || rows.length > 6) return false;
     if (typeof rows[0] !== 'string' || rows[0].length < 4 || rows[0].length > 7) return false;
     if (!rows.every((row) => typeof row === 'string' && row.length === rows[0].length))
         return false;
     const cells = rows.join('');
-    if (![...cells].every((cell) => Object.hasOwn(terrain, cell))) return false;
+    if (lesson) {
+        const portals = cells.split('P').length - 1;
+        if (portals !== 0 && portals !== 2) return false;
+        if (cells.includes('B') !== cells.includes('T')) return false;
+    }
+    if (
+        ![...cells].every(
+            (cell) => Object.hasOwn(terrain, cell) || (lesson && Object.hasOwn(features, cell))
+        )
+    )
+        return false;
     return cells.split('S').length === 2 && cells.split('H').length === 2;
 }
 
@@ -84,12 +95,59 @@ export function blockLabel(block, spoken = false) {
     return '↻ ' + block.repeat + ' × ' + body;
 }
 
+// 连续冰面算一条指令。传送只在落脚时发生一次。
+// 每帧保留自己的机关状态，后续移动不能改写单步回放的画面。
+function advance(rows, at, code, state) {
+    const { dx, dy } = moves[code % moves.length];
+    const width = rows[0].length;
+    let x = at % width;
+    let y = Math.floor(at / width);
+    let cell;
+    do {
+        x += dx;
+        y += dy;
+        cell = rows[y]?.[x];
+        if (!cell) return { error: '走出草地了' };
+        if (cell === '~') return { error: '小溪挡住了' };
+    } while (cell === 'I');
+    const next = y * width + x;
+    if (cell === 'D' && !state.key) return { error: '遇到栅栏，先去找金钥匙吧' };
+    if (next === state.box) {
+        const beyond = rows[y + dy]?.[x + dx];
+        if (!['.', 'S', 'T', 'B'].includes(beyond)) return { error: '木箱前面没有空地' };
+        state.box = next + dy * width + dx;
+        return { at: next, event: beyond === 'T' ? '木箱到靶心了！' : '箱子向前移动了一格。' };
+    }
+    if (cell === 'P') {
+        const cells = rows.join('');
+        const first = cells.indexOf('P');
+        const exit = first === next ? cells.lastIndexOf('P') : first;
+        return { at: exit, portal: next, event: '穿过旋涡，到另一边了！' };
+    }
+    if (cell === 'K' && !state.key) {
+        state.key = true;
+        return { at: next, event: '拿到钥匙，栅栏打开了！' };
+    }
+    if (cell === '*') {
+        const lights = new Set(state.lights);
+        const dim = lights.delete(next);
+        if (!dim) lights.add(next);
+        state.lights = lights;
+        return { at: next, event: dim ? '又踩了一次，星星熄灭了。' : '点亮了一颗星星！' };
+    }
+    return { at: next };
+}
+
+export function initialBoard(rows) {
+    return { box: rows.join('').indexOf('B'), key: false, lights: new Set() };
+}
+
 // 最多 32 块，每块最多重复 6 次、每次 6 个动作。预览、单步和运行共用轨迹。
 export function traceProgram(rows, blocks) {
     const cells = rows.join('');
-    const width = rows[0].length;
     let at = cells.indexOf('S');
     const frames = [];
+    const state = initialBoard(rows);
     const collected = new Set();
     for (const [index, block] of blocks.entries()) {
         const body = block.body ?? [block];
@@ -98,20 +156,23 @@ export function traceProgram(rows, blocks) {
             for (const [offset, code] of body.entries()) {
                 const conditional = code >= moves.length;
                 const skip = conditional && cells[at] !== 'F';
-                const frame = { index, round, offset, repeat, code, skip, conditional, at };
+                const result = skip ? {} : advance(rows, at, code, state);
+                at = result.at ?? at;
+                const frame = {
+                    index,
+                    round,
+                    offset,
+                    repeat,
+                    code,
+                    skip,
+                    conditional,
+                    at,
+                    ...result,
+                    board: { ...state }
+                };
                 frames.push(frame);
-                if (skip) continue;
-                const { dx, dy } = moves[code % moves.length];
-                const x = (at % width) + dx;
-                const y = Math.floor(at / width) + dy;
-                const cell = rows[y]?.[x];
-                if (!cell || cell === '~') {
-                    frame.error = cell ? '小溪挡住了' : '走出草地了';
-                    return frames;
-                }
-                at = y * width + x;
-                frame.at = at;
-                if (cell === 'C' && !collected.has(at)) {
+                if (frame.error) return frames;
+                if (cells[at] === 'C' && !collected.has(at)) {
                     frame.picked = true;
                     collected.add(at);
                 }
@@ -126,6 +187,11 @@ export function evaluateRun(rows, frames, level) {
     if (!last) return '先选一支方向箭头。';
     if (last.error) return '第 ' + (last.index + 1) + ' 块' + last.error + '，点这块改一改。';
     const cells = rows.join('');
+    if (cells.includes('T') && last.board.box !== cells.indexOf('T'))
+        return '把木箱推到圆靶上，再回家。';
+    if (cells.includes('K') && !last.board.key) return '找到金钥匙再回家吧。';
+    const dark = cells.split('*').length - 1 - last.board.lights.size;
+    if (dark) return '还差 ' + dark + ' 颗星星，踩过亮星会让它熄灭。';
     const left = cells.split('C').length - 1 - frames.filter((f) => f.picked).length;
     if (left) return '还剩 ' + left + ' 根胡萝卜，别忘了把它们都带回家。';
     if (cells[last.at] !== 'H') return '再走几步，让小兔停在小屋。';

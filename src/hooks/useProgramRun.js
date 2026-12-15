@@ -1,6 +1,6 @@
 import { ref, computed, onBeforeUnmount } from 'vue';
 
-import { evaluateRun, gardenIssue, traceProgram } from '@/utils/learning/program';
+import { evaluateRun, gardenIssue, initialBoard, traceProgram } from '@/utils/learning/program';
 
 export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed = 1) {
     const frameIndex = ref(-1);
@@ -13,6 +13,7 @@ export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed 
     const issue = computed(() => (getLevel() < 0 ? gardenIssue(getRows()) : ''));
     const frames = computed(() => traceProgram(getRows(), getBlocks()));
     const frame = computed(() => frames.value[frameIndex.value]);
+    const board = computed(() => frame.value?.board ?? initialBoard(getRows()));
     const finished = computed(() => frame.value && frameIndex.value === frames.value.length - 1);
     const visible = computed(() => frames.value.slice(0, frameIndex.value + 1));
     const route = computed(() => [
@@ -26,11 +27,15 @@ export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed 
         if (!preview.value || frame.value || running.value || !frames.value.length) return null;
         const width = getRows()[0].length;
         const last = frames.value.at(-1);
-        const positions = [route.value[0], ...frames.value.map((f) => f.at)];
+        // 传送跨越的两点之间断开路径，避免误导为直走。
+        const point = (i) => (i % width) + 0.5 + ' ' + (Math.floor(i / width) + 0.5);
+        let path = 'M' + point(route.value[0]);
+        for (const f of frames.value) {
+            if (f.portal !== undefined) path += ' L' + point(f.portal) + ' M' + point(f.at);
+            else path += ' L' + point(f.at);
+        }
         return {
-            points: positions
-                .map((i) => (i % width) + 0.5 + ',' + (Math.floor(i / width) + 0.5))
-                .join(' '),
+            path,
             x: (last.at % width) + 0.5,
             y: Math.floor(last.at / width) + 0.5,
             blocked: Boolean(last.error)
@@ -74,7 +79,8 @@ export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed 
                 onWin?.();
                 return;
             }
-            if (current.conditional) {
+            if (current.event) message.value = current.event;
+            else if (current.conditional) {
                 message.value = current.skip
                     ? '脚下没有花，跳过这一条。'
                     : '脚下开花了，执行这条方向指令。';
@@ -95,6 +101,7 @@ export function useProgramRun(getRows, getBlocks, getLevel, onWin, initialSpeed 
         }
     };
     return {
+        board,
         frameIndex,
         frame,
         frames,
