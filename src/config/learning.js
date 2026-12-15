@@ -8,6 +8,7 @@ import numbers from '@/assets/learning/numbers.webp';
 import painting from '@/assets/learning/painting.webp';
 import treasure from '@/assets/learning/treasure.webp';
 import pinyinIcon from '@/assets/learning/pinyinIcon.png';
+import playground from '@/assets/learning/playground.svg';
 import poetryIcon from '@/assets/learning/poetryIcon.png';
 import numbersIcon from '@/assets/learning/numbersIcon.png';
 import paintingIcon from '@/assets/learning/paintingIcon.png';
@@ -22,6 +23,16 @@ export const lessons = [
         keywords:
             '游戏 闯关模式 拼音 古诗 数学 动物 记忆 星空 时钟 光影 科普 太空 星球 行星 科学实验 混色 认时间 动物森林 挑战 启蒙 进阶',
         component: () => import('@/components/learning/AdventureLesson.vue')
+    },
+    {
+        id: 'playground',
+        artwork: { cover: playground, icon: buddy, paper: '#d9f0cd', spine: '#4b9787' },
+        name: '思维游乐园',
+        path: '/learn/playground',
+        description: '排路线、配天平、补对称画、编小曲，动手玩 72 关。',
+        keywords:
+            '小兔 编程 逻辑 迷宫 方向 水果 天平 平衡 重量 数学 对称 镜子 像素画 音乐 乐队 节拍 旋律 编曲 闯关',
+        component: () => import('@/components/learning/PlaygroundLesson.vue')
     },
     {
         id: 'science',
