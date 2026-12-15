@@ -57,6 +57,7 @@
     const props = defineProps({
         title: { type: String, required: true },
         directory: Boolean,
+        remember: { type: Boolean, default: true },
         temporary: Boolean,
         toolsLabel: { type: String, default: '工具' }
     });
@@ -71,7 +72,7 @@
 
     onBeforeMount(() => {
         if (!props.directory) {
-            if (typeof route.name === 'string') rememberCourse(route.name);
+            if (props.remember && typeof route.name === 'string') rememberCourse(route.name);
             return;
         }
         try {

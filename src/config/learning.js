@@ -1,4 +1,5 @@
 import sky from '@/assets/learning/sky.svg';
+import post from '@/assets/learning/post.svg';
 import buddy from '@/assets/learning/buddy.svg';
 import logic from '@/assets/learning/logic.svg';
 import nature from '@/assets/learning/nature.svg';
@@ -84,6 +85,16 @@ export const lessons = [
         path: '/learn/painting',
         description: '选画纸、涂颜色，体验对称像素画。打开草稿继续画，或上传自己的底图。',
         component: () => import('@/components/learning/PaintLesson.vue')
+    },
+    {
+        id: 'typing',
+        artwork: { cover: post, icon: post, paper: '#ffecd2', spine: '#d37b4d' },
+        name: '键盘小邮局',
+        platform: '仅电脑 Web',
+        path: '/learn/typing',
+        description: '用实体键盘找字母、跟打拼音、看图拼写，帮小兔投递 74 封信。',
+        keywords: '输入法 打字 指法',
+        component: () => import('@/components/learning/TypingLesson.vue')
     },
     {
         id: 'nature',

@@ -42,7 +42,10 @@
                             <i class="effect"></i>
                         </div>
                         <div class="copy">
-                            <h3>{{ lesson.name }}</h3>
+                            <h3
+                                >{{ lesson.name
+                                }}<small v-if="lesson.platform">{{ lesson.platform }}</small></h3
+                            >
                             <p>{{ lesson.description }}</p>
                         </div>
                         <span class="entry" data-entry-point aria-hidden="true"></span>
@@ -77,7 +80,7 @@
     const visibleLessons = computed(() => {
         const query = keyword.value.trim().toLowerCase();
         return lessons.filter((lesson) =>
-            [lesson.name, lesson.description, lesson.keywords]
+            [lesson.name, lesson.description, lesson.keywords, lesson.platform]
                 .join(' ')
                 .toLowerCase()
                 .includes(query)
@@ -264,6 +267,20 @@
                         sans-serif;
                     letter-spacing: 0.04em;
                     text-wrap: balance;
+                    small {
+                        display: inline-block;
+                        margin-inline: 5px;
+                        padding: 4px 6px;
+                        white-space: nowrap;
+                        vertical-align: middle;
+                        font: bold 12px/1.2 sans-serif;
+                        color: #472e18;
+                        background: #ffda86;
+                        text-shadow: none;
+                        letter-spacing: normal;
+                        border: 1px solid #76472b;
+                        box-shadow: 1px 2px #593920;
+                    }
                 }
                 p {
                     margin-top: 5px;

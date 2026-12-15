@@ -25,7 +25,7 @@
                 <div v-if="query" class="matches"
                     ><RouterLink v-for="entry in matches" :key="entry.path" :to="entry.path"
                         ><span>{{ entry.name }}</span
-                        ><small>{{ entry.group }}</small></RouterLink
+                        ><small>{{ entry.group }} {{ entry.platform }}</small></RouterLink
                     ><p v-if="!matches.length" role="status">没有找到匹配的内容</p></div
                 >
             </div>
@@ -278,9 +278,15 @@
     const matches = computed(() => {
         const term = query.value.toLowerCase();
         return entries.filter((item) =>
-            [item.name, item.group, item.category, item.description, item.format].some((field) =>
-                field?.toLowerCase().includes(term)
-            )
+            [
+                item.name,
+                item.group,
+                item.category,
+                item.description,
+                item.keywords,
+                item.platform,
+                item.format
+            ].some((field) => field?.toLowerCase().includes(term))
         );
     });
     onMounted(async () => {

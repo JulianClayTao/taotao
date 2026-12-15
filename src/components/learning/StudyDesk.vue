@@ -13,11 +13,12 @@
             class="resume"
             v-if="previous"
             :to="previous.path"
-            :aria-label="'继续学习 · ' + previous.name"
+            :aria-label="'继续学习 · ' + previous.name + (previous.platform || '')"
         >
             <el-icon><VideoPlay /></el-icon>
             <span
-                ><b>继续学习</b><small>{{ previous.name }}</small></span
+                ><b>继续学习{{ previous.platform ? ' · ' + previous.platform : '' }}</b
+                ><small>{{ previous.name }}</small></span
             >
         </RouterLink>
         <button class="report" aria-haspopup="dialog" @click="open = true">
@@ -88,7 +89,8 @@
                     :key="item.course"
                     :to="item.lesson.path"
                 >
-                    <strong>{{ item.lesson.name }} ›</strong><span>{{ item.count }}</span
+                    <strong>{{ item.lesson.name }} {{ item.lesson.platform }} ›</strong
+                    ><span>{{ item.count }}</span
                     ><span>{{ item.helped }}</span
                     ><span>{{ item.pending }}</span>
                 </RouterLink>
