@@ -15,11 +15,12 @@
                     ><span>小鸭池塘</span><span class="brief">小鸭</span></button
                 >
                 <button
-                    v-for="entry in courses"
+                    v-for="entry in activities"
                     :key="entry.name"
-                    :aria-pressed="entry === course"
+                    :aria-label="entry.name"
+                    :aria-pressed="book.active === entry.name"
                     @click="lessonAction.switchTo(entry)"
-                    >{{ entry.name }}</button
+                    >{{ entry === tableCourse ? '九九表' : entry.name }}</button
                 >
                 <button
                     v-for="entry in marketGames"
@@ -33,12 +34,23 @@
             </div>
         </template>
 
-        <!-- 心算和加减法按题切换，每次从所选模式的第一步开始 -->
+        <!-- 口诀表只在遮挡练习答对时按口诀摘星 -->
+        <TimesTable
+            v-if="table"
+            :item="tableCourse.items[position]"
+            :stars="section.stars"
+            @open="progressAction.open(tableCourse.name, $event)"
+            @earn="progressAction.earn($event)"
+            @retry="progressAction.retry($event)"
+            @read="lessonAction.speak"
+        />
+
+        <!-- 四则运算和心算按题切换，每次从所选模式的第一步开始 -->
         <MentalClass
             v-if="course"
             :key="section.at"
             :item="course.items[position]"
-            :arithmetic="arithmetic"
+            :arithmetic="course === arithmeticCourse"
             :next-card="path.next"
             :mode="lessonMode"
             :can-speak="canSpeak && sound"
@@ -128,74 +140,25 @@
 
         <!-- 引导页：观察和点数均可重复，不限时、不扣分 -->
         <template #tools>
-            <section v-if="course" class="methods" :class="{ arithmetic }">
-                <h2
-                    >{{ courseTitle }}
-                    <small
-                        >★ {{ starCount }} /
-                        {{ arithmetic ? strategy.cards.length : keys.length }}</small
-                    ></h2
-                >
-
-                <!-- 短屏使用原生选单，为彩珠和竖式留出高度 -->
-                <div v-if="arithmetic" class="pickers">
-                    <select
-                        aria-label="选择关卡"
-                        :value="strategy.number"
-                        @change="
-                            lessonAction.openCard(path.groups[$event.target.selectedIndex].first)
-                        "
-                    >
-                        <option v-for="entry in path.groups" :key="entry.kind" :value="entry.number"
-                            >{{ entry.name }}{{ entry.remaining.length ? '' : ' ✓' }}</option
-                        >
-                    </select>
-                    <select
-                        aria-label="选择题目"
-                        :value="section.at"
-                        @change="lessonAction.openCard(strategy.cards[$event.target.selectedIndex])"
-                    >
-                        <option
-                            v-for="(entry, i) in strategy.cards"
-                            :key="entry.key"
-                            :value="entry.key"
-                            >第{{ i + 1 }}题{{
-                                section.stars.includes(entry.key) ? ' ★' : ''
-                            }}</option
-                        >
-                    </select>
-                </div>
-
-                <!-- 按方法或关卡选题，已完成的题目标星 -->
-                <div class="strategies">
-                    <button
-                        v-for="entry in path.groups"
-                        :key="entry.name"
-                        :aria-pressed="entry === strategy"
-                        :aria-label="entry.name"
-                        @click="entry !== strategy && lessonAction.openCard(entry.first)"
-                        >{{ entry.name
-                        }}<small v-if="arithmetic && !entry.remaining.length">✓</small></button
-                    >
-                </div>
-                <p>{{ course.items[position].hint || strategy.hint }}</p>
-                <div class="levels" role="group" :aria-label="course.name + '题目'">
-                    <button
-                        v-for="(entry, i) in strategy.cards"
-                        :key="entry.key"
-                        :aria-label="'第' + (i + 1) + '题'"
-                        :aria-pressed="entry.key === section.at"
-                        @click="lessonAction.openCard(entry)"
-                        >{{ i + 1
-                        }}<small v-if="section.stars.includes(entry.key)">★</small></button
-                    >
-                </div>
-                <div class="voice"
-                    ><button :aria-pressed="sound" @click="lessonAction.toggleSound"
-                        >声音{{ sound ? '开' : '关' }}</button
-                    ><small>{{ speechError || progressHint }}</small></div
-                >
-            </section>
+            <FactPicture
+                v-if="table"
+                :item="tableCourse.items[position]"
+                :sound="sound"
+                :speech-error="speechError"
+                @practice="lessonAction.practice"
+                @sound="lessonAction.toggleSound"
+            />
+            <PracticeMenu
+                v-else-if="course"
+                :course="course"
+                :path="path"
+                :section="section"
+                :item="course.items[position]"
+                :sound="sound"
+                :speech-error="speechError"
+                @open="lessonAction.openCard"
+                @sound="lessonAction.toggleSound"
+            />
             <section v-else class="guide">
                 <div class="guidance">
                     <h2>{{ game ? game.name : heading }}</h2>
@@ -250,10 +213,14 @@
 
     import DuckPond from './DuckPond.vue';
     import MathMarket from './MathMarket.vue';
+    import TimesTable from './TimesTable.vue';
+    import FactPicture from './FactPicture.vue';
     import LessonFrame from './LessonFrame.vue';
     import MentalClass from './MentalClass.vue';
     import PicnicShare from './PicnicShare.vue';
+    import PracticeMenu from './PracticeMenu.vue';
 
+    import { tableCourse, timesCourse, divisionCourse } from '@/config/factors';
     import { arithmeticCourse } from '@/config/arithmetic';
     import { marketGames } from '@/config/mathMarket';
     import { strategies, mentalCourse } from '@/config/mentalMath';
@@ -268,10 +235,16 @@
     const pond = '小鸭池塘';
     const levels = ['5以内', '10以内', '猜变化'];
     const modes = ['游来', '游走', '十游来', '十游走', '猜游来', '猜游走'];
-    const courses = [{ ...mentalCourse, topics: strategies }, arithmeticCourse];
+    const courses = [
+        { ...mentalCourse, topics: strategies },
+        arithmeticCourse,
+        timesCourse,
+        divisionCourse
+    ];
+    const activities = [...courses, tableCourse];
     const chapters = [
         { id: pond, keys: modes },
-        ...courses.map(({ name, items }) => ({ id: name, keys: items.map((item) => item.key) })),
+        ...activities.map(({ name, items }) => ({ id: name, keys: items.map((item) => item.key) })),
         ...marketGames.map((entry) => ({
             id: entry.name,
             keys: entry.items.map((item) => JSON.stringify(item))
@@ -296,22 +269,8 @@
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const keys = computed(() => chapter.value.keys);
     const course = computed(() => courses.find((entry) => entry.name === book.active));
-    const arithmetic = computed(() => Boolean(course.value?.progressive));
+    const table = computed(() => book.active === tableCourse.name);
     const path = computed(() => practicePath(course.value, position.value, section.value.stars));
-    const strategy = computed(() => path.value.group);
-    const courseTitle = computed(() => {
-        if (!arithmetic.value) return '心算小课堂';
-        return '第' + strategy.value.number + '关 · ' + strategy.value.title;
-    });
-    const starCount = computed(() => {
-        if (!arithmetic.value) return section.value.stars.length;
-        return strategy.value.cards.length - strategy.value.remaining.length;
-    });
-    const progressHint = computed(() => {
-        if (!arithmetic.value || strategy.value.remaining.length) return '跟着算、自己算都能摘星';
-        if (section.value.stars.length === keys.value.length) return '八关全部通过啦！';
-        return '这一关的星星集齐啦！';
-    });
     const game = computed(() => marketGames.find((entry) => entry.name === book.active));
     const initialRound = computed(() => {
         if (!section.value.stars.includes(section.value.at)) return position.value;
@@ -372,6 +331,12 @@
             // 切走时池塘会卸载，先结束正在播放的游动。
             if (phase.value === 'swim') lessonAction.arrive();
             progressAction.open(entry?.name || pond);
+        },
+
+        practice(name, key) {
+            voiceAction.stop();
+            lessonMode.value = 0;
+            progressAction.open(name, key);
         },
 
         openCard(item) {
@@ -521,174 +486,13 @@
         .routes button .brief {
             display: none;
         }
-        @media (max-width: 690px) {
+        @media (max-width: 1110px) {
             .routes button {
                 span:first-child {
                     display: none;
                 }
                 .brief {
                     display: inline;
-                }
-            }
-        }
-        .methods {
-            display: grid;
-            gap: var(--gap);
-            align-content: center;
-            height: 100%;
-            h2,
-            .voice {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 4px;
-            }
-            h2 small {
-                font-size: 16px;
-                color: #9c571b;
-            }
-            .strategies,
-            .levels {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 7px;
-            }
-            button {
-                padding-inline: 2px;
-                font-size: clamp(14px, 1.25vw, 19px);
-                position: relative;
-            }
-            p {
-                font-size: clamp(15px, 1.25vw, 19px);
-                line-height: 1.5;
-                background: #e0f6ea;
-                border-radius: 15px;
-                padding: 10px;
-            }
-            .levels {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                small {
-                    position: absolute;
-                    right: 0;
-                    top: 0;
-                    color: #ffa923;
-                    font-size: 12px;
-                }
-            }
-            &.arithmetic {
-                h2 {
-                    font-size: clamp(16px, 1.45vw, 21px);
-                }
-                .strategies small {
-                    position: absolute;
-                    top: 2px;
-                    right: 4px;
-                    color: #be6c14;
-                }
-                @media (max-height: 755px) {
-                    p {
-                        display: none;
-                    }
-                    gap: 8px;
-                    button {
-                        min-height: 37px;
-                    }
-                }
-                .strategies button[aria-pressed='true'] small {
-                    color: #ffe180;
-                }
-                .pickers {
-                    display: none;
-                }
-                @media (max-height: 560px), (max-width: 760px) and (max-height: 735px) {
-                    .strategies,
-                    .levels {
-                        display: none;
-                    }
-                    .pickers {
-                        display: grid;
-                        grid-template-columns: repeat(2, minmax(0, 1fr));
-                        gap: var(--gap);
-                        select {
-                            width: 100%;
-                            padding: 2px 5px;
-                            background: #e5f6ef;
-                            font-size: 15px;
-                            color: var(--accent);
-                        }
-                    }
-                    @media (max-height: 520px) and (min-width: 481px) {
-                        .pickers {
-                            grid-template-columns: 1fr;
-                        }
-                        h2 {
-                            flex-wrap: wrap;
-                            font-size: 14px;
-                            justify-content: center;
-                        }
-                        .voice {
-                            flex-direction: column;
-                            text-align: center;
-                        }
-                    }
-                }
-            }
-            .voice button {
-                flex: none;
-                padding-inline: 7px;
-            }
-            @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
-                .strategies {
-                    grid-template-columns: repeat(4, minmax(0, 1fr));
-                    gap: 4px;
-                }
-                .levels {
-                    grid-template-columns: repeat(8, minmax(0, 1fr));
-                    gap: 4px;
-                }
-                button {
-                    font-size: clamp(13px, 3.5vw, 17px);
-                    min-height: 34px;
-                }
-                p {
-                    display: none;
-                }
-                .voice {
-                    justify-content: space-around;
-                }
-                h2 {
-                    font-size: 16px;
-                }
-            }
-            @media (max-height: 665px) {
-                gap: 5px;
-                p {
-                    display: none;
-                }
-                .levels,
-                .strategies {
-                    gap: 4px;
-                }
-                button {
-                    min-height: 29px;
-                    padding: 2px;
-                    font-size: 13px;
-                }
-                h2,
-                h2 small {
-                    font-size: 14px;
-                }
-                .voice small {
-                    font-size: 11px;
-                }
-            }
-            @media (max-height: 405px) {
-                .voice small {
-                    display: none;
-                }
-                .voice button {
-                    flex: 1;
-                    min-height: 25px;
                 }
             }
         }
@@ -745,15 +549,38 @@
                 }
             }
         }
-        @media (max-width: 1200px) {
+        @media (max-width: 1550px) {
             .routes button {
                 padding-inline: 3px;
                 font-size: clamp(12px, 1.55vw, 16px);
             }
         }
-        @media (max-width: 365px), (max-height: 520px) and (max-width: 560px) {
+        @media (min-width: 1220px) {
             .routes button {
-                padding-inline: 1px;
+                padding-inline: clamp(6px, 0.84vw, 14px);
+            }
+        }
+        @media (max-width: 610px), (max-height: 520px) and (max-width: 720px) {
+            .routes {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                border-radius: 16px;
+                gap: 2px;
+                padding: 2px;
+                button {
+                    padding: 2px 3px;
+                    min-height: 30px;
+                    font-size: 13px;
+                }
+            }
+            @media (min-width: 481px) and (max-height: 520px) {
+                .routes {
+                    width: calc(100% - 188px);
+                    button {
+                        min-height: 22px;
+                        font-size: 12px;
+                    }
+                }
             }
         }
         .guide {

@@ -14,13 +14,22 @@
             >
         </header>
 
-        <!-- 前三关用十格彩珠，较大的数用竖式。独立作答时暂时收起演示 -->
-        <div class="playmat" :class="{ column: plan.columns }">
+        <!-- 根据题目展示彩珠、竖式或分组动画，独立作答时暂时收起演示 -->
+        <div class="playmat" :class="{ column: plan.columns, grouped: factor }">
             <div class="formula"
                 >{{ plan.expression }} = <b>{{ result }}</b></div
             >
+            <GroupDemo
+                v-if="factor && showWork"
+                :key="mode"
+                :item="item"
+                :start="step.before"
+                :end="mode === 2 ? plan.steps.at(-1).after : step.after"
+                :solved="shown"
+                @read="emit('read', $event)"
+            />
             <PlaceBoard
-                v-if="plan.columns && showWork"
+                v-else-if="plan.columns && showWork"
                 :plan="plan"
                 :state="picture"
                 :active="mode === 2 ? undefined : step.place"
@@ -79,9 +88,11 @@
 <script setup>
     import { ref, computed, nextTick } from 'vue';
 
+    import GroupDemo from './GroupDemo.vue';
     import PlaceBoard from './PlaceBoard.vue';
 
     import { shuffled } from '@/utils/games/session';
+    import { factorPlan, factorChoices } from '@/utils/learning/factorPlan';
     import { mentalPlan, mentalChoices } from '@/utils/learning/mentalPlan';
     import { arithmeticPlan } from '@/utils/learning/arithmeticPlan';
 
@@ -98,13 +109,17 @@
     const miss = ref(null);
     const typed = ref('');
     const emit = defineEmits(['mode', 'next', 'earn', 'retry', 'read', 'stop']);
-    const plan = computed(() =>
-        props.arithmetic ? arithmeticPlan(props.item) : mentalPlan(props.item)
-    );
+    const factor = computed(() => props.item.groups !== undefined);
+    const plan = computed(() => {
+        if (factor.value) return factorPlan(props.item);
+        return props.arithmetic ? arithmeticPlan(props.item) : mentalPlan(props.item);
+    });
     const step = computed(() => plan.value.steps[index.value]);
-    const choices = computed(() =>
-        shuffled(mentalChoices(step.value.answer, props.arithmetic ? props.item.kind : 20))
-    );
+    const choices = computed(() => {
+        const { answer, unit } = step.value;
+        if (factor.value) return shuffled(factorChoices(answer, unit));
+        return shuffled(mentalChoices(answer, props.arithmetic ? props.item.kind : 20));
+    });
     const last = computed(() => index.value === plan.value.steps.length - 1);
     const complete = computed(
         () => props.mode !== 0 && shown.value && (props.mode === 2 || last.value)
@@ -146,8 +161,13 @@
             return '算对啦！' + plan.value.steps.at(-1).explanation;
         }
         if (props.mode === 2) {
-            if (props.arithmetic && Number(typed.value) > props.item.kind)
-                return '答案在 0 到 ' + props.item.kind + ' 之间，检查一下数字吧。';
+            const limit = factor.value ? 1000 : props.item.kind;
+            if ((props.arithmetic || factor.value) && Number(typed.value) > limit)
+                return '答案在 0 到 ' + limit + ' 之间，检查一下数字吧。';
+            if (miss.value !== null && factor.value && props.item.divide) {
+                const { size, groups, unit } = props.item;
+                return '想一想，' + groups + ' 乘几等于 ' + size * groups * unit + '？';
+            }
             if (miss.value !== null) return '再想想，可以切到「跟着算」拆开这道题。';
             return '点数字输入答案，再按确定。';
         }
@@ -161,6 +181,8 @@
         if (complete.value) text = plan.value.expression + ' = ' + plan.value.answer;
         const instruction = text + '。' + notice.value;
         return instruction
+            .replaceAll('×', '乘')
+            .replaceAll('÷', '除以')
             .replaceAll('−', '减')
             .replaceAll('+', '加')
             .replaceAll('=', '等于')
@@ -199,7 +221,8 @@
         input(n) {
             emit('stop');
             if (miss.value !== null || typed.value === '0') typed.value = '';
-            if (typed.value.length < (props.arithmetic ? 4 : 2)) typed.value += n;
+            const digits = props.arithmetic || factor.value ? 4 : 2;
+            if (typed.value.length < digits) typed.value += n;
             miss.value = null;
         },
 
@@ -298,7 +321,8 @@
                     color: #b24725;
                 }
             }
-            &.column {
+            &.column,
+            &.grouped {
                 .formula {
                     font-size: min(9cqw, 12cqh);
                     white-space: nowrap;
@@ -306,6 +330,10 @@
                 .line strong {
                     font-size: min(6.4cqw, 9cqh);
                 }
+            }
+            &.grouped .line strong {
+                font-size: min(5.5cqw, 8.5cqh);
+                white-space: nowrap;
             }
             &:has(> img) .formula {
                 font-size: min(9cqw, 22cqh);

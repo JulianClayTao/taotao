@@ -36,6 +36,6 @@ function nextPractice(course, position, groups, group) {
     return {
         item: course.items[0],
         label: '从头再练 →',
-        notice: '八关全部通过！你已经能算到 1000 啦！'
+        notice: course.finish || '八关全部通过！你已经能算到 1000 啦！'
     };
 }
