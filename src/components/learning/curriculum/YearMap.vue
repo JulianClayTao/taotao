@@ -1,14 +1,9 @@
 <template>
     <!-- 课程地图和分享会共用同一份年级进度 -->
-    <CodeDialog
-        :title="
-            tab === 'show' ? '小小分享会 · ' + map.stations.at(-1).title : map.name + ' · 学习地图'
-        "
-        class="year-map"
-        @close="emit('close')"
-    >
+    <CodeDialog :title="heading" class="year-map" @close="emit('close')">
+        <StudyRoute v-if="tab === 'plan'" :map="map" @map="tab = 'courses'" />
         <JourneyShow
-            v-if="tab === 'show'"
+            v-else-if="tab === 'show'"
             :stations="map.stations"
             @back="tab = 'journey'"
             @finish="emit('close')"
@@ -169,6 +164,7 @@
     import { ref, computed } from 'vue';
 
     import LessonToy from '../LessonToy.vue';
+    import StudyRoute from './StudyRoute.vue';
     import JourneyShow from './JourneyShow.vue';
     import WorkPreview from './WorkPreview.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
@@ -188,6 +184,11 @@
         map.stations.find((item) => !item.done) ||
         map.groups.flatMap((group) => group.lessons).find((item) => !item.done);
     const emit = defineEmits(['close']);
+    const heading = computed(() => {
+        if (tab.value === 'show') return '小小分享会 · ' + map.stations.at(-1).title;
+        if (tab.value === 'plan') return map.name + ' · 我的路线';
+        return map.name + ' · 学习地图';
+    });
     const views = computed(() => [
         { id: 'courses', name: '选课' },
         { id: 'review', name: '复习', count: map.reviews.length },

@@ -32,6 +32,7 @@ function mathGroup(year) {
         return {
             title,
             done: done > 0,
+            guide: next.tip,
             detail: '★ ' + done + ' / 3',
             link: lessonLink('numbers', year, next.key),
             review
@@ -76,6 +77,8 @@ function courseGroup(path, year, day) {
             link,
             review,
             work: work ? record : null,
+            guide: chapter.units[index].guide,
+            inProgress: !!record.scratch || (!done && !!(work || record.checks)),
             cards: chapter.units[index].cards,
             score: chapter.units[index].score
         };

@@ -3,6 +3,9 @@
     <section class="year-lab" aria-label="成长实验室">
         <div class="year-heading"
             ><h2>成长实验室 <small>试验区</small></h2>
+            <button class="choose-plan" aria-haspopup="dialog" @click="catalogAction.plan"
+                >我的路线</button
+            >
             <button class="open-map" aria-haspopup="dialog" @click="mapOpen = true"
                 ><svg
                     aria-hidden="true"
@@ -107,7 +110,9 @@
     const math = lessons.find((item) => item.id === 'numbers');
     const router = useRouter();
     const route = useRoute();
-    const initial = ['review', 'show'].includes(route.query.map) ? route.query.map : 'courses';
+    const initial = ['review', 'show', 'plan'].includes(route.query.map)
+        ? route.query.map
+        : 'courses';
     const mapTab = ref(initial);
     const mapOpen = ref(initial !== 'courses');
     const year = ref(Number(validYear(route.query.year) ? route.query.year : selectedYear()));
@@ -137,13 +142,18 @@
         return list;
     });
     const catalogAction = {
+        plan() {
+            mapTab.value = 'plan';
+            mapOpen.value = true;
+            router.replace({ query: { ...route.query, map: 'plan', year: String(year.value) } });
+        },
         close() {
             mapOpen.value = false;
             mapTab.value = 'courses';
             if (route.query.map)
                 router.replace({
                     path: route.path,
-                    query: { ...route.query, map: undefined, year: undefined }
+                    query: { ...route.query, map: undefined, year: undefined, focus: undefined }
                 });
         },
 
@@ -179,6 +189,7 @@
                 }
             }
         }
+        .choose-plan,
         .open-map {
             display: flex;
             align-items: center;
@@ -197,6 +208,13 @@
             }
             &:hover {
                 background: #1c5477;
+            }
+        }
+        .choose-plan {
+            margin-right: 0;
+            background: #146f60;
+            &:hover {
+                background: #115346;
             }
         }
         .years {
@@ -303,8 +321,18 @@
             }
         }
         @media (max-width: 760px) {
+            .year-heading {
+                gap: 5px;
+                h2 {
+                    font-size: 18px;
+                    margin-right: auto;
+                }
+            }
+            .choose-plan,
             .open-map {
                 margin-right: 0;
+                font-size: 13px;
+                padding-inline: 9px;
             }
             .years {
                 width: 100%;
@@ -339,6 +367,10 @@
             }
         }
         @media (max-width: 370px) {
+            .year-heading h2 small,
+            .open-map svg {
+                display: none;
+            }
             p span {
                 display: none;
             }
