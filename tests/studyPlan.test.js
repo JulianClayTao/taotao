@@ -8,8 +8,11 @@ import { makePlan, validPlan, advancePlan } from '../src/utils/learning/studyPla
 import {
     savePlan,
     todayPlan,
+    lastCourse,
     recentStudy,
-    recordStudy
+    recordStudy,
+    resumeLesson,
+    rememberCourse
 } from '../src/services/learning/studyLog.js';
 
 test('每日五题五个不同主题，错题优先，已过关的主题按各自进度升级', () => {
@@ -69,4 +72,40 @@ test('只保留七个本机日期，同一天同一题的重试和最终结果�
     delete globalThis.localStorage;
     assert.equal(recordStudy('coding', 1, 'retry'), false);
     assert.equal(recentStudy().done, 0);
+});
+
+test('续学定位当前课题、站点与挑战，只使用已知路由，兼容旧科目和损坏的存档', () => {
+    const memory = new Map();
+    globalThis.localStorage = {
+        getItem: (key) => memory.get(key) ?? null,
+        setItem: (key, val) => memory.set(key, val)
+    };
+    const lesson = { id: 'reading', path: '/learn/reading' };
+    try {
+        assert.ok(
+            rememberCourse('reading', {
+                year: '4',
+                topic: '两个版本',
+                title: '两个版本',
+                trip: '3',
+                mode: 'challenge'
+            })
+        );
+        assert.equal(lastCourse(), 'reading');
+        assert.equal(resumeLesson(lesson).detail, '四年级 · 两个版本');
+        assert.deepEqual(resumeLesson(lesson).path, {
+            name: 'reading',
+            query: { year: '4', topic: '两个版本', trip: '3', mode: 'challenge' }
+        });
+        const another = { id: 'english' };
+        assert.equal(resumeLesson(another), another);
+        rememberCourse('reading', { year: '12', title: '未知', topic: '未知' });
+        assert.equal(resumeLesson(lesson), lesson);
+        rememberCourse('reading');
+        assert.equal(resumeLesson(lesson), lesson);
+    } finally {
+        delete globalThis.localStorage;
+    }
+    assert.equal(resumeLesson(lesson), lesson);
+    assert.equal(rememberCourse('reading'), false);
 });

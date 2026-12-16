@@ -1,5 +1,6 @@
 import { restoreTrip } from './trip.js';
 import { calendarDay } from '../../utils/learning/coach.js';
+import { years, validYear, lessonLink } from '../../config/curriculum/paths.js';
 import { makePlan, validPlan, summarizeWeek } from '../../utils/learning/studyPlan.js';
 
 const prefix = 'taotao.learn.study.v1.';
@@ -71,10 +72,25 @@ export function recentStudy(day = calendarDay()) {
     return summarizeWeek(records, day);
 }
 
-export function rememberCourse(id) {
-    return save('course', id);
+// 沿用原来的科目键。只记教材标识，不保存整条地址、答题内容和作品。
+export function rememberCourse(id, place) {
+    if (!save('course', id)) return false;
+    return save('place', place ? { ...place, id } : null);
 }
 
 export function lastCourse() {
     return read('course', '');
+}
+
+export function resumeLesson(lesson) {
+    const place = read('place', null);
+    if (!lesson || place?.id !== lesson.id || !validYear(place.year)) return lesson;
+    const { year, topic, trip, mode, title } = place;
+    if (typeof title !== 'string' || !title || title.length > 60) return lesson;
+    if (typeof topic !== 'string' || !topic || topic.length > 120) return lesson;
+
+    const link = lessonLink(lesson.id, year, topic);
+    if (typeof trip === 'string' && /^[0-4]$/.test(trip)) link.query.trip = trip;
+    if (['challenge', 'review', 'work'].includes(mode)) link.query.mode = mode;
+    return { ...lesson, path: link, detail: years[year] + ' · ' + title };
 }

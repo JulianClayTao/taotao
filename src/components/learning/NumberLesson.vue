@@ -1,6 +1,7 @@
 <template>
     <LessonFrame
         :temporary="!saved && !grade"
+        :bookmark="bookmark"
         class="fieldbook classroom"
         :class="{ yearbook: grade }"
         title="数学启蒙"
@@ -234,7 +235,7 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
+    import { ref, watch, computed, shallowRef, onBeforeUnmount } from 'vue';
     import { useRoute } from 'vue-router';
     import { Headset } from '@element-plus/icons-vue';
 
@@ -258,6 +259,7 @@
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { validYear } from '@/config/curriculum/paths';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
+    import { saveYear } from '@/services/learning/years';
     import { gradeTasks } from '@/utils/learning/gradePlan';
     import { pondRound } from '@/utils/learning/pondRound';
     import { playDuckCall } from '@/services/learning/duckCall';
@@ -308,6 +310,11 @@
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const keys = computed(() => chapter.value.keys);
     const grade = computed(() => book.active === gradeCourse);
+    const bookmark = computed(() => {
+        if (!grade.value) return undefined;
+        const task = gradeTasks[position.value];
+        return { year: String(task.grade), title: task.title, topic: task.key };
+    });
     const course = computed(() => courses.find((entry) => entry.name === book.active));
     const table = computed(() => book.active === tableCourse.name);
     const path = computed(() => practicePath(course.value, position.value, section.value.stars));
@@ -377,6 +384,14 @@
         const initial = requested ?? active ?? next ?? items[0];
         progressAction.open(gradeCourse, reviewKey ? reviewKey.split('#')[0] : initial.key);
     }
+
+    watch(
+        () => bookmark.value?.year,
+        (year) => {
+            if (year) saveYear(year);
+        },
+        { immediate: true }
+    );
 
     onBeforeUnmount(() => audio?.close().catch(() => {}));
 

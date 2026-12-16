@@ -1,6 +1,12 @@
 <template>
     <!-- 同一门课在讲解、练习和回顾时保留对应的作品 -->
-    <LessonFrame :title="path.title" class="year-room" :style="theme" tools-label="年级课程">
+    <LessonFrame
+        :title="path.title"
+        :bookmark="bookmark"
+        class="year-room"
+        :style="theme"
+        tools-label="年级课程"
+    >
         <template #settings>
             <div class="routes">
                 <select
@@ -291,6 +297,18 @@
         const item = trail.value[stop.value];
         return item && id === item[0] && section.value.at === item[1];
     });
+    const bookmark = computed(() => {
+        const year = chapter.value.id;
+        const title = section.value.at;
+        const place = { year, title, topic: title };
+        if (travelling.value) place.trip = String(stop.value);
+        if (challenge.value) {
+            const review = route.query.mode === 'review' && route.query.topic === title;
+            place.mode = review ? 'review' : 'challenge';
+        }
+        if (creating.value || compose.value) place.mode = 'work';
+        return place;
+    });
     const theme = computed(() => ({
         '--tint': path.tint,
         '--accent': path.ink,
@@ -334,7 +352,8 @@
             const key = item?.[0] === id ? item[1] : topic;
             progressAction.open(year, key);
             voiceAction.stop();
-            challenge.value = direct && !creative && ['review', 'challenge'].includes(mode);
+            challenge.value =
+                (direct || travelling.value) && !creative && ['review', 'challenge'].includes(mode);
             const showWork = direct && mode === 'work';
             compose.value = showWork && id === 'music' && !!record.value.tune;
             creating.value = showWork && !!record.value.draft;

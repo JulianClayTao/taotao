@@ -15,12 +15,17 @@
                 class="resume"
                 v-if="previous"
                 :to="previous.path"
-                :aria-label="'继续学习 · ' + previous.name + (previous.platform || '')"
+                :aria-label="
+                    ['继续学习', previous.name, previous.detail, previous.platform]
+                        .filter(Boolean)
+                        .join(' · ')
+                "
+                :title="previous.detail"
             >
                 <el-icon><VideoPlay /></el-icon>
                 <span
                     ><b>继续学习</b>
-                    <small>{{ previous.name }}</small>
+                    <small>{{ previous.detail || previous.name }}</small>
                     <em v-if="previous.platform" class="platform">{{ previous.platform }}</em></span
                 >
             </RouterLink>
@@ -135,7 +140,7 @@
     import { calendarDay, practiceList } from '@/utils/learning/coach';
     import { restoreTrip } from '@/services/learning/trip';
     import { loadBook } from '@/services/learning/codeBook';
-    import { todayPlan, lastCourse, recentStudy } from '@/services/learning/studyLog';
+    import { todayPlan, lastCourse, recentStudy, resumeLesson } from '@/services/learning/studyLog';
 
     const medals = [
         { label: '萌芽', count: 1 },
@@ -150,7 +155,7 @@
     const family = ref(false);
     const today = ref(calendarDay());
     const lastId = lastCourse();
-    const previous = lessons.find((item) => item.id === lastId);
+    const previous = resumeLesson(lessons.find((item) => item.id === lastId));
     const trip = restoreTrip();
     const practice = practiceList(loadBook());
     let timer;
@@ -361,9 +366,21 @@
                     box-shadow: 0 4px 14px #2c4e4228;
                 }
             }
-            .resume .el-icon {
-                background: #dcf4ea;
-                color: #197969;
+            .resume {
+                min-width: 0;
+                .el-icon {
+                    background: #dcf4ea;
+                    color: #197969;
+                }
+                span {
+                    min-width: 0;
+                }
+                small {
+                    max-width: 13em;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
             }
         }
         @media (max-width: 1100px) {

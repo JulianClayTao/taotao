@@ -167,3 +167,9 @@ export const transfer = [
 export function validYear(value) {
     return typeof value === 'string' && /^[0-6]$/.test(value);
 }
+
+export function lessonLink(id, year, title, mode) {
+    const query = { year: String(year), topic: title };
+    if (mode) query.mode = mode;
+    return { name: id, query };
+}

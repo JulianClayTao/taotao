@@ -47,7 +47,7 @@
     </section>
 </template>
 <script setup>
-    import { ref, onBeforeMount, defineAsyncComponent } from 'vue';
+    import { ref, watch, onBeforeMount, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { Grid, List, Notebook } from '@element-plus/icons-vue';
 
@@ -61,6 +61,7 @@
         title: { type: String, required: true },
         directory: Boolean,
         remember: { type: Boolean, default: true },
+        bookmark: Object,
         temporary: Boolean,
         toolsLabel: { type: String, default: '工具' }
     });
@@ -77,11 +78,18 @@
     const playing = ref(false);
     const layout = ref(layouts[0].value);
 
+    watch(
+        () => props.bookmark,
+        (place) => {
+            if (!props.directory && props.remember && typeof course === 'string') {
+                rememberCourse(course, place);
+            }
+        },
+        { immediate: true }
+    );
+
     onBeforeMount(() => {
-        if (!props.directory) {
-            if (props.remember && typeof route.name === 'string') rememberCourse(route.name);
-            return;
-        }
+        if (!props.directory) return;
         try {
             const saved = localStorage.getItem(storageKey);
             if (layouts.some((option) => option.value === saved)) layout.value = saved;

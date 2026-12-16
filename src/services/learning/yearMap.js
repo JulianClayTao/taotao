@@ -1,16 +1,10 @@
 import { readLesson } from './lessonLog.js';
 import { gradeCourse, difficulties } from '../../config/primaryMath.js';
-import { paths, years } from '../../config/curriculum/paths.js';
+import { paths, years, lessonLink } from '../../config/curriculum/paths.js';
 import { gradeUnits } from '../../utils/learning/gradePlan.js';
 import { dueTitles, routeYears } from '../../utils/learning/curriculum.js';
 import { journeys } from '../../config/curriculum/journeys.js';
 import { restorePractice } from '../../utils/learning/practice/bank.js';
-
-function lessonLink(id, year, title, mode) {
-    const query = { year: String(year), topic: title };
-    if (mode) query.mode = mode;
-    return { name: id, query };
-}
 
 function mathGroup(year) {
     const units = gradeUnits[year];
