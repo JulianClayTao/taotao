@@ -3,7 +3,7 @@
         <!-- 画布和作品操作放在一起，画笔选择独立成组 -->
         <template #default>
             <div class="sheet-picker" role="group" aria-label="选择画纸">
-                <button class="browse sunny" aria-haspopup="dialog" @click="album.showModal()"
+                <button class="browse sunny" aria-haspopup="dialog" @click="sheetAction.browse"
                     >选画纸</button
                 >
                 <div class="pages">
@@ -28,9 +28,18 @@
                     }}</small
                     ><button @click="album.close()">关闭</button></header
                 >
+                <div class="volumes" role="group" aria-label="画纸分册">
+                    <button
+                        v-for="(title, i) in volumes"
+                        :key="title"
+                        :aria-pressed="volume === i"
+                        @click="volume = i"
+                        >{{ title }}</button
+                    >
+                </div>
                 <div class="papers">
                     <button
-                        v-for="option in options"
+                        v-for="option in visiblePapers"
                         :key="option.id"
                         :aria-pressed="selected === option.id"
                         @click="sheetAction.select(option.id)"
@@ -49,6 +58,7 @@
                                 stroke-width="2"
                             />
                             <path v-if="option.ink" :d="option.ink" fill="#284746" />
+                            <path v-if="option.glints" :d="option.glints" :fill="paper" />
                             <path
                                 v-if="option.detail"
                                 :d="option.detail"
@@ -252,6 +262,9 @@
     const papers = [...gallerySheets(), ...coloringSheets()];
     const pixelPapers = [...gallerySheets(pixelOutline), ...coloringSheets(pixelOutline)];
     const blank = { id: 'blank', name: '空白画纸' };
+    const volumes = ['动物朋友', '奇妙世界'];
+    const animals = ['bunny', 'owl', 'wings', 'frog', 'bear', 'penguin', 'turtle', 'fish'];
+    const volume = ref(0);
     const album = ref(null);
     const mirror = ref(false);
     const pixel = ref(false);
@@ -278,6 +291,12 @@
         ...(imported.value ? [imported.value] : []),
         blank
     ]);
+    const visiblePapers = computed(() =>
+        options.value.filter((entry) => {
+            if (entry.id === 'blank' || entry.colors) return true;
+            return animals.includes(entry.id) === (volume.value === 0);
+        })
+    );
     const sheet = computed(() =>
         selected.value === 'blank'
             ? null
@@ -298,6 +317,11 @@
     onBeforeUnmount(() => task?.abort());
 
     const sheetAction = {
+        browse() {
+            volume.value = animals.includes(selected.value) ? 0 : 1;
+            album.value.showModal();
+        },
+
         store(id, values) {
             drafts.value = { ...drafts.value, [id]: values };
             saved.value = saveDraft(id, values);
@@ -490,6 +514,15 @@
                 font: 700 clamp(16px, 4vw, 24px)/1 var(--type);
             }
         }
+        .volumes {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+            button {
+                flex: 1;
+                min-height: 34px;
+            }
+        }
         .papers {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -507,7 +540,7 @@
                 place-items: center;
                 width: 100%;
                 aspect-ratio: 1.6;
-                max-height: min(21dvh, 138px);
+                max-height: min(18dvh, 132px);
                 background: #fffbea;
                 border-radius: 9px;
                 font-size: 34px;
@@ -519,6 +552,9 @@
         }
         @media (max-width: 640px), (max-height: 670px) {
             padding: 8px;
+            header small {
+                font-size: 12px;
+            }
             .papers,
             .papers:has(button:nth-child(10)) {
                 grid-template-columns: repeat(3, 1fr);
@@ -526,20 +562,25 @@
                 button {
                     font-size: 14px;
                     padding: 3px;
+                    svg,
+                    i {
+                        max-height: min(14dvh, calc(25dvh - 64px));
+                    }
                 }
             }
         }
-        @media (max-height: 670px) and (min-width: 481px) {
+        @media (max-height: 670px) and (min-width: 460px) {
             width: min(98%, 227dvh);
             .papers,
             .papers:has(button:nth-child(10)) {
                 grid-template-columns: repeat(5, minmax(0, 1fr));
                 button {
                     min-width: 0;
-                }
-                svg,
-                i {
-                    max-height: 24dvh;
+                    font-size: clamp(12px, 2.5vw, 14px);
+                    svg,
+                    i {
+                        max-height: min(20dvh, calc(50dvh - 96px));
+                    }
                 }
             }
         }

@@ -62,7 +62,7 @@ export const lessons = [
     {
         id: 'numbers',
         artwork: { toy: 6, tint: '#d3ebff', ink: '#2368a2' },
-        focus: '数数 · 加减 · 规律',
+        focus: '数数 · 加减 · 平均分',
         name: '数学启蒙',
         path: '/learn/numbers',
         description: '小鸭池塘学加减、猜变化，数水果、找规律，给小动物平均分点心。',
@@ -71,11 +71,11 @@ export const lessons = [
     {
         id: 'painting',
         artwork: { toy: 7, tint: '#f3defd', ink: '#8340a1' },
-        focus: '涂色 · 自由创作',
+        focus: '16 张 · 自由创作',
         name: '自由绘画',
-        keywords: '对称像素画 草稿 量化 上传',
+        keywords: '对称像素画 草稿 量化 上传 雪地企鹅 小熊 风车 冰淇淋 海龟 花园',
         path: '/learn/painting',
-        description: '给小鱼和火箭涂色，玩对称画，或上传喜欢的图片当底图。',
+        description: '16 张画纸，给青蛙、热气球涂色，也能上传底图或玩对称画。',
         component: () => import('@/components/learning/PaintLesson.vue')
     },
     {
