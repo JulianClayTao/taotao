@@ -14,14 +14,27 @@
             >
         </header>
 
-        <!-- 两盒各装十颗，虚位与拿走的珠子分开标记 -->
-        <div class="playmat">
+        <!-- 前三关用十格彩珠，较大的数用竖式。独立作答时暂时收起演示 -->
+        <div class="playmat" :class="{ column: plan.columns }">
             <div class="formula"
                 >{{ plan.expression }} = <b>{{ result }}</b></div
             >
-            <div v-if="mode !== 2 || complete" class="trays" role="img" :aria-label="description">
-                <div v-for="box in 2" :key="box" class="ten">
-                    <i v-for="n in 10" :key="n" :class="beads[(box - 1) * 10 + n - 1]"></i>
+            <PlaceBoard
+                v-if="plan.columns && showWork"
+                :plan="plan"
+                :state="picture"
+                :active="mode === 2 ? undefined : step.place"
+                :source="mode === 2 ? undefined : step.from"
+            />
+            <div
+                v-else-if="showWork"
+                class="trays"
+                :class="{ single: singleTray }"
+                role="img"
+                :aria-label="description"
+            >
+                <div v-for="box in singleTray ? 1 : 2" :key="box" class="ten">
+                    <i v-for="n in 10" :key="n" :class="picture[(box - 1) * 10 + n - 1]"></i>
                 </div>
             </div>
             <template v-else
@@ -29,7 +42,7 @@
                     >在心里算一算</strong
                 ></template
             >
-            <div v-if="mode !== 2" class="line">
+            <div v-if="mode !== 2 && (!arithmetic || plan.steps.length > 1)" class="line">
                 <small>第 {{ index + 1 }} / {{ plan.steps.length }} 步</small>
                 <strong>{{ line }}</strong>
             </div>
@@ -39,7 +52,7 @@
         <!-- 只在跟算或独立答完时记星 -->
         <div v-if="complete" class="controls">
             <button @click="mathAction.restart(mode)">重练</button>
-            <button class="sunny" @click="emit('next')">下一题 →</button>
+            <button class="sunny" @click="emit('next')">{{ nextCard.label }}</button>
         </div>
         <div v-else-if="mode === 2" class="keypad">
             <button v-for="n in 10" :key="n" @click="mathAction.input(n % 10)">{{ n % 10 }}</button>
@@ -64,15 +77,20 @@
     </article>
 </template>
 <script setup>
-    import { ref, computed } from 'vue';
+    import { ref, computed, nextTick } from 'vue';
+
+    import PlaceBoard from './PlaceBoard.vue';
 
     import { shuffled } from '@/utils/games/session';
     import { mentalPlan, mentalChoices } from '@/utils/learning/mentalPlan';
+    import { arithmeticPlan } from '@/utils/learning/arithmeticPlan';
 
     const props = defineProps({
         item: { type: Object, required: true },
         mode: { type: Number, required: true },
-        canSpeak: Boolean
+        canSpeak: Boolean,
+        arithmetic: Boolean,
+        nextCard: { type: Object, required: true }
     });
     const modes = ['看示范', '跟着算', '自己算'];
     const index = ref(0);
@@ -80,9 +98,13 @@
     const miss = ref(null);
     const typed = ref('');
     const emit = defineEmits(['mode', 'next', 'earn', 'retry', 'read', 'stop']);
-    const plan = computed(() => mentalPlan(props.item));
+    const plan = computed(() =>
+        props.arithmetic ? arithmeticPlan(props.item) : mentalPlan(props.item)
+    );
     const step = computed(() => plan.value.steps[index.value]);
-    const choices = computed(() => shuffled(mentalChoices(step.value.answer)));
+    const choices = computed(() =>
+        shuffled(mentalChoices(step.value.answer, props.arithmetic ? props.item.kind : 20))
+    );
     const last = computed(() => index.value === plan.value.steps.length - 1);
     const complete = computed(
         () => props.mode !== 0 && shown.value && (props.mode === 2 || last.value)
@@ -97,7 +119,9 @@
         if (line.includes('□')) return shown.value ? line.replace('□', answer) : line;
         return line + ' = ' + (shown.value ? answer : '?');
     });
-    const beads = computed(() => {
+    const singleTray = computed(() => props.arithmetic && props.item.kind <= 10);
+    const showWork = computed(() => props.mode !== 2 || complete.value);
+    const picture = computed(() => {
         if (props.mode === 2) return plan.value.steps.at(-1).after;
         return shown.value ? step.value.after : step.value.before;
     });
@@ -105,7 +129,7 @@
         const kinds = { blue: '蓝珠', gold: '黄珠', mint: '绿珠', gone: '拿走', gap: '空位' };
         return Object.entries(kinds)
             .flatMap(([color, name]) => {
-                const total = beads.value.filter((value) => value === color).length;
+                const total = picture.value.filter((value) => value === color).length;
                 return total ? [name + total + '个'] : [];
             })
             .join('，');
@@ -116,8 +140,14 @@
         return '下一步 →';
     });
     const notice = computed(() => {
-        if (complete.value) return '算对啦！' + plan.value.steps.at(-1).explanation;
+        if (complete.value) {
+            if (props.nextCard.notice) return props.nextCard.notice;
+            if (props.mode === 2 && plan.value.columns) return '算对啦！可以对照竖式检查每一位。';
+            return '算对啦！' + plan.value.steps.at(-1).explanation;
+        }
         if (props.mode === 2) {
+            if (props.arithmetic && Number(typed.value) > props.item.kind)
+                return '答案在 0 到 ' + props.item.kind + ' 之间，检查一下数字吧。';
             if (miss.value !== null) return '再想想，可以切到「跟着算」拆开这道题。';
             return '点数字输入答案，再按确定。';
         }
@@ -169,7 +199,7 @@
         input(n) {
             emit('stop');
             if (miss.value !== null || typed.value === '0') typed.value = '';
-            if (typed.value.length < 2) typed.value += n;
+            if (typed.value.length < (props.arithmetic ? 4 : 2)) typed.value += n;
             miss.value = null;
         },
 
@@ -189,8 +219,13 @@
             }
             miss.value = null;
             shown.value = true;
-            if (complete.value) emit('earn');
-            emit('read', spoken.value);
+            if (!complete.value) {
+                emit('read', spoken.value);
+                return;
+            }
+            emit('earn');
+            // 等星星和通关提示更新后再读出，避免朗读上一题的提示。
+            nextTick(() => emit('read', spoken.value));
         }
     };
 </script>
@@ -263,6 +298,18 @@
                     color: #b24725;
                 }
             }
+            &.column {
+                .formula {
+                    font-size: min(9cqw, 12cqh);
+                    white-space: nowrap;
+                }
+                .line strong {
+                    font-size: min(6.4cqw, 9cqh);
+                }
+            }
+            &:has(> img) .formula {
+                font-size: min(9cqw, 22cqh);
+            }
             img {
                 height: min(44cqh, 28cqw);
             }
@@ -287,6 +334,10 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 2%;
+            &.single {
+                grid-template-columns: 1fr;
+                width: min(82cqw, 89cqh);
+            }
             .ten {
                 padding: 4%;
                 display: grid;
@@ -378,7 +429,7 @@
             }
         }
         @media (orientation: portrait) and (min-height: 640px) {
-            .trays {
+            .trays:not(.single) {
                 grid-template-columns: 1fr;
                 width: min(80cqw, 51cqh);
                 gap: 9%;

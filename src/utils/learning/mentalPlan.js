@@ -3,7 +3,7 @@ function step(prompt, line, answer, before, after, explanation) {
     return { prompt, line, answer, before, after, explanation };
 }
 
-function bead(count, color = 'blue') {
+export function bead(count, color = 'blue') {
     return Array(count).fill(color);
 }
 
@@ -234,7 +234,8 @@ export function mentalPlan(item) {
     return { expression, steps, answer: steps.at(-1).answer };
 }
 
-export function mentalChoices(answer) {
+export function mentalChoices(answer, limit = 20) {
+    if (limit < 20 && answer === limit) return [answer - 2, answer - 1, answer];
     if (answer === 0) return [0, 1, 2];
     const offset = answer < 2 ? 1 : 2;
     if (answer >= 19) return [answer - 3, answer - 1, answer];
