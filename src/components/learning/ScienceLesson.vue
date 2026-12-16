@@ -13,9 +13,21 @@
             </div>
         </template>
 
-        <!-- 问题用本课图鉴出题，答案揭晓后可回到对应图解 -->
+        <!-- 材料预测、电路挑战、图鉴猜谜和自由探索 -->
+        <MaterialLab
+            v-if="experiment"
+            :key="section.at + '-' + book.active"
+            :group="experiment"
+            :item="experiment.items[position]"
+            :can-speak="canSpeak"
+            @earn="progressAction.earn()"
+            @retry="progressAction.retry()"
+            @next="labAction.nextSample"
+            @speak="voiceAction.play"
+            @stop="voiceAction.stop"
+        />
         <CircuitLab
-            v-if="tab === 5"
+            v-else-if="tab === 5"
             :key="position"
             :task="circuits[position]"
             :can-speak="canSpeak"
@@ -127,7 +139,39 @@
 
         <!-- 选图和实验预设都能反复操作 -->
         <template #tools>
-            <section v-if="tab === 5" class="wiring">
+            <section v-if="experiment" class="materials">
+                <h2
+                    >材料实验室
+                    <small>★ {{ section.stars.length }} / {{ experiment.items.length }}</small></h2
+                >
+                <div class="kinds" role="group" aria-label="实验类别">
+                    <button
+                        v-for="entry in experiments"
+                        :key="entry.kind"
+                        :aria-pressed="experiment === entry"
+                        @click="labAction.pickLab(entry)"
+                        >{{ entry.name }}</button
+                    >
+                </div>
+                <div class="objects">
+                    <button
+                        v-for="entry in experiment.items"
+                        :key="entry.icon"
+                        :aria-label="samples[entry.icon]"
+                        :aria-pressed="samples[entry.icon] === section.at"
+                        @click="labAction.pickLab(experiment, entry)"
+                    >
+                        <LabSample :index="entry.icon" />{{ samples[entry.icon]
+                        }}<span
+                            v-if="section.stars.includes(samples[entry.icon])"
+                            aria-hidden="true"
+                            >★</span
+                        >
+                    </button></div
+                >
+                <p>{{ speechError || experiment.tip }}</p>
+            </section>
+            <section v-else-if="tab === 5" class="wiring">
                 <h2>小灯实验室 ★ {{ section.stars.length }} / {{ circuits.length }}</h2>
                 <div>
                     <button
@@ -203,26 +247,29 @@
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, watch, computed } from 'vue';
+    import { ref, watch, computed, shallowRef } from 'vue';
     import { useRouter } from 'vue-router';
     import { Headset } from '@element-plus/icons-vue';
 
+    import LabSample from './LabSample.vue';
     import QuestTask from './QuestTask.vue';
     import CircuitLab from './CircuitLab.vue';
     import LightStage from './LightStage.vue';
     import QuestToken from './QuestToken.vue';
     import LessonFrame from './LessonFrame.vue';
+    import MaterialLab from './MaterialLab.vue';
 
     import { circuits } from '@/config/circuits';
     import { lamps, colors, lightNames } from '@/config/lightLab';
     import { islands } from '@/config/adventure';
     import { sky, animals } from '@/config/discovery';
+    import { samples, experiments } from '@/config/materialLabs';
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { clockText, discovery } from '@/utils/learning/mission';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
 
-    const topics = ['动物', '太空', '混光', '影子', '时间', '电路'];
+    const topics = ['动物', '太空', '混光', '影子', '时间', '电路', '材料'];
     const routes = ['zoo', 'space', 'lamp', 'lamp', 'time'];
     const tiers = ['看图', '线索', '推理'];
     const presets = [
@@ -249,18 +296,28 @@
         return ['', ...tiers].map((name) => ({ id: topics[i] + name, keys }));
     });
     chapters.push({ id: topics[5], keys: circuits.map((item) => item.name) });
+    for (const group of experiments) {
+        chapters.push({
+            id: topics[6] + group.kind,
+            keys: group.items.map(({ icon }) => samples[icon])
+        });
+    }
     const router = useRouter();
     const { book, section, position, saved, progressAction } = useLessonProgress(
         'science',
         chapters
     );
     const tab = ref(topics.findIndex((name) => book.active.startsWith(name)));
+    const lastLab = shallowRef(
+        experiments.find((entry) => book.active === topics[6] + entry.kind) || experiments[0]
+    );
     const solved = ref(false);
     const missed = ref(false);
     const lights = ref(3);
     const distance = ref(156);
     const minutes = ref(420);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
+    const experiment = computed(() => (tab.value === 6 ? lastLab.value : null));
     const target = computed(() => islands.findIndex((item) => item.id === routes[tab.value]));
     const deck = computed(() => (tab.value === 0 ? animals : sky));
     const difficulty = computed(() =>
@@ -307,6 +364,17 @@
     watch([tab, position, lights, minutes, distance], voiceAction.stop);
 
     const labAction = {
+        pickLab(group, item) {
+            voiceAction.stop();
+            lastLab.value = group;
+            progressAction.open(topics[6] + group.kind, item ? samples[item.icon] : undefined);
+        },
+
+        nextSample() {
+            const items = experiment.value.items;
+            labAction.pickLab(experiment.value, items[(position.value + 1) % items.length]);
+        },
+
         circuit(index) {
             voiceAction.stop();
             progressAction.open(topics[5], circuits[index].name);
@@ -320,6 +388,7 @@
                 progressAction.open(topics[i], at);
             }
             if (i === 5) progressAction.open(topics[i]);
+            if (i === 6) labAction.pickLab(lastLab.value);
             tab.value = i;
         },
 
@@ -375,6 +444,108 @@
         --tint: #ebe5ff;
         --accent: #654ca4;
         --ink: #3c3961;
+        .materials {
+            height: 100%;
+            display: grid;
+            grid-template-rows: auto auto minmax(0, 1fr) auto;
+            gap: var(--gap);
+            h2 {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                small {
+                    font-size: 16px;
+                    color: #965007;
+                }
+            }
+            .kinds,
+            .objects {
+                display: grid;
+                gap: 6px;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            button {
+                padding: 3px;
+                font-size: clamp(14px, 1.3vw, 19px);
+            }
+            .objects {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: repeat(4, minmax(0, 1fr));
+                button {
+                    display: flex;
+                    flex-direction: column;
+                    justify-content: center;
+                    align-items: center;
+                    position: relative;
+                    min-height: 0;
+                    gap: 2px;
+                    span {
+                        position: absolute;
+                        right: 3px;
+                        top: 0;
+                        color: #f8ac20;
+                        text-shadow: 0 1px 2px #924015;
+                    }
+                    svg {
+                        height: 70%;
+                        min-height: 0;
+                        width: auto;
+                        aspect-ratio: 1;
+                        max-width: 100%;
+                    }
+                }
+            }
+            p {
+                font-size: 15px;
+                line-height: 1.5;
+            }
+            @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+                grid-template-rows: auto auto auto;
+                .objects {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    grid-template-rows: repeat(2, clamp(52px, 8.5vh, 82px));
+                    button {
+                        font-size: clamp(12px, 3.3vw, 16px);
+                        padding: 1px;
+                    }
+                }
+                p {
+                    display: none;
+                }
+            }
+            @media (max-height: 660px) and (max-width: 760px), (max-height: 520px) {
+                gap: 5px;
+                .kinds button {
+                    min-height: 31px;
+                }
+                .objects button {
+                    font-size: 12px;
+                }
+                h2 {
+                    font-size: 16px;
+                }
+                p {
+                    display: none;
+                }
+            }
+            @media (max-height: 520px) and (min-width: 481px) {
+                h2 small {
+                    font-size: 12px;
+                }
+                .kinds button {
+                    padding: 1px;
+                    font-size: 13px;
+                }
+                .objects button {
+                    flex-direction: row;
+                    gap: 0;
+                    padding: 1px;
+                    svg {
+                        width: 32%;
+                    }
+                }
+            }
+        }
         .wiring {
             display: grid;
             align-content: center;

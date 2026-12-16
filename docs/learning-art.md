@@ -109,3 +109,20 @@ ROW THREE LEFT: a young little green froglet with four tiny legs and very visibl
 ROW FOUR LEFT: bright green happy adult frog sitting on top of a lily pad above water, no tail. RIGHT: one large ripe shiny RED apple on a tree branch surrounded by leaves, orchard background.
 Strict layout 2 columns, 4 rows, all eight pictures equal sizes. No text.
 ```
+
+## 材料实验室
+
+[实验样品](../src/assets/learning/labObjects.webp) 按四行四列排列。水槽、磁铁和电路由页面绘制，图里的位移、大小和溶解速度仅作示意。沉浮比较常温淡水里的指定样品，磁性指普通磁铁能否明显吸起，导电指低压电池电路中样品能否使灯泡发亮。溶解观察少量样品和足量常温水充分搅拌后的结果。
+
+教学参考包括美国化学会的[沉浮与密度](https://www.acs.org/middleschoolchemistry/lessonplans/chapter3/lesson4.html)和[观察溶解](https://www.acs.org/education/resources/k-8/inquiryinaction/fifth-grade/substances-have-characteristic-properties/lesson-2-1--using-dissolving-to-identify-substances.html)、肯塔基大学的[磁铁与金属](https://www.pa.uky.edu/sciworks/travelzoo/Magnets.htm)与缅因大学的[电路课堂](https://extension.umaine.edu/4h/stem-toolkits/skys-the-limit-solar-energy-project/activity-1-what-is-a-circuit/)。
+
+内置图像生成工具提示词
+
+```text
+Production sprite sheet for a children's science app. Square transparent PNG. Strictly a FOUR by FOUR grid of 16 isolated separate high quality colorful tactile 3D clay miniatures, orthographic slightly elevated view, believable materials, soft studio highlights, warm playful forms, no outlines, no ground, no cast shadows, no containers, no text, no marks, no emoji. Transparent background. Every object is alone exactly in the middle of its own square, takes up 70% of cell, generous clear margin, no objects crossing edges, no overlaps. All sixteen equal-size square cells. No grid lines.
+Row one, left to right: a small honey-colored cube of pine wood with wood grain, a round transparent shiny blue glass marble with a single curved turquoise swirl, a single gray iron carpenter nail lying diagonally with a flat head, a cute bright yellow hollow rubber bathtub duck toy with orange beak.
+Row two: a small smooth oval dark gray river pebble, a light tan cylindrical cork stopper tilted diagonally with flecks, a single translucent pale cyan ice cube glistening with frosty edges, a polished metallic gray iron teaspoon diagonally with bowl at top.
+Row three: one classic silver wire paper clip, a little shiny orange copper wire coil with three loops, a slim bright red aluminum soda can without writing or logo, a small mound of crystalline white table salt grains.
+Row four: TWO touching white sugar cubes, a small mound of fine golden beach sand, a small heap of uncooked white long-grain rice, a tiny mound of fine white baking soda powder.
+Make food granules a single little heap in their own cell without a plate. No plates, no bags, no spoons except at end of row two. No letters. Perfect uniform 4x4 layout.
+```

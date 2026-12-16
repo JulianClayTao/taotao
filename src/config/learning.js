@@ -37,9 +37,9 @@ export const lessons = [
         focus: '太空 · 动物 · 实验',
         name: '小小科普馆',
         path: '/learn/science',
-        description: '看图听线索，猜动物和天体。接通小灯、调彩灯、追影子、看时钟。',
+        description: '认动物、探太空，试试沉浮、磁铁、溶解、导电等 32 个材料实验。',
         keywords:
-            '科普 太空 星球 星星 科学实验 混光 电路 串联 并联 开关 物理 时间 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
+            '科普 太空 星球 星星 科学实验 混光 彩灯 影子 时钟 时间 材料 磁力 导体 水 浮力 电路 串联 并联 开关 物理 时间 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
         component: () => import('@/components/learning/ScienceLesson.vue')
     },
     {
