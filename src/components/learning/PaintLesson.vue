@@ -241,6 +241,7 @@
     import { pixelOutline } from '@/utils/pixelOutline';
     import { gallerySheets } from '@/config/gallerySheets';
     import { paper, coloringSheets } from '@/config/coloringSheets';
+    import { downloadPicture } from '@/services/learning/picture';
     import { recordStudy } from '@/services/learning/studyLog';
     import { saveDraft, readDrafts } from '@/services/learning/artDrafts';
     import SheetWorker from '@/workers/coloringSheet.js?worker';
@@ -387,18 +388,14 @@
     const paintAction = {
         async save() {
             const name = sheet.value?.name || '我的像素画';
-            let out;
             try {
-                out = await editor.value.image();
+                const out = await editor.value.image();
+                downloadPicture(out, name);
             } catch {
                 status.value = '图片保存失败，请重试。';
                 dialog.value?.showModal();
                 return;
             }
-            const link = document.createElement('a');
-            link.download = name + '.png';
-            link.href = out.toDataURL();
-            link.click();
             if (!reference.value && editor.value?.painted)
                 recordStudy('painting', selected.value, 'completed');
         }

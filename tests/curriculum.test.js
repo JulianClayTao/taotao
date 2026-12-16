@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { paths, years, validYear } from '../src/config/curriculum/paths.js';
+import { matchesTrial, describeTrial, experimentsFor } from '../src/utils/learning/evidence.js';
 import {
     arrange,
     schedule,
@@ -10,6 +11,8 @@ import {
     routeYears,
     sentencePieces
 } from '../src/utils/learning/curriculum.js';
+import { alphabet } from '../src/config/curriculum/alphabet.js';
+import { journeys } from '../src/config/curriculum/journeys.js';
 
 test('每个年级的语文、英语、科学和实践课内容可演示、重组和检验', () => {
     let count = 0;
@@ -17,7 +20,7 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
         const chapters = routeYears(path.id);
         assert.equal(chapters.length, years.length);
         for (const [grade, chapter] of chapters.entries()) {
-            assert.equal(chapter.units.length, path.id === 'english' ? 8 : 6);
+            assert.equal(chapter.units.length, { english: 8, music: 4, art: 4 }[path.id] ?? 6);
             assert.equal(new Set(chapter.keys).size, chapter.units.length);
             for (const item of chapter.units) {
                 count++;
@@ -34,18 +37,25 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
                     continue;
                 }
                 assert.ok(item.project);
-                if (path.id === 'projects') {
+                if (path.id === 'music') {
+                    assert.match(item.score, /^[0-7]{4,8}$/);
+                    continue;
+                }
+                if (path.id === 'projects' || path.id === 'art') {
                     assert.equal(item.steps.length, 3);
                     continue;
                 }
                 if (path.id === 'laboratory') assert.ok(item.lab);
-                else assert.equal(item.lines.length, 3);
+                else {
+                    assert.equal(new Set(item.lines).size, 3);
+                    assert.ok(item.clue && item.lines[item.evidence]);
+                }
                 assert.ok(item.reason && item.question);
                 assert.equal(new Set(item.choices).size, 3);
             }
         }
     }
-    assert.equal(count, 182);
+    assert.equal(count, 238);
 });
 
 test('掌握后间隔复习，重复作答不提前跳级，提示后回到待练，作品损坏时恢复其余内容', () => {
@@ -53,11 +63,18 @@ test('掌握后间隔复习，重复作答不提前跳级，提示后回到待�
     const [a, b] = chapter.keys;
     const entry = chapter.restore(chapter.keys, {
         records: {
-            [a]: { note: '小书', checks: 9, lines: [{}, null, { color: 0, d: 'M2 3 L4 5' }] },
+            [a]: {
+                note: '小书',
+                height: 9999,
+                checks: 9,
+                lines: [{}, null, { color: 0, d: 'M2 3 L4 5' }]
+            },
+            [b]: { height: 720 },
             bad: {}
         }
     });
     assert.deepEqual(entry.records[a], { note: '小书', lines: [{ color: 0, d: 'M2 3 L4 5' }] });
+    assert.equal(entry.records[b].height, 720);
     assert.equal(entry.records.bad, undefined);
     Object.assign(entry, { stars: [a], at: a });
     assert.equal(nextLesson(entry, chapter), b);
@@ -75,4 +92,55 @@ test('掌握后间隔复习，重复作答不提前跳级，提示后回到待�
     assert.equal(row.due, 13);
     assert.equal(validYear('6'), true);
     for (const id of ['07', '-1', null, 'abc', [], 3]) assert.equal(validYear(id), false);
+});
+test('所有年级的实验都有可达到的观察条件和具体记录', () => {
+    const limits = {
+        distance: [3, 11],
+        a: [0, 3],
+        b: [0, 3],
+        left: [1, 3],
+        right: [1, 3],
+        rotation: [0, 4],
+        phase: [0, 2],
+        freq: [1, 3],
+        amp: [1, 3]
+    };
+    for (const [grade, chapter] of routeYears('laboratory').entries()) {
+        for (const { lab } of chapter.units) {
+            const trials = experimentsFor(lab, grade);
+            assert.ok(trials.length);
+            for (const goal of trials) {
+                assert.ok(matchesTrial(goal, goal));
+                assert.ok(!matchesTrial(goal, {}));
+                assert.ok(describeTrial(lab, goal));
+                for (const [name, value] of Object.entries(goal)) {
+                    if (['wet', 'light'].includes(name)) {
+                        assert.equal(typeof value, 'boolean');
+                        continue;
+                    }
+                    const [min, max] = limits[name];
+                    assert.ok(value >= min && value <= max);
+                }
+            }
+        }
+    }
+});
+test('七条跨学科路线的每一站都属于对应学段，最后一站留下作品', () => {
+    assert.equal(journeys.length, years.length);
+    for (const [grade, trail] of journeys.entries()) {
+        assert.equal(trail.length, 5);
+        assert.equal(trail.at(-1)[0], 'projects');
+        for (const [id, key, tip] of trail) {
+            assert.ok(routeYears(id)[grade].keys.includes(key), key);
+            assert.ok(tip);
+        }
+    }
+});
+test('字母例词按顺序覆盖大小写字母，X 练习词尾', () => {
+    assert.equal(alphabet.length, 26);
+    for (const [i, [word, meaning]] of alphabet.entries()) {
+        assert.ok(meaning);
+        const letter = String.fromCharCode(97 + i);
+        assert.equal(i === 23 ? word.at(-1) : word[0], letter);
+    }
 });

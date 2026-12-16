@@ -2,6 +2,17 @@ function storageKey(course) {
     return 'taotao.learn.lesson.v1.' + course;
 }
 
+// 目录只需查询某个年级的进度，不加载整本教材。
+export function readYearStars(course, year) {
+    try {
+        const book = JSON.parse(localStorage.getItem(storageKey(course)));
+        const stars = book?.sections?.[year]?.stars;
+        return Array.isArray(stars) ? stars : [];
+    } catch {
+        return [];
+    }
+}
+
 export function readLesson(course, chapters) {
     let data;
     let available = true;

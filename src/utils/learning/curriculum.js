@@ -1,12 +1,13 @@
 import { calendarDay } from './coach.js';
 import { shuffled } from '../games/session.js';
+import { art, music } from '../../config/curriculum/arts.js';
 import { years } from '../../config/curriculum/paths.js';
 import { english } from '../../config/curriculum/english.js';
 import { reading } from '../../config/curriculum/reading.js';
 import { laboratory } from '../../config/curriculum/science.js';
 import { projects } from '../../config/curriculum/projects.js';
 
-const library = { english, reading, laboratory, projects };
+const library = { english, reading, laboratory, projects, art, music };
 const intervals = [1, 3, 7, 14, 30];
 
 function restore(keys, saved) {
@@ -24,7 +25,17 @@ function restore(keys, saved) {
             item.stage = row.stage;
             item.due = row.due;
         }
+        if (Array.isArray(row.evidence)) {
+            item.evidence = row.evidence
+                .filter((line) => typeof line === 'string')
+                .slice(0, 6)
+                .map((line) => line.slice(0, 120));
+        }
+        if (typeof row.tune === 'string' && /^[0-7]{4,8}$/.test(row.tune)) item.tune = row.tune;
         if (typeof row.note === 'string') item.note = row.note.slice(0, 360);
+        if (Number.isInteger(row.height) && row.height >= 240 && row.height <= 1000) {
+            item.height = row.height;
+        }
         if (Array.isArray(row.lines))
             item.lines = row.lines
                 .slice(0, 60)

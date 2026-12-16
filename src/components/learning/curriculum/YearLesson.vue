@@ -1,0 +1,676 @@
+<template>
+    <!-- 同一门课在讲解、练习和回顾时保留对应的作品 -->
+    <LessonFrame :title="path.title" class="year-room" :style="theme" tools-label="年级课程">
+        <template #settings>
+            <div class="routes">
+                <select
+                    aria-label="选择年级"
+                    :value="chapter.id"
+                    @change="deskAction.change($event.target.value)"
+                >
+                    <option v-for="item in chapters" :value="item.id" :key="item.id">{{
+                        item.name
+                    }}</option>
+                </select>
+                <button v-if="id === 'english'" @click="deskAction.abc">ABC</button>
+                <button @click="notebook = true">作品本</button>
+                <button v-if="!creative" @click="deskAction.review" :disabled="!due.length"
+                    >复习 {{ due.length }}</button
+                >
+            </div>
+        </template>
+
+        <!-- 主课堂会跟随当前课题创建新实例 -->
+        <div class="schoolwork">
+            <div class="ribbon"
+                ><h2>{{ travelling ? stop + 1 + '/5 · ' : '' }}{{ unit.title }}</h2
+                ><button v-if="canSpeak" @click="deskAction.listen">{{
+                    speechError ? '重试朗读' : '听讲解'
+                }}</button></div
+            >
+            <div class="lesson-body">
+                <template v-if="!finished">
+                    <StoryClass
+                        v-if="id === 'english' || id === 'reading'"
+                        :key="turn"
+                        :unit="unit"
+                        :grade="grade"
+                        :challenge="challenge"
+                        :sound="canSpeak"
+                        @read="deskAction.speak"
+                        @assist="deskAction.retry"
+                        @solve="deskAction.complete"
+                    />
+                    <MusicClass
+                        v-else-if="id === 'music'"
+                        :key="turn"
+                        :unit="unit"
+                        :record="record"
+                        :challenge="challenge"
+                        @edit="deskAction.changeWork"
+                        @assist="deskAction.retry"
+                        @solve="deskAction.complete"
+                    />
+                    <ScienceClass
+                        @edit="deskAction.changeWork"
+                        v-else-if="id === 'laboratory'"
+                        :key="turn"
+                        :unit="unit"
+                        :grade="grade"
+                        :challenge="challenge"
+                        @assist="deskAction.retry"
+                        @solve="deskAction.complete"
+                    />
+                    <template v-else>
+                        <div class="making">
+                            <p
+                                ><b>{{ unit.domain }}</b> · {{ unit.guide }}</p
+                            >
+                            <StudioSheet
+                                :grid="unit.grid"
+                                :title="unit.title"
+                                :key="turn"
+                                :record="record"
+                                @edit="deskAction.changeWork"
+                            />
+                            <div class="checklist"
+                                ><button
+                                    v-for="(step, i) in unit.steps"
+                                    :key="step"
+                                    :aria-pressed="!!(record.checks & (2 ** i))"
+                                    @click="deskAction.check(i)"
+                                    >{{ record.checks & (2 ** i) ? '✓' : i + 1 }} {{ step }}</button
+                                ></div
+                            >
+                            <footer
+                                ><p>{{ unit.project }}</p
+                                ><button
+                                    class="sunny"
+                                    :disabled="record.checks !== 7"
+                                    @click="deskAction.complete"
+                                    >{{ record.checks === 7 ? '完成自评' : '勾选步骤' }}</button
+                                ></footer
+                            >
+                        </div>
+                    </template>
+                </template>
+
+                <!-- 让孩子把新学的内容变成作品，再判断是否还要重练 -->
+                <div v-else class="reflection">
+                    <LessonToy :index="path.toy" />
+                    <h3>{{ praise }}</h3>
+                    <p>{{ activity }}</p>
+                    <div
+                        ><button @click="notebook = true">记下发现</button
+                        ><button @click="deskAction.again">再试一次</button>
+                        <button class="sunny" @click="deskAction.next">{{ nextLabel }}</button></div
+                    >
+                    <small>{{ nextReview }}</small>
+                </div>
+            </div>
+            <small class="notice" role="status" v-if="!saved || speechError">{{
+                !saved ? '暂时只在本页保留进度' : speechError
+            }}</small>
+        </div>
+
+        <template #tools>
+            <div class="plan">
+                <header
+                    ><b>{{ chapter.name }} · {{ path.name }}</b
+                    ><strong
+                        >★ {{ section.stars.length }} / {{ chapter.keys.length }}</strong
+                    ></header
+                >
+                <p>{{ outcomes[grade][pathIndex] }}</p>
+                <div class="switches" v-if="!creative">
+                    <button :aria-pressed="!challenge" @click="deskAction.start(false)"
+                        >跟着学</button
+                    >
+                    <button :aria-pressed="challenge" @click="deskAction.start(true)"
+                        >自己挑战</button
+                    >
+                </div>
+                <nav
+                    ><button
+                        v-for="(key, i) in chapter.keys"
+                        :key="key"
+                        :aria-current="key === section.at ? 'step' : undefined"
+                        @click="deskAction.open(key)"
+                    >
+                        <span>{{ i + 1 }}　{{ key }}</span
+                        ><em>{{
+                            due.includes(key) ? '复习' : section.stars.includes(key) ? '★' : '›'
+                        }}</em>
+                    </button></nav
+                >
+                <select
+                    aria-label="选择课题"
+                    :value="section.at"
+                    @change="deskAction.open($event.target.value)"
+                >
+                    <option v-for="(key, i) in chapter.keys" :key="key" :value="key"
+                        >{{ i + 1 }} · {{ key }}
+                        {{
+                            due.includes(key) ? '复习' : section.stars.includes(key) ? '★' : ''
+                        }}</option
+                    >
+                </select>
+            </div>
+        </template>
+    </LessonFrame>
+
+    <LetterPlay v-if="letters" @close="letters = false" />
+
+    <!-- 课题笔记按年级与科目保存，切换到旧作品不影响正在做的题 -->
+    <CodeDialog v-if="notebook" class="portfolio" title="我的作品本" @close="notebook = false">
+        <select aria-label="查看作品" v-model="workTitle"
+            ><option v-for="key in chapter.keys" :key="key" :value="key"
+                >{{ key }}
+                {{
+                    section.records[key]?.note ||
+                    section.records[key]?.lines?.length ||
+                    section.records[key]?.tune ||
+                    section.records[key]?.evidence
+                        ? '✎'
+                        : ''
+                }}</option
+            ></select
+        >
+        <div class="observations" v-if="section.records[workTitle]?.evidence"
+            ><strong>我的实验记录</strong
+            ><p v-for="(line, i) in section.records[workTitle].evidence" :key="i">{{
+                line
+            }}</p></div
+        >
+        <p>{{ chapter.units[chapter.keys.indexOf(workTitle)].project || transfer[grade] }}</p>
+        <StudioSheet
+            :key="workTitle"
+            :title="workTitle"
+            :record="section.records[workTitle] || {}"
+            @edit="deskAction.changeWork($event, workTitle)"
+        />
+        <small>{{
+            saved ? '随时保存在本机 · 可以画下来或写下来' : '未能保存，仅在本页保留'
+        }}</small>
+    </CodeDialog>
+</template>
+<script setup>
+    import { ref, watch, computed } from 'vue';
+    import { useRoute, useRouter } from 'vue-router';
+
+    import LessonToy from '../LessonToy.vue';
+    import LetterPlay from './LetterPlay.vue';
+    import MusicClass from './MusicClass.vue';
+    import StoryClass from './StoryClass.vue';
+    import StudioSheet from './StudioSheet.vue';
+    import LessonFrame from '../LessonFrame.vue';
+    import ScienceClass from './ScienceClass.vue';
+    import CodeDialog from '../coding/CodeDialog.vue';
+
+    import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { calendarDay } from '@/utils/learning/coach';
+    import { paths, outcomes, transfer, validYear } from '@/config/curriculum/paths';
+    import { useLessonProgress } from '@/hooks/useLessonProgress';
+    import { saveYear, selectedYear } from '@/services/learning/years';
+    import { schedule, dueTitles, nextLesson, routeYears } from '@/utils/learning/curriculum';
+    import { journeys } from '@/config/curriculum/journeys';
+    import { recordStudy } from '@/services/learning/studyLog';
+
+    const route = useRoute();
+    const router = useRouter();
+    const id = route.name;
+    const creative = ['art', 'projects'].includes(id);
+    const pathIndex = paths.findIndex((item) => item.id === id);
+    const path = paths[pathIndex];
+
+    const chapters = routeYears(id);
+    const { section, position, chapter, saved, progressAction } = useLessonProgress(id, chapters);
+    const { canSpeak, speechError, voiceAction } = useLessonVoice();
+    const turn = ref(0);
+    const challenge = ref(false);
+    const helped = ref(false);
+    const finished = ref(false);
+    const letters = ref(false);
+    const notebook = ref(false);
+    const workTitle = ref('');
+    const today = ref(calendarDay());
+    const grade = computed(() => Number(chapter.value.id));
+    const trail = computed(() => journeys[grade.value]);
+    const stop = computed(() => {
+        const value = route.query.trip;
+        return typeof value === 'string' && /^[0-4]$/.test(value) ? Number(value) : -1;
+    });
+    const travelling = computed(() => {
+        const item = trail.value[stop.value];
+        return item && id === item[0] && section.value.at === item[1];
+    });
+    const theme = computed(() => ({
+        '--tint': path.tint,
+        '--accent': path.ink,
+        '--wash': '#fffae7'
+    }));
+    const unit = computed(() => chapter.value.units[position.value]);
+    const record = computed(() => section.value.records[section.value.at] || {});
+    const due = computed(() => dueTitles(section.value, today.value));
+    const activity = computed(() =>
+        travelling.value ? trail.value[stop.value][2] : unit.value.project || transfer[grade.value]
+    );
+    const nextKey = computed(() => nextLesson(section.value, chapter.value));
+    const praise = computed(() => {
+        if (creative) return '作品自评完成';
+        return helped.value ? '跟着提示完成啦' : '独立完成啦！';
+    });
+    const nextLabel = computed(() => {
+        if (travelling.value) return stop.value === 4 ? '回学习馆' : '下一站 ›';
+        if (nextKey.value) return '下一课 ›';
+        if (grade.value < 6) return '下一年级';
+        return '回学习馆';
+    });
+    const nextReview = computed(() => {
+        if (creative) return '请家人看作品，听一条建议，再改一处。';
+        const days = record.value.due - today.value;
+        return days > 0
+            ? days + ' 天后再来，看看还能不能自己完成。'
+            : '这课已加入复习，下次试着独立完成。';
+    });
+
+    watch(
+        () => [route.query.year, route.query.trip],
+        ([requested]) => {
+            if (route.name !== id) return;
+            const year = validYear(requested) ? requested : selectedYear();
+            const item = journeys[year][stop.value];
+            progressAction.open(year, item?.[0] === id ? item[1] : undefined);
+            saveYear(year);
+            workTitle.value = section.value.at;
+            turn.value++;
+            finished.value = false;
+            helped.value = false;
+        },
+        { immediate: true }
+    );
+    watch(notebook, (value) => {
+        if (value) workTitle.value = section.value.at;
+    });
+    const deskAction = {
+        abc() {
+            voiceAction.stop();
+            letters.value = true;
+        },
+        change(year) {
+            if (!validYear(year)) return;
+            progressAction.open(year);
+            saveYear(year);
+            deskAction.start(false);
+            router.replace({ query: { year } });
+        },
+        open(title) {
+            progressAction.open(chapter.value.id, title);
+            deskAction.start(challenge.value);
+        },
+        start(test) {
+            voiceAction.stop();
+            finished.value = false;
+            challenge.value = test;
+            helped.value = false;
+            notebook.value = false;
+            today.value = calendarDay();
+            turn.value++;
+        },
+        speak(text, slow = false) {
+            voiceAction.play(text, false, 'en-US', slow ? 0.62 : 0.88);
+        },
+        listen() {
+            const item = unit.value;
+            const words = [item.guide, ...(item.steps || []), item.question].filter(Boolean);
+            if (item.lines) words.splice(1, 0, ...item.lines);
+            voiceAction.play(finished.value ? activity.value : words.join('。'));
+        },
+        changeWork(patch, title = section.value.at) {
+            const rows = section.value.records;
+            rows[title] = { ...rows[title], ...patch };
+        },
+        check(index) {
+            deskAction.changeWork({ checks: (record.value.checks || 0) ^ (2 ** index) });
+        },
+        retry() {
+            if (helped.value) return;
+            helped.value = true;
+            today.value = calendarDay();
+            const row = { ...record.value };
+            schedule(row, false, today.value);
+            deskAction.changeWork(row);
+            progressAction.retry();
+        },
+        complete() {
+            if (finished.value) return;
+            voiceAction.stop();
+            today.value = calendarDay();
+            if (!creative) {
+                const row = { ...record.value };
+                schedule(row, !helped.value, today.value);
+                deskAction.changeWork(row);
+                recordStudy(
+                    id,
+                    chapter.value.id + '-' + section.value.at,
+                    helped.value ? 'guided' : 'independent'
+                );
+            }
+            progressAction.earn();
+            finished.value = true;
+        },
+        review() {
+            if (!due.value.length) return;
+            progressAction.open(chapter.value.id, due.value[0]);
+            deskAction.start(true);
+        },
+        again() {
+            deskAction.start(!creative);
+        },
+        next() {
+            if (travelling.value) {
+                const index = stop.value + 1;
+                const next = trail.value[index];
+                if (!next) return router.push('/learn');
+                return router.push({
+                    name: next[0],
+                    query: { year: chapter.value.id, trip: String(index) }
+                });
+            }
+            if (nextKey.value) deskAction.open(nextKey.value);
+            else if (grade.value < 6) deskAction.change(String(grade.value + 1));
+            else router.push('/learn');
+        }
+    };
+</script>
+<style scoped lang="scss">
+    .year-room.school.activity {
+        :deep(.lesson-main) {
+            overflow: hidden;
+        }
+        :deep(.lesson-heading h1) {
+            font-size: clamp(19px, 2.1vw, 32px);
+        }
+        select {
+            font: 700 16px/1.2 var(--type);
+        }
+        button:disabled {
+            opacity: 0.55;
+        }
+        .schoolwork,
+        .plan {
+            height: 100%;
+            display: grid;
+            gap: var(--gap);
+            min-width: 0;
+        }
+        @media (max-height: 520px) and (min-width: 481px) and (max-width: 560px) {
+            &.school.activity .routes {
+                button {
+                    font-size: 11px;
+                    padding-inline: 1px;
+                }
+                select {
+                    max-width: 58px;
+                }
+                margin-left: 92px;
+            }
+        }
+        .schoolwork {
+            grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+            position: relative;
+            .ribbon h2 {
+                font-size: clamp(18px, 2.1vw, 30px);
+                margin: 0;
+            }
+            .notice {
+                position: absolute;
+                left: 40%;
+                top: 0;
+                background: #fff2ba;
+                z-index: 3;
+                border-radius: 8px;
+                padding: 3px;
+            }
+            .lesson-body {
+                min-height: 0;
+                min-width: 0;
+                container-type: size;
+            }
+        }
+        .plan {
+            grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr);
+            align-content: start;
+            header,
+            nav button,
+            .switches {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                justify-content: space-between;
+            }
+            header {
+                font-size: clamp(15px, 1.4vw, 22px);
+                strong {
+                    color: var(--accent);
+                }
+            }
+            p {
+                font-size: clamp(14px, 1.15vw, 18px);
+                color: #526b71;
+            }
+            .switches button {
+                flex: 1;
+                padding-inline: 3px;
+            }
+            nav {
+                grid-row: 4;
+                display: grid;
+                grid-auto-rows: minmax(0, 1fr);
+                gap: 7px;
+                button {
+                    min-height: 0;
+                    text-align: left;
+                    font-size: clamp(14px, 1.2vw, 20px);
+                    em {
+                        font-style: normal;
+                        font-size: 0.82em;
+                    }
+                }
+            }
+            select {
+                display: none;
+                min-width: 0;
+            }
+        }
+        .making,
+        .reflection {
+            height: 100%;
+            display: grid;
+            gap: var(--gap);
+            text-align: center;
+            align-content: center;
+            p {
+                font-size: clamp(14px, 1.35vw, 22px);
+            }
+        }
+        .making {
+            grid-template: auto minmax(0, 1fr) auto auto/minmax(0, 1fr);
+            .checklist,
+            footer {
+                display: flex;
+                align-items: center;
+                gap: var(--gap);
+            }
+            .checklist button {
+                flex: 1;
+                align-self: stretch;
+                padding-inline: 4px;
+            }
+            footer {
+                justify-content: space-between;
+                button {
+                    flex-shrink: 0;
+                }
+            }
+        }
+        .reflection {
+            justify-items: center;
+            border-radius: 24px;
+            padding: 8px;
+            background: radial-gradient(white, var(--tint));
+            svg {
+                width: min(35cqh, 55cqw);
+            }
+            h3 {
+                font-size: clamp(18px, 2vw, 29px);
+            }
+            div {
+                display: flex;
+                gap: 8px;
+            }
+        }
+        @media (max-height: 680px), (max-width: 850px) {
+            .plan {
+                grid-template: auto auto auto auto/minmax(0, 1fr);
+                align-content: center;
+                nav {
+                    display: none;
+                }
+                select {
+                    display: block;
+                    width: 100%;
+                }
+            }
+        }
+        @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+            .plan {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                p,
+                header {
+                    display: none;
+                }
+                select {
+                    flex: 1;
+                    max-width: 100%;
+                    font-size: 13px;
+                    padding-inline: 2px;
+                }
+                .switches button {
+                    min-width: 60px;
+                    font-size: 13px;
+                }
+            }
+        }
+        @media (max-height: 520px) and (min-width: 481px) {
+            &.school.activity :deep(.lesson-heading h1) {
+                display: none;
+            }
+            &.school.activity :deep(.lesson-spread) {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            &.school.activity :deep(.lesson-spread .lesson-side) {
+                padding: 0;
+                background: transparent;
+                position: absolute;
+                right: 6px;
+                top: 6px;
+            }
+            :deep(.sheet) {
+                position: relative;
+            }
+            &.school.activity .routes {
+                justify-self: start;
+                margin-left: 99px;
+                button {
+                    font-size: 12px;
+                    padding-inline: 3px;
+                }
+                font-size: 12px;
+                select {
+                    font-size: 12px;
+                    padding-inline: 1px;
+                }
+            }
+            .plan {
+                display: flex;
+                align-items: center;
+                gap: 2px;
+                p,
+                header {
+                    display: none;
+                }
+                select {
+                    max-width: 18vw;
+                    font-size: 12px;
+                    padding-inline: 1px;
+                }
+                .switches {
+                    gap: 2px;
+                    button {
+                        font-size: 11px;
+                        min-width: 40px;
+                        padding-inline: 1px;
+                        white-space: nowrap;
+                    }
+                }
+            }
+            .schoolwork .ribbon {
+                h2 {
+                    font-size: 15px;
+                }
+                button {
+                    min-height: 24px;
+                    font-size: 12px;
+                }
+            }
+            .reflection {
+                gap: 4px;
+                svg {
+                    width: 25cqh;
+                }
+            }
+        }
+        @container (max-height:380px) {
+            .making {
+                gap: 5px;
+                p,
+                .checklist button,
+                footer button {
+                    font-size: 12px;
+                }
+            }
+            .reflection {
+                gap: 4px;
+                button {
+                    padding-inline: 6px;
+                    font-size: 13px;
+                }
+            }
+        }
+    }
+    .portfolio {
+        --gap: 10px;
+        --tap: 36px;
+        --ink: #23434b;
+        --accent: #246e66;
+        --tint: #d2f2ec;
+        .observations {
+            padding: 10px;
+            border-radius: 14px;
+            background: #e2f3ff;
+            font-size: 14px;
+        }
+        :deep(.studio) {
+            height: clamp(250px, 50dvh, 450px);
+        }
+        select,
+        button {
+            min-height: 36px;
+            font-size: 16px;
+            border-radius: 12px;
+        }
+    }
+</style>

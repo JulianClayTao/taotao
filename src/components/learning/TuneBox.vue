@@ -56,6 +56,7 @@
     import { ref, computed, onBeforeUnmount } from 'vue';
 
     import { notes } from '@/config/playground';
+    import { playNote } from '@/services/learning/piano';
 
     const props = defineProps({ puzzle: { type: String, required: true } });
     const demo = [...props.puzzle].map(Number);
@@ -92,16 +93,7 @@
                         muted.value = true;
                     });
                 }
-                const now = audio.currentTime;
-                const oscillator = audio.createOscillator();
-                const gain = audio.createGain();
-                oscillator.frequency.value = notes.find((item) => item.number === number).hz;
-                gain.gain.setValueAtTime(0, now);
-                gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
-                oscillator.connect(gain).connect(audio.destination);
-                oscillator.start();
-                oscillator.stop(now + 0.37);
+                playNote(audio, notes.find((item) => item.number === number).hz);
             } catch {
                 muted.value = true;
             }

@@ -234,6 +234,7 @@
 </template>
 <script setup>
     import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
+    import { useRoute } from 'vue-router';
     import { Headset } from '@element-plus/icons-vue';
 
     import DuckPond from './DuckPond.vue';
@@ -254,6 +255,7 @@
     import { mixedCourse, remainderCourse } from '@/config/operations';
     import { gradeCourse } from '@/config/primaryMath';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
+    import { validYear } from '@/config/curriculum/paths';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
     import { gradeTasks } from '@/utils/learning/gradePlan';
     import { pondRound } from '@/utils/learning/pondRound';
@@ -288,6 +290,7 @@
         'numbers',
         chapters
     );
+    const requestedYear = useRoute().query.year;
     const modeIndex = modes.indexOf(book.sections[pond].at);
     const adding = ref(modeIndex % 2 === 0);
     const level = ref(Math.floor(modeIndex / 2));
@@ -356,6 +359,15 @@
             return `原来有 ${round.value.start} 只，现在有 ${round.value.result} 只。${verb}了几只呢？`;
         return `${verb}了 ${round.value.change} 只。点一点现在池里的每只小鸭，再选出数量。`;
     });
+
+    // 学科入口优先回到本年级上次的题。
+    if (validYear(requestedYear)) {
+        const items = gradeTasks.filter((task) => task.grade === Number(requestedYear));
+        const savedGrade = book.sections[gradeCourse];
+        const active = items.find((item) => item.key === savedGrade.at);
+        const next = items.find((item) => !savedGrade.stars.includes(item.key));
+        progressAction.open(gradeCourse, (active ?? next ?? items[0]).key);
+    }
 
     onBeforeUnmount(() => audio?.close().catch(() => {}));
 

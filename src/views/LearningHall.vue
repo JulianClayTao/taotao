@@ -18,6 +18,7 @@
             <section ref="results" class="lesson-results" tabindex="0" aria-label="学习活动">
                 <!-- 同一份今日练习可以多次返回，搜索时让出空间 -->
                 <StudyDesk v-if="!keyword.trim()" />
+                <YearShelf v-if="!keyword.trim()" @open="catalogAction.open" />
                 <div class="chapter">
                     <h2>{{ keyword.trim() ? '搜索结果' : '探索课程' }}</h2>
                     <span aria-live="polite">{{ visibleLessons.length }} 门</span>
@@ -66,9 +67,11 @@
     import LessonToy from '@/components/learning/LessonToy.vue';
     import StudyDesk from '@/components/learning/StudyDesk.vue';
     import LessonFrame from '@/components/learning/LessonFrame.vue';
+    import YearShelf from '@/components/learning/curriculum/YearShelf.vue';
 
     import { lessons } from '@/config/learning';
     import { useEntryPassage } from '@/hooks/useEntryPassage';
+    import { paths } from '@/config/curriculum/paths';
 
     const router = useRouter();
     const history = router.options.history;
@@ -79,6 +82,7 @@
 
     const visibleLessons = computed(() => {
         const query = keyword.value.trim().toLowerCase();
+        if (!query) return lessons.filter((lesson) => !paths.some((item) => item.id === lesson.id));
         return lessons.filter((lesson) =>
             [lesson.name, lesson.description, lesson.keywords, lesson.platform, lesson.focus]
                 .join(' ')
@@ -90,9 +94,9 @@
     onMounted(() => {
         if (!saved) return;
         results.value.scrollTop = saved.top;
-        const link = Array.from(results.value.querySelectorAll('.book')).find(
-            (item) => item.getAttribute('href') === saved.path
-        );
+        const link = Array.from(
+            results.value.querySelectorAll('.book,.subject,.subject-link')
+        ).find((item) => item.getAttribute('href') === saved.path);
         link?.focus({ preventScroll: true });
     });
 

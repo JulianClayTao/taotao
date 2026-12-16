@@ -1,3 +1,5 @@
+import { paths } from './curriculum/paths.js';
+
 export const lessons = [
     {
         id: 'adventure',
@@ -108,5 +110,15 @@ export const lessons = [
         keywords:
             '冰块 潮汐 海边 蒲公英 雨后 影子 种向日葵 蝴蝶变身 毛毛虫 水滴旅行 水循环 排一排 猜一猜',
         component: () => import('@/components/learning/NatureLesson.vue')
-    }
+    },
+    ...paths.map(({ id, title, toy, tint, ink, focus, description, keywords }) => ({
+        id,
+        name: title,
+        artwork: { toy, tint, ink },
+        focus,
+        description,
+        keywords: keywords + ' 成长实验室 试验区 年级课',
+        path: '/learn/' + id,
+        component: () => import('@/components/learning/curriculum/YearLesson.vue')
+    }))
 ];

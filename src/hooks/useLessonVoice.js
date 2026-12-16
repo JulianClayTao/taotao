@@ -6,19 +6,22 @@ export function useLessonVoice() {
     let utterance = null;
 
     const voiceAction = {
-        play(text, enqueue = false) {
+        play(text, enqueue = false, language = 'zh-CN', rate = 0.85) {
             if (!enqueue) voiceAction.stop();
             if (!canSpeak) return;
             const speech = new SpeechSynthesisUtterance(text);
-            speech.lang = 'zh-CN';
-            speech.rate = 0.85;
+            speech.lang = language;
+            speech.rate = rate;
             speech.onend = () => {
                 if (utterance === speech) utterance = null;
             };
             speech.onerror = () => {
                 if (utterance !== speech) return;
                 utterance = null;
-                speechError.value = '当前设备暂时无法朗读中文。';
+                speechError.value =
+                    language === 'en-US'
+                        ? '当前设备暂时无法朗读英文。'
+                        : '当前设备暂时无法朗读中文。';
             };
             utterance = speech;
             window.speechSynthesis.speak(speech);
