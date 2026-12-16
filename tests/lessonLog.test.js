@@ -96,3 +96,13 @@ test('六册诗集每册有四幅不同的画，补句和诗意逐句对应', ()
     }
     assert.equal(pictures.size, 24);
 });
+
+test('分点心覆盖两人三人、整分和有余数，盘子足够大', () => {
+    const picnic = marketGames.find((item) => item.share);
+    assert.equal(picnic.items.length, 12);
+    assert.ok(picnic.items.some(({ total, count }) => total % count === 2));
+    for (const { count, total } of picnic.items) {
+        assert.ok(count === 2 || count === 3);
+        assert.ok(Math.floor(total / count) > 0 && Math.floor(total / count) <= 6);
+    }
+});

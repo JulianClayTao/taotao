@@ -36,9 +36,9 @@ export const lessons = [
         focus: '太空 · 动物 · 实验',
         name: '小小科普馆',
         path: '/learn/science',
-        description: '看图听线索，猜动物和天体。调彩灯，放大影子，学看时钟。',
+        description: '看图听线索，猜动物和天体。接通小灯、调彩灯、追影子、看时钟。',
         keywords:
-            '科普 太空 星球 星星 科学实验 混光 物理 时间 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
+            '科普 太空 星球 星星 科学实验 混光 电路 串联 并联 开关 物理 时间 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
         component: () => import('@/components/learning/ScienceLesson.vue')
     },
     {
@@ -65,7 +65,7 @@ export const lessons = [
         focus: '数数 · 加减 · 规律',
         name: '数学启蒙',
         path: '/learn/numbers',
-        description: '小鸭池塘学加减、猜变化，水果摊比多少、凑十，串珠找规律。',
+        description: '小鸭池塘学加减、猜变化，数水果、找规律，给小动物平均分点心。',
         component: () => import('@/components/learning/NumberLesson.vue')
     },
     {

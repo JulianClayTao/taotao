@@ -14,8 +14,19 @@
         </template>
 
         <!-- 问题用本课图鉴出题，答案揭晓后可回到对应图解 -->
+        <CircuitLab
+            v-if="tab === 5"
+            :key="position"
+            :task="circuits[position]"
+            :can-speak="canSpeak"
+            @earn="progressAction.earn()"
+            @retry="progressAction.retry()"
+            @next="labAction.circuit((position + 1) % circuits.length)"
+            @speak="voiceAction.play"
+            @stop="voiceAction.stop"
+        />
         <QuestTask
-            v-if="quiz"
+            v-else-if="quiz"
             :key="task.art + '-' + difficulty"
             :id="routes[tab]"
             :task="task"
@@ -116,7 +127,21 @@
 
         <!-- 选图和实验预设都能反复操作 -->
         <template #tools>
-            <section v-if="quiz" class="detective">
+            <section v-if="tab === 5" class="wiring">
+                <h2>小灯实验室 ★ {{ section.stars.length }} / {{ circuits.length }}</h2>
+                <div>
+                    <button
+                        v-for="(item, i) in circuits"
+                        :key="item.name"
+                        :aria-pressed="i === position"
+                        @click="labAction.circuit(i)"
+                        >{{ item.name
+                        }}<span v-if="section.stars.includes(item.name)"> ✓</span></button
+                    >
+                </div>
+                <p>{{ speechError || '点开关，顺着金色的线找一找完整的回路。' }}</p>
+            </section>
+            <section v-else-if="quiz" class="detective">
                 <div class="difficulty" role="group" aria-label="猜谜难度">
                     <button
                         v-for="(name, i) in tiers"
@@ -183,10 +208,12 @@
     import { Headset } from '@element-plus/icons-vue';
 
     import QuestTask from './QuestTask.vue';
+    import CircuitLab from './CircuitLab.vue';
     import LightStage from './LightStage.vue';
     import QuestToken from './QuestToken.vue';
     import LessonFrame from './LessonFrame.vue';
 
+    import { circuits } from '@/config/circuits';
     import { lamps, colors, lightNames } from '@/config/lightLab';
     import { islands } from '@/config/adventure';
     import { sky, animals } from '@/config/discovery';
@@ -195,7 +222,7 @@
     import { clockText, discovery } from '@/utils/learning/mission';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
 
-    const topics = ['动物', '太空', '混光', '影子', '时间'];
+    const topics = ['动物', '太空', '混光', '影子', '时间', '电路'];
     const routes = ['zoo', 'space', 'lamp', 'lamp', 'time'];
     const tiers = ['看图', '线索', '推理'];
     const presets = [
@@ -221,12 +248,13 @@
         const keys = items.map((item) => item[0]);
         return ['', ...tiers].map((name) => ({ id: topics[i] + name, keys }));
     });
+    chapters.push({ id: topics[5], keys: circuits.map((item) => item.name) });
     const router = useRouter();
     const { book, section, position, saved, progressAction } = useLessonProgress(
         'science',
         chapters
     );
-    const tab = ref(book.active.startsWith(topics[1]) ? 1 : 0);
+    const tab = ref(topics.findIndex((name) => book.active.startsWith(name)));
     const solved = ref(false);
     const missed = ref(false);
     const lights = ref(3);
@@ -279,6 +307,11 @@
     watch([tab, position, lights, minutes, distance], voiceAction.stop);
 
     const labAction = {
+        circuit(index) {
+            voiceAction.stop();
+            progressAction.open(topics[5], circuits[index].name);
+        },
+
         switchTo(i) {
             voiceAction.stop();
             if (i < 2) {
@@ -286,6 +319,7 @@
                     tab.value === i && quiz.value && solved.value ? section.value.at : undefined;
                 progressAction.open(topics[i], at);
             }
+            if (i === 5) progressAction.open(topics[i]);
             tab.value = i;
         },
 
@@ -341,6 +375,53 @@
         --tint: #ebe5ff;
         --accent: #654ca4;
         --ink: #3c3961;
+        .wiring {
+            display: grid;
+            align-content: center;
+            height: 100%;
+            gap: var(--gap);
+            div {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: var(--gap);
+            }
+            button {
+                min-height: clamp(38px, 8vh, 72px);
+                font-size: clamp(13px, 1.2vw, 19px);
+                padding-inline: 2px;
+            }
+            p {
+                font-size: 15px;
+                line-height: 1.6;
+            }
+            @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+                div {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 6px;
+                }
+                button {
+                    min-height: 36px;
+                    font-size: clamp(11px, 3.2vw, 15px);
+                }
+                p {
+                    display: none;
+                }
+            }
+            @media (max-height: 520px) {
+                button {
+                    min-height: 32px;
+                }
+                p {
+                    display: none;
+                }
+            }
+        }
+        @media (max-width: 990px) {
+            .routes button {
+                padding-inline: 4px;
+                font-size: clamp(12px, 1.6vw, 15px);
+            }
+        }
         .tools,
         .difficulty {
             display: flex;

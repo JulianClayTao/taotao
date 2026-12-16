@@ -21,8 +21,9 @@
 
         <!-- 水果摊动手练习 -->
         <KeepAlive>
-            <MathMarket
+            <component
                 v-if="game"
+                :is="game.share ? PicnicShare : MathMarket"
                 :key="game.name"
                 :game="game"
                 :initial-round="initialRound"
@@ -151,6 +152,7 @@
     import DuckPond from './DuckPond.vue';
     import MathMarket from './MathMarket.vue';
     import LessonFrame from './LessonFrame.vue';
+    import PicnicShare from './PicnicShare.vue';
 
     import { marketGames } from '@/config/mathMarket';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
@@ -439,6 +441,12 @@
                         }
                     }
                 }
+            }
+        }
+        @media (max-width: 1100px) {
+            .routes button {
+                padding-inline: 3px;
+                font-size: clamp(12px, 1.55vw, 16px);
             }
         }
         .guide {
