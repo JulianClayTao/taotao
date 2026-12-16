@@ -47,7 +47,7 @@ function courseGroup(path, year, day) {
     const due = new Set(dueTitles(section, day));
     const lessons = chapter.keys.map((title, index) => {
         const record = section.records[title] || {};
-        const link = lessonLink(path.id, year, title);
+        const link = lessonLink(path.id, year, title, record.scratch ? 'work' : undefined);
         const done = section.stars.includes(title);
         const review = [];
         if (due.has(title) && !['projects', 'art'].includes(path.id)) {
@@ -68,6 +68,7 @@ function courseGroup(path, year, day) {
         let detail = done ? '已完成' : '试一试';
         if (!done && (work || record.checks)) detail = '接着做';
         if (record.stage && record.due > day) detail = record.due - day + ' 天后复习';
+        if (record.scratch) detail = '接着创作';
         return {
             title,
             done,

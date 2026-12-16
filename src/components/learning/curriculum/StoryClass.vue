@@ -69,6 +69,7 @@
 
     import LessonToy from '../LessonToy.vue';
 
+    import { shuffled } from '@/utils/games/session';
     import { arrange, sentencePieces } from '@/utils/learning/curriculum';
 
     const props = defineProps({
@@ -80,16 +81,16 @@
     const { unit, grade } = props;
     const english = !!unit.cards;
     const source = unit.cards || unit.lines;
-    const order = arrange([0, 1, 2]);
+    const order = shuffled([0, 1, 2]);
     const cursor = ref(props.challenge && english ? order[0] : 0);
     const phase = ref(props.challenge && english ? 'quiz' : 'show');
     const round = ref(0);
     const sequence = ref(0);
-    const clues = english ? [] : arrange(unit.lines);
+    const clues = english ? [] : shuffled(unit.lines);
     const wrong = ref('');
     const used = ref([]);
     const suggested = ref(false);
-    const choices = arrange(english ? unit.cards.map((pair) => pair[1]) : unit.choices);
+    const choices = shuffled(english ? unit.cards.map((pair) => pair[1]) : unit.choices);
     const emit = defineEmits(['read', 'assist', 'solve']);
     const actor = computed(() => (english ? [10, 4, 1][cursor.value] : [4, 5, 11][cursor.value]));
     const sentence = computed(() => (english ? unit.cards[cursor.value][0] : ''));

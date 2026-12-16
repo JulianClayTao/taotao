@@ -19,6 +19,8 @@ function restore(keys, saved, units, grade) {
         if (!row || typeof row !== 'object') continue;
         const item = {};
         const unit = units[index];
+        // 未收录的自由创作单独保留，不能覆盖作品展里的版本。
+        if (validDraft(unit, { code: row.scratch })) item.scratch = row.scratch;
         if (validDraft(unit, row.draft)) {
             item.draft = { code: row.draft.code, kind: unit.kind, grade };
         }
@@ -95,7 +97,9 @@ export function schedule(row, independent, day = calendarDay()) {
     row.due = day + intervals[index];
 }
 
+// 拼句与排序必须打乱原序。选择题直接使用 shuffled，以免把正确选项推向某个位置。
 export function arrange(items) {
+    if (items.length < 2) return [...items];
     const mixed = shuffled(items);
     if (mixed.every((item, i) => item === items[i])) mixed.push(mixed.shift());
     return mixed;

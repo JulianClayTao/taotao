@@ -58,7 +58,8 @@
         unit: { type: Object, required: true },
         record: { type: Object, required: true },
         challenge: Boolean,
-        compose: Boolean
+        compose: Boolean,
+        saved: Boolean
     });
     const colors = [
         '#edd9bd',
@@ -89,7 +90,7 @@
             : '听一听示范，再按琴键。休表示空一拍。'
     );
     if (props.compose) message.value = '点选一拍，再按键改写。点「播我的」听听看。';
-    const emit = defineEmits(['edit', 'assist', 'solve']);
+    const emit = defineEmits(['edit', 'assist', 'solve', 'mode']);
     // 挑战时只给出节拍，无法发声时仍能看键学习。
     const byEar = computed(() => props.challenge && playing.value && demo.value && !muted.value);
     const score = computed(() => (creative.value ? melody.value : exercise.value));
@@ -98,11 +99,10 @@
         switchTo(create) {
             melodyAction.stop();
             creative.value = create;
+            emit('mode', create);
             error.value = -1;
             cursor.value = 0;
-            message.value = create
-                ? '每次改动都会在本机保留。换一拍试试！'
-                : '点选一拍，再按键替换。';
+            message.value = create ? '换一拍试试，再听一听自己的旋律。' : '点选一拍，再按键替换。';
         },
         tempo() {
             melodyAction.stop();
@@ -136,7 +136,10 @@
                     message.value = '乐谱里只有休止符，先选一个音听听吧。';
                     return;
                 }
-                message.value = '点「播我的」听完整旋律，随时可以再改。';
+                emit('edit', { tune: melody.value.join(''), tempo: speed.value });
+                message.value = props.saved
+                    ? '作品已留在本机，点「播我的」听听看。'
+                    : '暂时无法保存，请留在本页。';
                 return;
             }
             error.value = target.findIndex((n, i) => n !== exercise.value[i]);

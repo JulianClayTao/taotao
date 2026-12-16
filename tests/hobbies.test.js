@@ -88,15 +88,16 @@ test('恢复创作时按课题检查长度和取值，忽略错误类型与年�
     const [a, b, c, d] = chapter.keys;
     const stored = chapter.restore(chapter.keys, {
         records: {
-            [a]: { draft: { code: '0101' } },
+            [a]: { draft: { code: '0101' }, scratch: '0010' },
             [b]: { evidence: ['第一组', 1] },
-            [c]: { draft: { code: '0122' }, note: '留住我的笔记' },
-            [d]: { draft: { code: '1240', kind: 'loom', grade: 6 } }
+            [c]: { draft: { code: '0122' }, scratch: '0009', note: '留住我的笔记' },
+            [d]: { draft: { code: '1240', kind: 'loom', grade: 6 }, scratch: '0124' }
         }
     });
     assert.deepEqual(stored.records[a], {});
     assert.deepEqual(stored.records[b].evidence, ['第一组']);
     assert.deepEqual(stored.records[c], { note: '留住我的笔记' });
+    assert.equal(stored.records[d].scratch, '0124');
     assert.deepEqual(stored.records[d].draft, { code: '1240', grade: 0, kind: 'flight' });
     assert.equal(validDraft(chapter.units[3], { code: '1555' }), false);
     assert.equal(validDraft(chapter.units[3], { code: '12345' }), false);

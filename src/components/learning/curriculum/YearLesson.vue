@@ -69,6 +69,8 @@
                         :challenge="challenge"
                         :record="record"
                         :creating="creating"
+                        :saved="saved"
+                        @mode="creating = $event"
                         @edit="deskAction.changeWork"
                         @assist="deskAction.retry"
                         @solve="deskAction.complete"
@@ -76,6 +78,8 @@
                     <MusicClass
                         v-else-if="id === 'music'"
                         :compose="compose"
+                        :saved="saved"
+                        @mode="compose = $event"
                         :key="turn"
                         :unit="unit"
                         :record="record"
@@ -306,7 +310,7 @@
             const review = route.query.mode === 'review' && route.query.topic === title;
             place.mode = review ? 'review' : 'challenge';
         }
-        if (creating.value || compose.value) place.mode = 'work';
+        if (creating.value || compose.value) place.mode = 'create';
         return place;
     });
     const theme = computed(() => ({
@@ -355,8 +359,10 @@
             challenge.value =
                 (direct || travelling.value) && !creative && ['review', 'challenge'].includes(mode);
             const showWork = direct && mode === 'work';
-            compose.value = showWork && id === 'music' && !!record.value.tune;
-            creating.value = showWork && !!record.value.draft;
+            const resume = (direct || travelling.value) && mode === 'create';
+            compose.value = id === 'music' && (resume || (showWork && !!record.value.tune));
+            const hasDraft = record.value.draft || record.value.scratch;
+            creating.value = !!unit.value.pattern && (resume || (showWork && !!hasDraft));
             notebook.value = showWork && !compose.value && !creating.value;
             letters.value = id === 'english' && mode === 'abc';
             talking.value = id === 'english' && mode === 'talk';

@@ -175,3 +175,11 @@ test('英语对话按年级衔接课题，每幕两条故事线可分别记星�
         assert.equal(lines.size, 4);
     }
 });
+
+test('排序题空数据和单项不添加空白块，也不修改原题', () => {
+    assert.deepEqual(arrange([]), []);
+    const source = Object.freeze(['一']);
+    assert.deepEqual(arrange(source), ['一']);
+    const pair = Object.freeze(['先', '后']);
+    assert.deepEqual(arrange(pair), ['后', '先']);
+});

@@ -65,7 +65,8 @@
         grade: Number,
         challenge: Boolean,
         record: { type: Object, required: true },
-        creating: Boolean
+        creating: Boolean,
+        saved: Boolean
     });
     const { unit } = props;
     const loom = unit.kind === 'loom';
@@ -75,8 +76,8 @@
     const actionLabel = loom ? '织一遍' : '播放';
     const free = ref(props.creating);
     const exercise = ref(empty);
-    const work = ref(props.record.draft?.code || empty);
-    const history = ref([]);
+    const work = ref(props.record.scratch || props.record.draft?.code || empty);
+    const history = ref(props.record.scratch ? [props.record.draft?.code || empty] : []);
     const show = ref(false);
     const speed = ref(1);
     const paused = ref(false);
@@ -84,7 +85,7 @@
     const incorrect = ref(-1);
     const notice = ref('');
     const { playing, progress, seek, play } = useMotionPreview();
-    const emit = defineEmits(['solve', 'assist', 'edit']);
+    const emit = defineEmits(['solve', 'assist', 'edit', 'mode']);
     const code = computed(() => (free.value ? work.value : exercise.value));
     const display = computed(() => (show.value ? unit.pattern : code.value));
     const changed = computed(() => work.value !== (props.record.draft?.code || empty));
@@ -95,9 +96,11 @@
         loom && !progress.value && !playing.value ? 1 : progress.value
     );
     const message = computed(() => {
+        if (free.value && !props.saved) return '暂时无法存到本机，离开本页会丢失改动。';
         if (notice.value) return notice.value;
         if (show.value) return '这是示范，记住顺序再点「自己做」。';
-        if (changed.value && free.value) return '离开前记得点「收进作品展」。';
+        if (changed.value && free.value) return '已留草稿，点「收进作品展」更新作品。';
+        if (changed.value && !props.challenge) return '有草稿，点「自由创作」接着做。';
         if (free.value) return hint;
         if (props.challenge) return hint + ' 看示范后凭记忆还原。';
         return hint + ' 下方虚线框是目标。';
@@ -128,12 +131,9 @@
             notice.value = '';
         },
         mode(value) {
-            if (!value && changed.value) {
-                notice.value = '请先收进作品展，或撤销改动，再回到跟做。';
-                return;
-            }
             craftAction.reset();
             free.value = value;
+            emit('mode', value);
         },
         play() {
             notice.value = '';
@@ -162,17 +162,24 @@
             const next = value.slice(0, i) + n + value.slice(i + 1);
             if (free.value) {
                 history.value = [...history.value.slice(-39), value];
-                work.value = next;
+                craftAction.sketch(next);
             } else exercise.value = next;
             if (!loom) seek(i / unit.pattern.length);
         },
         undo() {
             if (!history.value.length) return;
             craftAction.reset();
-            work.value = history.value.pop();
+            craftAction.sketch(history.value.pop());
+        },
+        sketch(value) {
+            work.value = value;
+            emit('edit', { scratch: changed.value ? value : undefined });
         },
         save() {
-            emit('edit', { draft: { kind: unit.kind, code: work.value, grade: props.grade } });
+            emit('edit', {
+                scratch: undefined,
+                draft: { kind: unit.kind, code: work.value, grade: props.grade }
+            });
             notice.value = '作品已加入本课，可以继续修改。';
         },
         check() {
@@ -185,7 +192,7 @@
                 return;
             }
 
-            if (!props.record.draft) {
+            if (!props.record.draft && !changed.value) {
                 work.value = exercise.value;
                 emit('edit', {
                     draft: { kind: unit.kind, code: exercise.value, grade: props.grade }

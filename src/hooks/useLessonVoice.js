@@ -9,7 +9,8 @@ export function useLessonVoice() {
         play(text, enqueue = false, language = 'zh-CN', rate = 0.85) {
             if (!enqueue) voiceAction.stop();
             if (!canSpeak) return;
-            const speech = new SpeechSynthesisUtterance(text);
+            const content = String(text).replace(/([。！？!?])。+/g, '$1');
+            const speech = new SpeechSynthesisUtterance(content);
             speech.lang = language;
             speech.rate = rate;
             speech.onend = () => {

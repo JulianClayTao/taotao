@@ -91,6 +91,6 @@ export function resumeLesson(lesson) {
 
     const link = lessonLink(lesson.id, year, topic);
     if (typeof trip === 'string' && /^[0-4]$/.test(trip)) link.query.trip = trip;
-    if (['challenge', 'review', 'work'].includes(mode)) link.query.mode = mode;
+    if (['challenge', 'review', 'work', 'create'].includes(mode)) link.query.mode = mode;
     return { ...lesson, path: link, detail: years[year] + ' · ' + title };
 }

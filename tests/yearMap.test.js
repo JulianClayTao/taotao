@@ -159,3 +159,26 @@ test('分享会只读取本年级五站的原始作品，未完成也能展示�
     assert.ok(yearMap(3, 10).stations.every((item) => !item.work));
     assert.deepEqual([...memory], before);
 });
+
+test('尚未收录的草稿可从课表继续，不能替换已展示的作品', (t) => {
+    localBook(t);
+    const [, , loom, animation] = routeYears('hobbies')[0].keys;
+    saveLesson('hobbies', {
+        sections: {
+            0: {
+                records: {
+                    [loom]: { scratch: '0110', draft: { code: '1010' } },
+                    [animation]: { scratch: '4321' }
+                }
+            }
+        }
+    });
+    const map = yearMap(0, 10);
+    assert.equal(map.works.length, 1);
+    assert.equal(map.works[0].record.draft.code, '1010');
+    const lessons = map.groups.find((item) => item.id === 'hobbies').lessons;
+    for (const item of lessons.slice(2)) {
+        assert.equal(item.detail, '接着创作');
+        assert.equal(item.link.query.mode, 'work');
+    }
+});

@@ -273,9 +273,9 @@
 <script setup>
     import { ref, computed, onBeforeUnmount } from 'vue';
 
+    import { shuffled } from '@/utils/games/session';
     import { playNote } from '@/services/learning/piano';
     import { matchesTrial, describeTrial, experimentsFor } from '@/utils/learning/evidence';
-    import { arrange } from '@/utils/learning/curriculum';
 
     const props = defineProps({
         unit: { type: Object, required: true },
@@ -286,7 +286,7 @@
     const day = ['正午', '傍晚', '午夜', '清晨'];
     const frequency = [220, 440, 880];
     const { unit } = props;
-    const options = arrange(unit.choices);
+    const options = shuffled(unit.choices);
     const step = ref(0);
     const guess = ref('');
     const wrong = ref('');
