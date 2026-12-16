@@ -1,14 +1,14 @@
 <template>
-    <!-- 插图裁切在独立坐标系内，缩略图与正文共用一张水彩图集。 -->
+    <!-- 插图裁切在独立坐标系内，缩略图与正文共用画面坐标。 -->
     <svg
         :viewBox="view"
         preserveAspectRatio="xMidYMid slice"
         aria-hidden="true"
         class="painting-scene"
     >
-        <image :href="row < 4 ? art : landscape" width="1254" :height="row < 4 ? 1254 : 627" />
+        <image :href="page.image" width="1254" :height="page.rows.length * 313.5" />
         <g v-if="!thumb" :key="line" :transform="'translate(' + left + ' ' + top + ')'">
-            <g v-if="scene === 'snow'" fill="white">
+            <g v-if="scene === 'snow' || scene === 'plum'" fill="white">
                 <circle
                     v-for="i in 36"
                     :key="i"
@@ -21,9 +21,19 @@
             </g>
             <g
                 v-else-if="
-                    ['goose', 'lotus', 'boat', 'river', 'tower', 'dawn', 'island', 'sail'].includes(
-                        scene
-                    )
+                    [
+                        'goose',
+                        'lotus',
+                        'boat',
+                        'river',
+                        'tower',
+                        'dawn',
+                        'island',
+                        'sail',
+                        'angler',
+                        'crane',
+                        'moonBridge'
+                    ].includes(scene)
                 "
                 fill="none"
                 stroke="#fffff0"
@@ -50,7 +60,11 @@
                         'willow',
                         'oriole',
                         'farewell',
-                        'maple'
+                        'maple',
+                        'chase',
+                        'rain',
+                        'mum',
+                        'inn'
                     ].includes(scene)
                 "
                 fill="#ed8b83"
@@ -82,23 +96,46 @@
 
     import art from '@/assets/learning/poems.webp';
     import landscape from '@/assets/learning/morePoems.webp';
+    import garden from '@/assets/learning/verseGarden.webp';
 
     const props = defineProps({
         scene: { type: String, required: true },
         line: { type: Number, default: 0 },
         thumb: Boolean
     });
-    const rows = [
-        ['goose', 'bird', 'lotus', 'boat'],
-        ['tower', 'falls', 'snow', 'woods'],
-        ['moon', 'river', 'temple', 'mist'],
-        ['farm', 'harvest', 'wind', 'kite'],
-        ['willow', 'swallow', 'oriole', 'maple'],
-        ['dawn', 'farewell', 'island', 'sail']
+    const pages = [
+        {
+            image: art,
+            rows: [
+                ['goose', 'bird', 'lotus', 'boat'],
+                ['tower', 'falls', 'snow', 'woods'],
+                ['moon', 'river', 'temple', 'mist'],
+                ['farm', 'harvest', 'wind', 'kite']
+            ]
+        },
+        {
+            image: landscape,
+            rows: [
+                ['willow', 'swallow', 'oriole', 'maple'],
+                ['dawn', 'farewell', 'island', 'sail']
+            ]
+        },
+        {
+            image: garden,
+            rows: [
+                ['herd', 'angler', 'chase', 'garden'],
+                ['newYear', 'rain', 'climb', 'stars'],
+                ['plum', 'mum', 'bamboo', 'nectar'],
+                ['home', 'crane', 'inn', 'moonBridge']
+            ]
+        }
     ];
-    const row = computed(() => rows.findIndex((items) => items.includes(props.scene)));
-    const left = computed(() => rows[row.value].indexOf(props.scene) * 313.5 + 3);
-    const top = computed(() => (row.value % 4) * 313.5 + 3);
+    const page = computed(() =>
+        pages.find(({ rows }) => rows.some((row) => row.includes(props.scene)))
+    );
+    const row = computed(() => page.value.rows.findIndex((items) => items.includes(props.scene)));
+    const left = computed(() => page.value.rows[row.value].indexOf(props.scene) * 313.5 + 3);
+    const top = computed(() => row.value * 313.5 + 3);
     const view = computed(() => [left.value, top.value, 307, 307].join(' '));
 </script>
 <style scoped lang="scss">

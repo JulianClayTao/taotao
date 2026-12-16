@@ -38,7 +38,7 @@
             <div v-else class="scroll">
                 <div class="scenery"><PoemScene :scene="poem.scene" :line="current" /></div>
                 <div class="verses" :class="{ long: poem.lines[0].length > 6 }">
-                    <h2>{{ poem.title }}</h2>
+                    <h2 :style="{ '--letters': poem.title.length }">{{ poem.title }}</h2>
                     <p>〔{{ poem.dynasty || '唐' }}〕{{ poem.author }}</p>
                     <button
                         v-for="(line, i) in poem.lines"
@@ -98,15 +98,18 @@
                 <button
                     v-for="book in collections"
                     :key="book.name"
+                    :aria-label="book.name"
                     :aria-pressed="book === group"
                     @click="poemAction.select(book)"
-                    >{{ book.name }}</button
+                    ><span>{{ book.name }}</span
+                    ><span class="brief">{{ book.short }}</span></button
                 >
             </div>
             <div class="contents">
                 <button
                     v-for="(item, i) in group.poems"
                     :key="item.title"
+                    :aria-label="item.title"
                     :aria-pressed="i === index"
                     @click="poemAction.select(group, i)"
                 >
@@ -114,7 +117,8 @@
                         v-if="stars.has(item.title)"
                         aria-hidden="true"
                         >★</b
-                    >{{ item.title }}<small>{{ item.author }}</small>
+                    ><span>{{ item.short || item.title }}</span
+                    ><small>{{ item.author }}</small>
                 </button>
             </div>
             <p v-if="finding && !done" class="tip">诗人看见了什么？选错了，听听提示再找一次。</p>
@@ -341,7 +345,7 @@
                 flex-direction: column;
                 font-family: 'KaiTi', 'STKaiti', serif;
                 h2 {
-                    font-size: min(10.5cqw, 10cqh);
+                    font-size: min(10.5cqw, 10cqh, calc(88cqw / var(--letters)));
                     color: #314039;
                     letter-spacing: 0.06em;
                     line-height: 1.2;
@@ -426,8 +430,14 @@
             margin-top: var(--gap);
         }
         .shelf {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: clamp(5px, 1vh, 10px);
             button {
+                min-height: clamp(33px, 5vh, 52px);
+                font-size: clamp(14px, 1.2vw, 18px);
+                .brief {
+                    display: none;
+                }
                 padding-inline: 3px;
             }
         }
@@ -435,13 +445,16 @@
             display: flex;
             align-items: center;
             gap: 7px;
-            min-height: clamp(40px, 8.1vh, 84px);
+            min-height: clamp(38px, 7vh, 78px);
+            span {
+                line-height: 1.15;
+            }
             padding-inline: 7px;
             font-size: clamp(16px, 1.55vw, 21px);
             position: relative;
             .painting-scene {
-                height: clamp(30px, 6.7vh, 62px);
-                width: clamp(30px, 6.7vh, 62px);
+                height: clamp(28px, 5.6vh, 55px);
+                width: clamp(28px, 5.6vh, 55px);
                 flex: none;
                 border-radius: 10px;
             }
@@ -459,7 +472,7 @@
                 font-size: 13px;
             }
         }
-        @media (max-width: 1024px) and (min-width: 761px) {
+        @media (max-width: 1180px) and (min-width: 761px) {
             .contents button small {
                 display: none;
             }
@@ -468,6 +481,16 @@
             margin-top: var(--gap);
             font-size: 14px;
             line-height: 1.8;
+        }
+        @media (max-width: 760px), (max-height: 520px) {
+            .shelf button {
+                span:first-child {
+                    display: none;
+                }
+                .brief {
+                    display: inline;
+                }
+            }
         }
         @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
             :deep(.lesson-side h2),
@@ -480,7 +503,7 @@
                 gap: 5px;
             }
             .shelf {
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(5, minmax(0, 1fr));
                 button {
                     min-height: 32px;
                     font-size: clamp(12px, 3.5vw, 16px);
@@ -510,7 +533,7 @@
                 .verses {
                     gap: 0.6vh;
                     h2 {
-                        font-size: min(12cqw, 10cqh);
+                        font-size: min(12cqw, 10cqh, calc(88cqw / var(--letters)));
                     }
                     p {
                         font-size: min(8cqw, 7cqh);
@@ -542,7 +565,7 @@
                     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
                 }
                 .shelf {
-                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                    grid-template-columns: repeat(5, minmax(0, 1fr));
                 }
                 .contents {
                     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -559,9 +582,20 @@
                 }
             }
         }
-        @media (max-height: 720px) {
+        @media (max-height: 765px) {
             .tip {
                 display: none;
+            }
+        }
+        @media (min-width: 761px) and (min-height: 521px) and (max-height: 690px) {
+            .shelf,
+            .contents {
+                gap: 5px;
+                margin-top: 5px;
+            }
+            .contents button {
+                padding-block: 2px;
+                min-height: 39px;
             }
         }
         @media (min-width: 761px) and (max-aspect-ratio: 1/1),
@@ -578,11 +612,12 @@
         }
         @media (max-height: 520px) and (min-width: 481px) {
             .shelf {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(5, minmax(0, 1fr));
             }
             .shelf,
             .contents {
-                margin-top: 6px;
+                margin-top: 5px;
+                gap: 4px;
                 button {
                     font-size: 13px;
                     min-height: var(--tap);
@@ -601,7 +636,8 @@
                 }
             }
             .shelf button {
-                font-size: 11px;
+                padding-inline: 0;
+                font-size: 12px;
             }
             .practice p {
                 font-size: 14px;

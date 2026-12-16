@@ -55,11 +55,12 @@ export const lessons = [
     {
         id: 'poetry',
         artwork: { toy: 5, tint: '#e2efcd', ink: '#426934' },
-        focus: '24 首 · 诗意画卷',
+        focus: '40 首 · 诗意画卷',
         name: '古诗启蒙',
         path: '/learn/poetry',
-        description: '走进 24 首古诗的画卷，听句找画、补诗句、排顺序、猜诗意。',
-        keywords: '找诗画 排诗句 花鸟鱼虫 山水天地 寻访诗人 田园童趣 春色秋光 江河湖畔',
+        description: '走进 40 首古诗的画卷，听句找画、补诗句、排顺序、猜诗意。',
+        keywords:
+            '找诗画 排诗句 花鸟鱼虫 山水天地 寻访诗人 田园童趣 春色秋光 江河湖畔 童年趣事 节日时光 花木精灵 故乡送别',
         component: () => import('@/components/learning/PoetryLesson.vue')
     },
     {

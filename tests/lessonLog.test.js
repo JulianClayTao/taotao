@@ -82,8 +82,9 @@ test('图卡挑战记录不会解锁故事步骤，也不会覆盖原有印章',
     assert.deepEqual(readLesson('nature', natureChapters).progress, progress);
 });
 
-test('六册诗集每册有四幅不同的画，补句和诗意逐句对应', () => {
-    assert.equal(collections.length, 6);
+test('十册诗集每册有四幅不同的画，补句和诗意逐句对应', () => {
+    assert.equal(collections.length, 10);
+    assert.equal(new Set(collections.map((book) => book.short)).size, collections.length);
     const pictures = new Set();
     for (const { poems } of collections) {
         assert.equal(poems.length, 4);
@@ -97,7 +98,7 @@ test('六册诗集每册有四幅不同的画，补句和诗意逐句对应', ()
         }
         for (let i = 1; i < 4; i++) assert.equal(new Set(poems.map((p) => p.lines[i])).size, 4);
     }
-    assert.equal(pictures.size, 24);
+    assert.equal(pictures.size, 40);
 });
 
 test('分点心覆盖两人三人、整分和有余数，盘子足够大', () => {

@@ -126,3 +126,16 @@ Row three: one classic silver wire paper clip, a little shiny orange copper wire
 Row four: TWO touching white sugar cubes, a small mound of fine golden beach sand, a small heap of uncooked white long-grain rice, a tiny mound of fine white baking soda powder.
 Make food granules a single little heap in their own cell without a plate. No plates, no bags, no spoons except at end of row two. No letters. Perfect uniform 4x4 layout.
 ```
+
+## 童年、节日、花木和故乡
+
+[四册古诗新画](../src/assets/learning/verseGarden.webp) 依次对应童年趣事、节日时光、花木精灵和故乡送别。每一排四幅画从左到右与各册诗目同序。内置图像生成工具提示词
+
+```text
+A perfectly square single sprite atlas for Chinese children's poetry education, exactly FOUR rows by FOUR columns, 16 equally sized SQUARE illustrations touching edge-to-edge with no gaps, no borders, no words, no Chinese characters, no lettering or symbols anywhere. High resolution. Vibrant luminous traditional watercolor picture book paintings of ancient China in all squares, richly pigmented clear color, emotional, simple and charming, unmistakable details. Center the whole key subject within each square. Independent scenes in strict order from left to right.
+ROW 1: 1. A little shepherd boy wearing a straw hat rides a gray water buffalo, playing a bamboo flute, sunset meadow. 2. A small messy-haired boy fishing with bamboo fishing pole from a grassy river bank, finger to lips. 3. A little child in red chasing a BIG bright yellow butterfly among yellow rapeseed flowers in a field by a fence. 4. Two small children planting green melon seedlings beneath a leafy mulberry tree next to a garden, no animals.
+ROW 2: 1. Chinese New Year, red lanterns, a traditional courtyard gate with a golden sunrise, blank red paper strips on doors, no writing. 2. Rainy day, a Chinese traveler with oil-paper umbrella on country path, shepherd points toward pink apricot blossom village. 3. Three ancient Chinese brothers hiking in line up a high mountain trail with autumn trees and red berries. 4. A deep indigo sparkling night sky, a bridge of magpies over the Milky Way and two bright stars, little girl looking up from courtyard.
+ROW 3: 1. Close-up white plum blossoms on a dark branch in a snowy walled courtyard. 2. Large golden chrysanthemum blooms clustered around a rustic farmhouse and fence in autumn. 3. Vivid tall green bamboo stalks with leaves growing from cracks in sheer gray rocks on a mountain. 4. Close-up of a single fuzzy honeybee with black stripes and translucent wings collecting nectar from a big pink flower, sunny field.
+ROW 4: 1. A smiling white-haired old Chinese traveler in a brown robe returning to village, two curious village children greeting him. 2. An imposing golden-roofed multi-story ancient Chinese Yellow Crane Tower overlooking a wide blue river with a solitary white sail receding into horizon. 3. Two male Tang dynasty friends in a roadside inn at a table raising tiny porcelain cups in farewell, bright green willow trees outside after rain. 4. Midnight, crescent moon setting, Chinese arched stone bridge, red maple trees, little fishing boat with warm yellow lantern on dark blue river near a distant Buddhist temple.
+All scenes full bleed. Strict 4 by 4 regular grid. Avoid blending scenes, signatures, text, patterns, margins and frames.
+```
