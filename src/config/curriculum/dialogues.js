@@ -64,6 +64,38 @@ export const dialogues = [
                     ending: '小兔和你一块蹦到花园门口。'
                 }
             ]
+        },
+        {
+            title: '彩色气球',
+            icon: '🎈',
+            prompt: 'Which balloon do you want?',
+            meaning: '你想要哪个气球？',
+            paths: [
+                {
+                    icon: '🔴',
+                    line: 'Red, please.',
+                    meaning: '请给我红色的。',
+                    reply: 'One or two?',
+                    translation: '要一个还是两个？',
+                    answer: 'Two, please.',
+                    answerMeaning: '请给我两个。',
+                    other: "It's a duck.",
+                    hint: '竖起两根手指，用数字回答。',
+                    ending: '你拿到了两个红气球！'
+                },
+                {
+                    icon: '🔵',
+                    line: 'Blue, please.',
+                    meaning: '请给我蓝色的。',
+                    reply: 'Is this blue?',
+                    translation: '这是蓝色的吗？',
+                    answer: 'Yes, blue!',
+                    answerMeaning: '是的，蓝色！',
+                    other: "I'm happy.",
+                    hint: '先确认颜色。',
+                    ending: '你们一起找到了蓝气球。'
+                }
+            ]
         }
     ],
     [
@@ -128,6 +160,38 @@ export const dialogues = [
                     other: 'It is big.',
                     hint: '先回应对方的邀请。',
                     ending: '面包旁多了一个鸡蛋。'
+                }
+            ]
+        },
+        {
+            title: '我会做什么',
+            icon: '⚽',
+            prompt: 'What can you do?',
+            meaning: '你会做什么？',
+            paths: [
+                {
+                    icon: '🐸',
+                    line: 'I can jump.',
+                    meaning: '我会跳。',
+                    reply: 'Can you jump twice?',
+                    translation: '能跳两次吗？',
+                    answer: 'Yes. One, two!',
+                    answerMeaning: '能。一、二！',
+                    other: "It's a book.",
+                    hint: '听到 twice，数两下。',
+                    ending: '你用两根手指在桌面跳了两下。'
+                },
+                {
+                    icon: '🎤',
+                    line: 'I can sing.',
+                    meaning: '我会唱歌。',
+                    reply: 'Can we sing together?',
+                    translation: '我们能一起唱吗？',
+                    answer: "Yes, let's sing!",
+                    answerMeaning: '好，我们唱吧！',
+                    other: 'It is green.',
+                    hint: '对方在邀请你一起唱歌。',
+                    ending: '你们一起唱起喜欢的歌。'
                 }
             ]
         }
@@ -196,6 +260,38 @@ export const dialogues = [
                     ending: '你把红球滚给了朋友。'
                 }
             ]
+        },
+        {
+            title: '公园寻宝',
+            icon: '🗺️',
+            prompt: 'What can you see in the park?',
+            meaning: '在公园里你看见了什么？',
+            paths: [
+                {
+                    icon: '🪁',
+                    line: 'I see a kite.',
+                    meaning: '我看见一只风筝。',
+                    reply: 'Where is the kite?',
+                    translation: '风筝在哪儿？',
+                    answer: "It's in the sky.",
+                    answerMeaning: '它在天上。',
+                    other: 'I like milk.',
+                    hint: '听到 where，要说出位置。',
+                    ending: '你指着天空，让朋友也看到了风筝。'
+                },
+                {
+                    icon: '🌼',
+                    line: 'I see flowers.',
+                    meaning: '我看见一些花。',
+                    reply: 'How many flowers can you see?',
+                    translation: '你能看见几朵花？',
+                    answer: 'I can see five.',
+                    answerMeaning: '我能看见五朵。',
+                    other: 'They are pretty.',
+                    hint: '听到 how many，数一数。',
+                    ending: '你们数出了五朵小花。'
+                }
+            ]
         }
     ],
     [
@@ -260,6 +356,38 @@ export const dialogues = [
                     other: 'I am nine.',
                     hint: 'which color 请你从颜色中选一个。',
                     ending: '你借到了蓝色蜡笔，给天空涂了色。'
+                }
+            ]
+        },
+        {
+            title: '认识新朋友',
+            icon: '👋',
+            prompt: "Hello! I'm Sam. What's your name?",
+            meaning: '你好！我是萨姆。你叫什么名字？',
+            paths: [
+                {
+                    icon: '🎨',
+                    line: "I'm May.",
+                    meaning: '我是梅。',
+                    reply: 'Nice to meet you, May!',
+                    translation: '很高兴认识你，梅！',
+                    answer: 'Nice to meet you, too!',
+                    answerMeaning: '我也很高兴认识你！',
+                    other: "It's Friday.",
+                    hint: '回应对方的问候，句尾可以加 too。',
+                    ending: '你们微笑着打了招呼。'
+                },
+                {
+                    icon: '🏀',
+                    line: 'My name is Leo.',
+                    meaning: '我叫利奥。',
+                    reply: 'Do you want to play basketball?',
+                    translation: '你想打篮球吗？',
+                    answer: "Sure! Let's play.",
+                    answerMeaning: '好啊！一起玩吧。',
+                    other: "I'm nine years old.",
+                    hint: '他在邀请你玩球，没有问年龄。',
+                    ending: '你们约好一起去球场。'
                 }
             ]
         }
@@ -328,6 +456,38 @@ export const dialogues = [
                     ending: '你正好付了两个笔记本的钱。'
                 }
             ]
+        },
+        {
+            title: '失物招领',
+            icon: '🎒',
+            prompt: 'What did you lose?',
+            meaning: '你丢了什么？',
+            paths: [
+                {
+                    icon: '🧢',
+                    line: 'I lost my cap.',
+                    meaning: '我丢了帽子。',
+                    reply: 'What color is it?',
+                    translation: '它是什么颜色的？',
+                    answer: "It's dark blue.",
+                    answerMeaning: '它是深蓝色的。',
+                    other: "It's on Monday.",
+                    hint: '从颜色入手描述你的帽子。',
+                    ending: '你认出了那顶深蓝色的帽子。'
+                },
+                {
+                    icon: '✏️',
+                    line: 'I lost my pencil case.',
+                    meaning: '我丢了笔袋。',
+                    reply: "What's inside it?",
+                    translation: '里面有什么？',
+                    answer: 'Two pencils and a ruler.',
+                    answerMeaning: '两支铅笔和一把尺子。',
+                    other: "It's my favorite.",
+                    hint: 'inside 问的是里面装了什么。',
+                    ending: '物品和描述相符，你找回了笔袋。'
+                }
+            ]
         }
     ],
     [
@@ -394,6 +554,38 @@ export const dialogues = [
                     ending: '你们找到了讨论室，读者也能安静看书。'
                 }
             ]
+        },
+        {
+            title: '节日邀请',
+            icon: '🎉',
+            prompt: 'What are you planning for the festival?',
+            meaning: '节日里你打算做什么？',
+            paths: [
+                {
+                    icon: '🎭',
+                    line: "We're putting on a play.",
+                    meaning: '我们打算演一出戏。',
+                    reply: 'When does it start?',
+                    translation: '什么时候开始？',
+                    answer: 'At three on Sunday.',
+                    answerMeaning: '周日下午三点。',
+                    other: 'In the school hall.',
+                    hint: '听清 when，给出时间。',
+                    ending: '朋友把演出时间写进了日历。'
+                },
+                {
+                    icon: '🏮',
+                    line: "We're making lanterns.",
+                    meaning: '我们打算做灯笼。',
+                    reply: 'What should I bring?',
+                    translation: '我应该带什么？',
+                    answer: 'Please bring some paper.',
+                    answerMeaning: '请带一些纸。',
+                    other: "It's next week.",
+                    hint: 'bring 在问要带的材料。',
+                    ending: '朋友带来了彩纸，和你一起做灯笼。'
+                }
+            ]
         }
     ],
     [
@@ -458,6 +650,38 @@ export const dialogues = [
                     other: 'Keep only the best result.',
                     hint: '只保留最好的一次会丢失什么信息？',
                     ending: '你们保留了每次记录，准备比较结果的差异。'
+                }
+            ]
+        },
+        {
+            title: '天气与决策',
+            icon: '⛅',
+            prompt: 'What if it rains during our picnic?',
+            meaning: '野餐时下雨怎么办？',
+            paths: [
+                {
+                    icon: '🏠',
+                    line: 'We could move indoors.',
+                    meaning: '我们可以转到室内。',
+                    reply: 'Why would that help?',
+                    translation: '这样做有什么好处？',
+                    answer: 'We could stay dry and still eat together.',
+                    answerMeaning: '我们能避雨，还能一起吃东西。',
+                    other: "It's a large building.",
+                    hint: '解释方案为什么能解决问题。',
+                    ending: '大家同意先准备一处室内场地。'
+                },
+                {
+                    icon: '📅',
+                    line: 'We could choose another day.',
+                    meaning: '我们可以改天去。',
+                    reply: 'How will everyone know about the change?',
+                    translation: '怎样让大家知道时间改了？',
+                    answer: "I'll tell the group before we leave.",
+                    answerMeaning: '我会在出发前通知大家。',
+                    other: 'I like sunny weather.',
+                    hint: '对方想知道你怎么通知其他人。',
+                    ending: '大家都收到了改期的消息。'
                 }
             ]
         }

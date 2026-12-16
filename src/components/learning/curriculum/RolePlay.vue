@@ -1,109 +1,149 @@
 <template>
-    <!-- 每个年级两幕短剧，同一幕可自由选择两个开场 -->
+    <!-- 每个年级三幕短剧，同一幕可自由选择两个开场 -->
     <CodeDialog title="英语对话秀" class="role-play" @close="emit('close')">
-        <div class="stage-picker">
-            <button
-                v-for="(scene, i) in plays"
-                :key="scene.title"
-                :aria-pressed="index === i"
-                @click="talkAction.open(i)"
-            >
-                {{ scene.icon }} {{ scene.title }}
-            </button>
-        </div>
-        <div class="playground">
-            <button
-                class="reply"
-                v-if="branch"
-                :disabled="!canSpeak"
-                @click="talkAction.read(branch.line)"
-            >
-                {{ branch.icon }} <b lang="en">{{ branch.line }}</b>
-                <small v-if="translate">{{ branch.meaning }}</small>
-            </button>
-            <div class="partner">
-                <LessonToy :index="10" />
-                <div class="speech" :key="line">
-                    <b lang="en">{{ line }}</b>
-                    <p v-if="translate">{{ branch ? branch.translation : scene.meaning }}</p>
-                    <div class="listen">
-                        <button v-if="canSpeak" @click="talkAction.read(line)">▶ 听一听</button>
-                        <button v-if="canSpeak" @click="talkAction.read(line, true)">慢速</button>
-                        <button :aria-pressed="translate" @click="translate = !translate"
-                            >中文</button
-                        >
+        <RoleSwap
+            v-if="swap"
+            :scene="scene"
+            :branch="branch"
+            :alternative="plays[(index + 1) % plays.length].prompt"
+            :bilingual="translate"
+            @finish="talkAction.finishSwap"
+            @back="swap = false"
+        />
+        <template v-else>
+            <div class="stage-picker">
+                <button
+                    v-for="(scene, i) in plays"
+                    :key="scene.title"
+                    :aria-pressed="index === i"
+                    @click="talkAction.open(i)"
+                >
+                    {{ scene.icon }} {{ scene.title }}
+                </button>
+            </div>
+            <div class="playground">
+                <button
+                    class="reply"
+                    v-if="branch"
+                    :disabled="!canSpeak"
+                    @click="talkAction.read(branch.line)"
+                >
+                    {{ branch.icon }} <b lang="en">{{ branch.line }}</b>
+                    <small v-if="translate">{{ branch.meaning }}</small>
+                </button>
+                <div class="partner">
+                    <LessonToy :index="10" />
+                    <div class="speech" :key="line">
+                        <b lang="en">{{ line }}</b>
+                        <p v-if="translate">{{ branch ? branch.translation : scene.meaning }}</p>
+                        <div class="listen">
+                            <button v-if="canSpeak" @click="talkAction.read(line)">▶ 听一听</button>
+                            <button v-if="canSpeak" @click="talkAction.read(line, true)"
+                                >慢速</button
+                            >
+                            <button :aria-pressed="translate" @click="translate = !translate"
+                                >中文</button
+                            >
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
 
-        <!-- 点喇叭先听，点句子作答，低龄孩子可配合图标跟读 -->
-        <p role="status"
-            >{{ message }}<small v-if="speechError">{{ speechError }}</small></p
-        >
-        <div v-if="!branch" class="starts">
-            <button v-for="path in scene.paths" :key="path.line" @click="talkAction.choose(path)">
-                <span>{{ path.icon }}</span
-                ><b lang="en">{{ path.line }}</b>
-                <small v-if="translate">{{ path.meaning }}</small>
-                <em v-if="section.stars.includes(path.line)">★</em>
-            </button>
-        </div>
-        <div v-else-if="!complete" class="answers">
-            <div v-for="answer in options" :key="answer">
-                <button
-                    v-if="canSpeak"
-                    :aria-label="'试听 ' + answer"
-                    @click="talkAction.read(answer)"
-                    >▶</button
-                >
-                <button
-                    :class="{ miss: mistake === answer }"
-                    @click="talkAction.answer(answer)"
-                    lang="en"
-                    >{{ answer }}</button
-                >
-            </div>
-        </div>
-        <div v-else class="finale">
-            <button class="correct" :disabled="!canSpeak" @click="talkAction.read(branch.answer)">
-                <b lang="en">✓ {{ branch.answer }}</b>
-                <small v-if="translate">{{ branch.answerMeaning }}</small>
-            </button>
-            <p>{{ branch.ending }}</p>
-            <button v-if="canSpeak" @click="talkAction.replay">▶ 回听整段</button>
-        </div>
-        <footer>
-            <small>{{
-                saved ? '本年级 ★ ' + section.stars.length + ' / 4' : '仅在本页保留'
-            }}</small>
-            <button v-if="branch" @click="talkAction.open(index)">换个选择</button>
-            <button v-if="complete" class="next" @click="talkAction.open(1 - index)"
-                >下一幕 ›</button
+            <!-- 点喇叭先听，点句子作答，低龄孩子可配合图标跟读 -->
+            <p role="status"
+                >{{ message }}<small v-if="speechError">{{ speechError }}</small></p
             >
-            <button v-else-if="branch" @click="talkAction.help">提示</button>
-        </footer>
+            <div v-if="!branch" class="starts">
+                <button
+                    v-for="path in scene.paths"
+                    :key="path.line"
+                    @click="talkAction.choose(path)"
+                >
+                    <span>{{ path.icon }}</span
+                    ><b lang="en">{{ path.line }}</b>
+                    <small v-if="translate">{{ path.meaning }}</small>
+                    <em v-if="section.stars.includes(path.line)">★</em>
+                </button>
+            </div>
+            <div v-else-if="!complete" class="answers">
+                <div v-for="answer in options" :key="answer">
+                    <button
+                        v-if="canSpeak"
+                        :aria-label="'试听 ' + answer"
+                        @click="talkAction.read(answer)"
+                        >▶</button
+                    >
+                    <button
+                        :class="{ miss: mistake === answer }"
+                        @click="talkAction.answer(answer)"
+                        lang="en"
+                        >{{ answer }}</button
+                    >
+                </div>
+            </div>
+            <div v-else class="finale">
+                <button
+                    class="correct"
+                    :disabled="!canSpeak"
+                    @click="talkAction.read(branch.answer)"
+                >
+                    <b lang="en">✓ {{ branch.answer }}</b>
+                    <small v-if="translate">{{ branch.answerMeaning }}</small>
+                </button>
+                <p>{{ branch.ending }}</p>
+                <div class="repeat">
+                    <button v-if="canSpeak" @click="talkAction.replay">▶ 回听整段</button>
+                    <button class="next" @click="talkAction.swap">{{
+                        swapped ? '✓ 再换角色' : '换角色演'
+                    }}</button>
+                </div>
+            </div>
+            <footer>
+                <small>{{
+                    saved
+                        ? '本年级 ★ ' + section.stars.length + ' / ' + chapter.keys.length
+                        : '仅在本页保留'
+                }}</small>
+                <button v-if="branch" @click="talkAction.open(index)">换个选择</button>
+                <button
+                    v-if="complete"
+                    class="next"
+                    @click="talkAction.open((index + 1) % plays.length)"
+                    >下一幕 ›</button
+                >
+                <button v-else-if="branch" @click="talkAction.help">提示</button>
+            </footer>
+        </template>
     </CodeDialog>
 </template>
 <script setup>
     import { ref, computed } from 'vue';
 
+    import RoleSwap from './RoleSwap.vue';
     import LessonToy from '../LessonToy.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
 
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
+    import { recordStudy } from '@/services/learning/studyLog';
     import { dialogues } from '@/config/curriculum/dialogues';
 
     const props = defineProps({ grade: { type: Number, required: true }, topic: String });
     const chapters = dialogues.map((scenes, i) => ({
         id: String(i),
-        keys: scenes.flatMap((scene) => scene.paths.map((path) => path.line))
+        keys: scenes.flatMap((scene) => scene.paths.map((path) => path.line)),
+        restore(keys, saved) {
+            const done = Array.isArray(saved?.swaps) ? saved.swaps : [];
+            return { swaps: keys.filter((key) => done.includes(key)) };
+        }
     }));
     const plays = dialogues[props.grade];
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
-    const { book, section, saved, progressAction } = useLessonProgress('english.talk', chapters);
+    const { book, section, chapter, saved, progressAction } = useLessonProgress(
+        'english.talk',
+        chapters
+    );
     const initial = plays.findIndex((scene) => scene.title === props.topic);
     const last = book.sections[props.grade].at;
     const resume = plays.findIndex((scene) => scene.paths.some((path) => path.line === last));
@@ -111,16 +151,18 @@
     const translate = ref(props.grade < 3);
     const branch = ref(null);
     const complete = ref(false);
+    const swap = ref(false);
     const hint = ref(false);
     const mistake = ref('');
     const emit = defineEmits(['close']);
+    const swapped = computed(() => section.value.swaps.includes(branch.value?.line));
     const scene = computed(() => plays[index.value]);
     const line = computed(() => branch.value?.reply || scene.value.prompt);
     const options = computed(() =>
         branch.value ? shuffled([branch.value.answer, branch.value.other]) : []
     );
     const message = computed(() => {
-        if (complete.value) return '接得好！换个角色，跟家人演一遍。';
+        if (complete.value) return '接得好！换个角色，试试主动提问。';
         if (!branch.value) return '选一句你想说的话，看看小兔怎么回答。';
         if (hint.value || mistake.value) return branch.value.hint;
         return '小兔在说什么？挑一句合适的话回应它。';
@@ -159,6 +201,14 @@
             complete.value = true;
             progressAction.earn();
             talkAction.read(answer);
+        },
+        swap() {
+            voiceAction.stop();
+            swap.value = true;
+        },
+        finishSwap() {
+            if (!swapped.value) section.value.swaps.push(branch.value.line);
+            recordStudy('english.talk', props.grade + '-swap-' + branch.value.line, 'completed');
         },
         replay() {
             const path = branch.value;
@@ -209,8 +259,15 @@
                 background: #166780;
             }
         }
+        .repeat {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
         .stage-picker button {
             flex: 1;
+            min-width: 0;
         }
         small {
             display: block;

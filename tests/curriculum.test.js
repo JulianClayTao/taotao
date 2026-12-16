@@ -163,11 +163,13 @@ test('英语对话按年级衔接课题，每幕两条故事线可分别记星�
     assert.equal(dialogues.length, chapters.length);
     for (const [grade, scenes] of dialogues.entries()) {
         const lines = new Set();
-        assert.equal(scenes.length, 2);
+        assert.equal(scenes.length, 3);
+        assert.equal(new Set(scenes.map((item) => item.prompt)).size, scenes.length);
         for (const scene of scenes) {
             assert.ok(chapters[grade].keys.includes(scene.title), scene.title);
             assert.ok(scene.prompt && scene.meaning);
             assert.equal(scene.paths.length, 2);
+            assert.notEqual(scene.paths[0].reply, scene.paths[1].reply);
             for (const path of scene.paths) {
                 lines.add(path.line);
                 assert.ok(path.line && path.meaning && path.reply && path.translation);
@@ -176,7 +178,7 @@ test('英语对话按年级衔接课题，每幕两条故事线可分别记星�
                 assert.ok(path.hint && path.ending);
             }
         }
-        assert.equal(lines.size, 4);
+        assert.equal(lines.size, 6);
     }
 });
 
