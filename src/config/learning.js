@@ -65,11 +65,12 @@ export const lessons = [
     {
         id: 'numbers',
         artwork: { toy: 6, tint: '#d3ebff', ink: '#2368a2' },
-        focus: '数数 · 加减 · 平均分',
+        focus: '心算 · 加减 · 平均分',
         name: '数学启蒙',
         path: '/learn/numbers',
-        description: '小鸭池塘学加减、猜变化，数水果、找规律，给小动物平均分点心。',
-        keywords: '除法 公平分配 余数 分一分 分点心',
+        description: '小鸭池塘学加减、分点心。用彩珠学 8 种心算方法，练 64 道题。',
+        keywords:
+            '除法 公平分配 余数 分一分 分点心 水果比多少 串珠找规律 凑十挑战 猜变化 口算 心算课 平十法 破十法 连加 想加算减',
         component: () => import('@/components/learning/NumberLesson.vue')
     },
     {

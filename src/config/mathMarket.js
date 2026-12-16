@@ -1,6 +1,7 @@
 export const marketGames = [
     {
         name: '水果比多少',
+        short: '比多少',
         question: '哪边的水果更多？',
         hint: '上下两排对齐，一个对一个。哪排多出来了？',
         items: [
@@ -18,12 +19,14 @@ export const marketGames = [
     },
     {
         name: '凑十挑战',
+        short: '凑十',
         question: '放几个梨，刚好凑成十？',
         hint: '每排有五格。数数空格，点一下放一个梨，再点一下就拿走。',
         items: [7, 5, 8, 6, 9, 4, 3, 2, 1]
     },
     {
         name: '串珠找规律',
+        short: '找规律',
         question: '下一颗是什么？',
         hint: '从左往右读一遍。看看哪几颗总是一起重复出现。',
         items: [
