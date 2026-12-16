@@ -20,17 +20,18 @@
                     :aria-label="entry.name"
                     :aria-pressed="book.active === entry.name"
                     @click="lessonAction.switchTo(entry)"
-                    >{{ entry === tableCourse ? '九九表' : entry.name }}</button
+                    >{{ entry.short || entry.name }}</button
                 >
-                <button
-                    v-for="entry in marketGames"
-                    :key="entry.name"
-                    :aria-label="entry.name"
-                    :aria-pressed="entry === game"
-                    @click="lessonAction.switchTo(entry)"
-                    ><span>{{ entry.name }}</span
-                    ><span class="brief">{{ entry.short || entry.name }}</span></button
+                <select
+                    aria-label="趣味游戏"
+                    :value="game?.name || ''"
+                    @change="lessonAction.switchTo(marketGames[$event.target.selectedIndex - 1])"
                 >
+                    <option disabled value="">趣味游戏</option>
+                    <option v-for="entry in marketGames" :key="entry.name" :value="entry.name">{{
+                        entry.name
+                    }}</option>
+                </select>
             </div>
         </template>
 
@@ -46,11 +47,12 @@
         />
 
         <!-- 四则运算和心算按题切换，每次从所选模式的第一步开始 -->
-        <MentalClass
+        <component
             v-if="course"
+            :is="course.lab ? OperationLab : MentalClass"
             :key="section.at"
             :item="course.items[position]"
-            :arithmetic="course === arithmeticCourse"
+            v-bind="course.lab ? {} : { arithmetic: course === arithmeticCourse }"
             :next-card="path.next"
             :mode="lessonMode"
             :can-speak="canSpeak && sound"
@@ -218,12 +220,14 @@
     import LessonFrame from './LessonFrame.vue';
     import MentalClass from './MentalClass.vue';
     import PicnicShare from './PicnicShare.vue';
+    import OperationLab from './OperationLab.vue';
     import PracticeMenu from './PracticeMenu.vue';
 
     import { tableCourse, timesCourse, divisionCourse } from '@/config/factors';
     import { arithmeticCourse } from '@/config/arithmetic';
     import { marketGames } from '@/config/mathMarket';
     import { strategies, mentalCourse } from '@/config/mentalMath';
+    import { mixedCourse, remainderCourse } from '@/config/operations';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
     import { pondRound } from '@/utils/learning/pondRound';
@@ -239,9 +243,11 @@
         { ...mentalCourse, topics: strategies },
         arithmeticCourse,
         timesCourse,
-        divisionCourse
+        divisionCourse,
+        remainderCourse,
+        mixedCourse
     ];
-    const activities = [...courses, tableCourse];
+    const activities = [...courses, { ...tableCourse, short: '九九表' }];
     const chapters = [
         { id: pond, keys: modes },
         ...activities.map(({ name, items }) => ({ id: name, keys: items.map((item) => item.key) })),
@@ -483,17 +489,23 @@
                 box-shadow: none;
             }
         }
-        .routes button .brief {
-            display: none;
+        .routes {
+            select {
+                border-radius: 30px;
+                width: 6.5em;
+                padding: 0 3px;
+                font: 700 clamp(12px, 1.2vw, 16px)/1 var(--type);
+            }
+            button .brief {
+                display: none;
+            }
         }
-        @media (max-width: 1110px) {
-            .routes button {
-                span:first-child {
-                    display: none;
-                }
-                .brief {
-                    display: inline;
-                }
+        @media (max-width: 1100px) {
+            .routes button span:first-child {
+                display: none;
+            }
+            .routes button .brief {
+                display: inline;
             }
         }
         .observation {
@@ -560,13 +572,21 @@
                 padding-inline: clamp(6px, 0.84vw, 14px);
             }
         }
-        @media (max-width: 610px), (max-height: 520px) and (max-width: 720px) {
+        @media (max-width: 620px),
+            (max-height: 520px) and (max-width: 780px),
+            (min-width: 761px) and (max-width: 900px) {
             .routes {
                 display: grid;
                 grid-template-columns: repeat(5, minmax(0, 1fr));
                 border-radius: 16px;
                 gap: 2px;
                 padding: 2px;
+                select {
+                    width: 100%;
+                    min-height: 25px;
+                    font-size: 12px;
+                    padding: 0;
+                }
                 button {
                     padding: 2px 3px;
                     min-height: 30px;
@@ -576,11 +596,19 @@
             @media (min-width: 481px) and (max-height: 520px) {
                 .routes {
                     width: calc(100% - 188px);
+                    select {
+                        min-height: 22px;
+                    }
                     button {
                         min-height: 22px;
                         font-size: 12px;
                     }
                 }
+            }
+        }
+        @media (min-width: 761px) and (max-width: 900px) and (min-height: 521px) {
+            .routes {
+                width: calc(100% - 270px);
             }
         }
         .guide {
