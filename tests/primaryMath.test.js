@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { gradeBooks, gradeCourse, difficulties } from '../src/config/primaryMath.js';
 import { gradeRound, gradeTasks, gradeVoice } from '../src/utils/learning/gradePlan.js';
 import { readLesson, saveLesson } from '../src/services/learning/lessonLog.js';
+import { restorePractice } from '../src/utils/learning/practice/bank.js';
 
 test('启蒙和六个年级的课程都有三个层次、解题过程和唯一标识', () => {
     assert.equal(gradeBooks.length, 7);
@@ -25,6 +26,7 @@ test('启蒙和六个年级的课程都有三个层次、解题过程和唯一�
         assert.ok(gradeVoice(item, options).includes('。'));
     }
 });
+
 test('五题闯关按年级与难度选课，未得星的主题优先且不重复', () => {
     for (const [grade] of gradeBooks.entries()) {
         for (const [level] of difficulties.entries()) {
@@ -38,9 +40,10 @@ test('五题闯关按年级与难度选课，未得星的主题优先且不重�
         }
     }
 });
+
 test('新目录不覆盖原有池塘位置，错题和星星可以共存并自动清理失效记录', () => {
     const chapters = [
-        { id: gradeCourse, keys: gradeTasks.map((task) => task.key), review: true },
+        { id: gradeCourse, keys: gradeTasks.map((task) => task.key), restore: restorePractice },
         { id: '小鸭池塘', keys: ['游来', '游走'] }
     ];
     let data = JSON.stringify({

@@ -34,6 +34,15 @@ export function gradeVoice({ question, visual }, options) {
     let context = typeof visual === 'string' ? visual + '。' : '';
     if (Array.isArray(visual)) {
         const [kind, a, b, c, d] = visual;
+        if (kind === 'groups') {
+            const total = a * b + (c ?? 0);
+            if (!question.startsWith(String(total))) context = '一共' + total + (d ?? '个') + '。';
+        }
+        if (kind === 'bridge' && !question.includes('＋')) context = a + '加' + b + '。';
+        if (kind === 'break' && !question.includes('−')) context = a + '减' + b + '。';
+        if (kind === 'column') context = a + c + b + '。';
+        if (kind === 'order') context = a + '。';
+        if (kind === 'blocks') context = '每排' + a + '块，共' + b + '排，高' + c + '层。';
         if (kind === 'compare') context = a + '⁄' + b + '和' + c + '⁄' + d + '。';
         if (kind === 'balance')
             context = (a === 1 ? '' : a) + '艾克斯' + (b ? '加' + b : '') + '等于' + c + '。';
@@ -51,7 +60,10 @@ export function mathSpeech(text) {
         .replaceAll('℃', '摄氏度')
         .replaceAll('×', '乘')
         .replaceAll('÷', '除以')
+        .replace(/-(?=\d)/g, '负')
+        .replace(/(^|[，。、 ])−(?=\d+℃)/g, '$1负')
         .replaceAll('−', '减')
+        .replaceAll('＋', '加')
         .replaceAll('+', '加')
         .replaceAll('=', '等于')
         .replaceAll('?', '几');

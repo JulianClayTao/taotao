@@ -13,10 +13,7 @@
                     >
                 </div>
                 <div v-else class="run"
-                    ><strong
-                        >{{ review ? '错题重练' : '五题闯关' }} · {{ current + 1 }}/{{
-                            queue.length
-                        }}</strong
+                    ><strong>{{ roundName }} · {{ current + 1 }}/{{ queue.length }}</strong
                     ><button @click="deskAction.exit">退出</button></div
                 >
                 <button v-if="canSpeak && sound" :title="speechError" @click="deskAction.listen">{{
@@ -34,8 +31,22 @@
                     >{{ task.question }}</h2
                 >
                 <div class="stage">
+                    <CalculationWalk
+                        v-if="model === 'column' || model === 'order'"
+                        :key="turn"
+                        :visual="task.visual"
+                        @assist="deskAction.assist"
+                        @retry="deskAction.retry"
+                        @read="emit('read', $event)"
+                    />
+                    <CountingLab
+                        v-else-if="workbench"
+                        :key="turn"
+                        :visual="task.visual"
+                        @read="emit('read', $event)"
+                    />
                     <MathExperiment
-                        v-if="experiment"
+                        v-else-if="experiment"
                         :key="turn"
                         :visual="task.visual"
                         @assist="deskAction.assist"
@@ -79,9 +90,16 @@
                 }}</p>
                 <div
                     ><button @click="deskAction.exit">回课堂</button
-                    ><button class="sunny" @click="deskAction.start(!!pending.length)">{{
-                        pending.length ? '错题重练' : '再闯一轮'
-                    }}</button></div
+                    ><button
+                        class="sunny"
+                        v-if="pending.length"
+                        @click="deskAction.start('错题重练')"
+                        >错题重练</button
+                    ><button
+                        :class="{ sunny: !pending.length }"
+                        @click="deskAction.start(repeatName)"
+                        >再来一轮</button
+                    ></div
                 >
             </section>
         </article>
@@ -122,18 +140,23 @@
                     :aria-current="i === task.lesson ? 'step' : undefined"
                     @click="deskAction.open(task.grade, i, task.level)"
                     ><span>{{ lesson[0].title }}</span
-                    ><small>{{ counts[i] }}/3</small></button
+                    ><small>★{{ counts[i] }}</small></button
                 >
             </nav>
             <div v-if="!queue.length" class="games">
-                <button class="sunny" @click="deskAction.start(false)">五题闯关</button>
-                <button :disabled="!pending.length" @click="deskAction.start(true)"
+                <button
+                    class="sunny"
+                    aria-label="本课随机练习10题"
+                    @click="deskAction.start('本课练习')"
+                    >随机练10题</button
+                >
+                <button @click="deskAction.start('五题闯关')">五题闯关</button>
+                <button :disabled="!pending.length" @click="deskAction.start('错题重练')"
                     >错题重练 {{ pending.length }}</button
                 >
             </div>
             <strong v-else class="tally"
-                >{{ review ? '复习' : difficulties[task.level] }} · 独立答对
-                {{ firstTry }} 题</strong
+                >{{ difficulties[task.level] }} · 独立答对 {{ firstTry }} 题</strong
             >
         </aside>
     </section>
@@ -142,7 +165,9 @@
     import { ref, watch, computed, shallowRef } from 'vue';
 
     import GradeModel from './GradeModel.vue';
+    import CountingLab from './CountingLab.vue';
     import MathExperiment from './MathExperiment.vue';
+    import CalculationWalk from './CalculationWalk.vue';
 
     import { gradeBooks, difficulties } from '@/config/primaryMath';
     import { shuffled } from '@/utils/games/session';
@@ -153,6 +178,7 @@
         gradeVoice,
         mathSpeech
     } from '@/utils/learning/gradePlan';
+    import { practiceSet, resolveReview } from '@/utils/learning/practice/bank';
 
     const props = defineProps({
         section: { type: Object, required: true },
@@ -161,8 +187,9 @@
         speechError: String,
         temporary: Boolean
     });
+    const examples = new Map(gradeTasks.map((item) => [item.key, item]));
     const queue = shallowRef([]);
-    const review = ref(false);
+    const roundName = ref('');
     const current = ref(0);
     const turn = ref(0);
     const miss = ref('');
@@ -171,13 +198,18 @@
     const finished = ref(false);
     const firstTry = ref(0);
     const choices = shallowRef([]);
-    const emit = defineEmits(['open', 'read', 'sound', 'earn', 'retry', 'review']);
-    const task = computed(() => gradeTasks.find((item) => item.key === props.section.at));
-    const experiment = computed(
-        () =>
-            Array.isArray(task.value.visual) &&
-            ['balance', 'compare', 'pour'].includes(task.value.visual[0])
+    const emit = defineEmits(['open', 'read', 'sound', 'earn', 'retry', 'review', 'draw']);
+    const task = computed(() => queue.value[current.value] ?? examples.get(props.section.at));
+    const repeatName = computed(() =>
+        roundName.value === '错题重练' ? '五题闯关' : roundName.value
     );
+    const model = computed(() =>
+        Array.isArray(task.value.visual) ? task.value.visual[0] : 'story'
+    );
+    const workbench = computed(() =>
+        ['bridge', 'break', 'groups', 'garden', 'blocks'].includes(model.value)
+    );
+    const experiment = computed(() => ['balance', 'compare', 'pour'].includes(model.value));
     const solution = computed(() => task.value.options[0]);
     const earned = computed(() => new Set(props.section.stars));
     const lessons = computed(() => gradeUnits[task.value.grade]);
@@ -185,9 +217,10 @@
         lessons.value.map((lesson) => lesson.filter((item) => earned.value.has(item.key)).length)
     );
     const total = computed(() => counts.value.reduce((sum, n) => sum + n, 0));
-    const pending = computed(() =>
-        lessons.value.flat().filter((item) => props.section.review.includes(item.key))
-    );
+    const pending = computed(() => {
+        const prefix = gradeBooks[task.value.grade].name + '-';
+        return props.section.review.filter((id) => id.startsWith(prefix));
+    });
 
     const methodVisible = computed(() => hint.value || (!queue.value.length && !task.value.level));
     const feedback = computed(() => {
@@ -220,6 +253,7 @@
         show(item) {
             emit('read', '');
             emit('open', item.key);
+            if (item.reviewId && roundName.value !== '错题重练') emit('draw', item.index);
 
             turn.value++;
             hint.value = 0;
@@ -241,19 +275,30 @@
             deskAction.show(list.find((item) => !earned.value.has(item.key)) ?? list[0]);
         },
 
-        start(replay) {
-            review.value = replay;
-            queue.value = replay
-                ? shuffled(pending.value)
-                : gradeRound(task.value.grade, task.value.level, earned.value);
+        start(mode) {
+            const { grade, level, key } = task.value;
+            const draws = props.section.draws;
+            let items;
+            if (mode === '错题重练') {
+                items = shuffled(pending.value)
+                    .slice(0, 10)
+                    .map((id) => resolveReview(id, examples));
+            } else if (mode === '本课练习') {
+                items = practiceSet(examples.get(key), draws);
+            } else {
+                const topics = gradeRound(grade, level, earned.value);
+                items = topics.map((base) => practiceSet(base, draws, 1)[0]);
+            }
+            roundName.value = mode;
+            queue.value = items;
             current.value = 0;
             firstTry.value = 0;
-            deskAction.show(queue.value[0]);
+            deskAction.show(items[0]);
         },
 
         exit() {
-            queue.value = [];
-            deskAction.show(task.value);
+            const { grade, lesson, level } = task.value;
+            deskAction.open(grade, lesson, level);
         },
 
         listen() {
@@ -274,20 +319,26 @@
         assist() {
             if (solved.value) return;
             hint.value = 2;
-            emit('review', true);
+            emit('review', true, task.value.reviewId);
+        },
+
+        retry() {
+            if (solved.value) return;
+            if (!hint.value) hint.value = 1;
+            emit('retry');
+            emit('review', true, task.value.reviewId);
         },
 
         answer(value) {
             if (solved.value) return;
             if (value !== solution.value) {
                 miss.value = value;
-                emit('retry');
-                emit('review', true);
+                deskAction.retry();
             } else {
                 solved.value = true;
                 if (!miss.value && !hint.value) {
                     if (queue.value.length) firstTry.value++;
-                    emit('review', false);
+                    emit('review', false, task.value.reviewId);
                 }
                 emit('earn');
             }
@@ -308,7 +359,7 @@
             const { grade, lesson, level } = task.value;
             if (level + 1 < difficulties.length) deskAction.open(grade, lesson, level + 1);
             else if (lesson + 1 < lessons.value.length) deskAction.open(grade, lesson + 1, 0);
-            else deskAction.start(false);
+            else deskAction.start('五题闯关');
         }
     };
 </script>
@@ -369,7 +420,9 @@
                     linear-gradient(#ffffff3d, #fffcec2e),
                     url('@/assets/learning/hills.webp') center/cover;
                 overflow: hidden;
-                &:has(> svg),
+                &:has(> .calc-walk),
+                &:has(> .workbench),
+                &:has(> .diagram),
                 &:has(> .experiment),
                 &:has(> .story) {
                     background:
@@ -492,7 +545,11 @@
                 }
             }
             .games {
+                width: 100%;
+                gap: 4px;
                 button {
+                    font-size: clamp(12px, 1.05vw, 16px);
+                    white-space: nowrap;
                     flex: 1;
                     padding-inline: 2px;
                     &:disabled {
@@ -543,7 +600,7 @@
                 .games {
                     flex: 1;
                     justify-content: flex-end;
-                    max-width: 310px;
+                    max-width: 370px;
                 }
             }
         }
@@ -583,11 +640,14 @@
         @media (max-width: 590px) and (min-height: 521px), (max-width: 480px) {
             .book {
                 display: grid;
-                grid-template-rows: auto auto;
+                grid-template: auto auto / minmax(0, 1fr);
+                justify-items: stretch;
                 gap: 5px;
                 .pick {
+                    width: 100%;
                     justify-content: space-between;
                     select + select {
+                        flex: 1;
                         max-width: 51%;
                     }
                     strong {
@@ -606,8 +666,17 @@
                     font-size: 12px;
                 }
                 .levels button {
+                    min-width: min(12vw, 48px);
                     padding: 2px;
                 }
+            }
+        }
+        @media (min-width: 481px) and (max-height: 560px) and (max-width: 670px) {
+            .book .pick strong {
+                display: none;
+            }
+            .book .games button {
+                font-size: 12px;
             }
         }
         @media (max-width: 360px), (max-height: 620px) and (max-width: 590px) {
@@ -661,7 +730,7 @@
                     display: none;
                 }
                 .games {
-                    gap: 4px;
+                    gap: 3px;
                 }
                 .tally {
                     min-height: 25px;
@@ -708,7 +777,7 @@
         @keyframes open-board {
             from {
                 opacity: 0;
-                transform: translateY(8px);
+                transform: scale(0.98);
             }
         }
     }

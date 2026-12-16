@@ -55,6 +55,7 @@
             @retry="progressAction.retry()"
             @earn="progressAction.earn()"
             @review="lessonAction.review"
+            @draw="rememberDraw(section.draws, section.at, $event)"
         />
 
         <!-- 口诀表只在遮挡练习答对时按口诀摘星 -->
@@ -259,6 +260,7 @@
     import { playDuckCall } from '@/services/learning/duckCall';
     import { recordStudy } from '@/services/learning/studyLog';
     import { practicePath } from '@/utils/learning/practicePath';
+    import { rememberDraw, restorePractice } from '@/utils/learning/practice/bank';
 
     const numerals = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
     const pond = '小鸭池塘';
@@ -274,7 +276,7 @@
     ];
     const activities = [...courses, { ...tableCourse, short: '九九表' }];
     const chapters = [
-        { id: gradeCourse, keys: gradeTasks.map((item) => item.key), review: true },
+        { id: gradeCourse, keys: gradeTasks.map((item) => item.key), restore: restorePractice },
         { id: pond, keys: modes },
         ...activities.map(({ name, items }) => ({ id: name, keys: items.map((item) => item.key) })),
         ...marketGames.map((entry) => ({
@@ -366,10 +368,10 @@
             progressAction.open(entry?.name || pond);
         },
 
-        review(needed) {
+        review(needed, id = section.value.at) {
             const entry = section.value;
-            const i = entry.review.indexOf(entry.at);
-            if (needed && i < 0) entry.review.push(entry.at);
+            const i = entry.review.indexOf(id);
+            if (needed && i < 0) entry.review.push(id);
             if (!needed && i >= 0) entry.review.splice(i, 1);
         },
 
