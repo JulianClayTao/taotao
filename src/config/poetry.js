@@ -7,6 +7,7 @@ export const collections = [
                 title: '咏鹅',
                 author: '骆宾王',
                 scene: 'goose',
+                clue: { lines: [0, 1, 2], hint: '看看谁伸着长脖子，在水上唱歌。' },
                 lines: ['鹅，鹅，鹅，', '曲项向天歌。', '白毛浮绿水，', '红掌拨清波。'],
                 notes: [
                     '连叫三声鹅，快找找水里的白鹅。',
@@ -19,6 +20,7 @@ export const collections = [
                 title: '春晓',
                 author: '孟浩然',
                 scene: 'bird',
+                clue: { lines: [1], hint: '数一数，哪根花枝上停着两只小鸟？' },
                 lines: ['春眠不觉晓，', '处处闻啼鸟。', '夜来风雨声，', '花落知多少。'],
                 notes: [
                     '春天睡得香，醒来天已经亮了。',
@@ -32,6 +34,7 @@ export const collections = [
                 author: '杨万里',
                 dynasty: '宋',
                 scene: 'lotus',
+                clue: { lines: [2, 3], hint: '找一找，蜻蜓停在了哪里？' },
                 lines: [
                     '泉眼无声惜细流，',
                     '树阴照水爱晴柔。',
@@ -49,6 +52,7 @@ export const collections = [
                 title: '池上',
                 author: '白居易',
                 scene: 'boat',
+                clue: { lines: [0, 1], hint: '小船里坐着一个摘莲花的孩子。' },
                 lines: ['小娃撑小艇，', '偷采白莲回。', '不解藏踪迹，', '浮萍一道开。'],
                 notes: [
                     '小孩子撑着一条小船。',
@@ -66,6 +70,7 @@ export const collections = [
                 title: '登鹳雀楼',
                 author: '王之涣',
                 scene: 'tower',
+                clue: { lines: [0, 3], hint: '看看夕阳旁，哪座楼能登高望远？' },
                 lines: ['白日依山尽，', '黄河入海流。', '欲穷千里目，', '更上一层楼。'],
                 notes: [
                     '太阳挨着远山，慢慢落下去了。',
@@ -78,6 +83,7 @@ export const collections = [
                 title: '望庐山瀑布',
                 author: '李白',
                 scene: 'falls',
+                clue: { lines: [1, 2], hint: '哪座山上挂着一条白色的水帘？' },
                 lines: [
                     '日照香炉生紫烟，',
                     '遥看瀑布挂前川。',
@@ -95,6 +101,7 @@ export const collections = [
                 title: '江雪',
                 author: '柳宗元',
                 scene: 'snow',
+                clue: { lines: [2, 3], hint: '找找雪地里独自钓鱼的人。' },
                 lines: ['千山鸟飞绝，', '万径人踪灭。', '孤舟蓑笠翁，', '独钓寒江雪。'],
                 notes: [
                     '一座座山上，看不见飞鸟。',
@@ -107,6 +114,7 @@ export const collections = [
                 title: '鹿柴',
                 author: '王维',
                 scene: 'woods',
+                clue: { lines: [2, 3], hint: '一束阳光穿过树林，照在青苔上。' },
                 lines: ['空山不见人，', '但闻人语响。', '返景入深林，', '复照青苔上。'],
                 notes: [
                     '山里静悄悄的，看不见一个人。',
@@ -124,6 +132,7 @@ export const collections = [
                 title: '静夜思',
                 author: '李白',
                 scene: 'moon',
+                clue: { lines: [0, 2], hint: '从屋里的窗户望出去，月亮在哪儿？' },
                 lines: ['床前明月光，', '疑是地上霜。', '举头望明月，', '低头思故乡。'],
                 notes: [
                     '明亮的月光洒在床前。',
@@ -136,6 +145,7 @@ export const collections = [
                 title: '宿建德江',
                 author: '孟浩然',
                 scene: 'river',
+                clue: { lines: [0, 3], hint: '水上有条小船，月光落在船边。' },
                 lines: ['移舟泊烟渚，', '日暮客愁新。', '野旷天低树，', '江清月近人。'],
                 notes: [
                     '小船停在烟雾笼罩的江中小洲旁。',
@@ -148,6 +158,7 @@ export const collections = [
                 title: '夜宿山寺',
                 author: '李白',
                 scene: 'temple',
+                clue: { lines: [0, 1], hint: '哪座楼高得快碰到星星了？' },
                 lines: ['危楼高百尺，', '手可摘星辰。', '不敢高声语，', '恐惊天上人。'],
                 notes: [
                     '山上的寺楼高得不得了。',
@@ -160,6 +171,7 @@ export const collections = [
                 title: '寻隐者不遇',
                 author: '贾岛',
                 scene: 'mist',
+                clue: { lines: [0, 3], hint: '找找松树下的小童和山间的白云。' },
                 lines: ['松下问童子，', '言师采药去。', '只在此山中，', '云深不知处。'],
                 notes: [
                     '诗人在松树下问一个小徒弟。',
@@ -177,6 +189,7 @@ export const collections = [
                 title: '悯农（其二）',
                 author: '李绅',
                 scene: 'farm',
+                clue: { lines: [0, 1], hint: '哪位农人弯着腰，手里拿着锄头？' },
                 lines: ['锄禾日当午，', '汗滴禾下土。', '谁知盘中餐，', '粒粒皆辛苦。'],
                 notes: [
                     '太阳高高挂着，农人还在给庄稼锄草。',
@@ -189,6 +202,7 @@ export const collections = [
                 title: '悯农（其一）',
                 author: '李绅',
                 scene: 'harvest',
+                clue: { lines: [1], hint: '找找金灿灿、沉甸甸的谷穗。' },
                 lines: ['春种一粒粟，', '秋收万颗子。', '四海无闲田，', '农夫犹饿死。'],
                 notes: [
                     '春天把一粒种子种到田里。',
@@ -201,6 +215,7 @@ export const collections = [
                 title: '风',
                 author: '李峤',
                 scene: 'wind',
+                clue: { lines: [0, 3], hint: '看看竹子旁，什么被风吹起来了？' },
                 lines: ['解落三秋叶，', '能开二月花。', '过江千尺浪，', '入竹万竿斜。'],
                 notes: [
                     '秋风吹下来一片片叶子。',
@@ -214,6 +229,7 @@ export const collections = [
                 author: '高鼎',
                 dynasty: '清',
                 scene: 'kite',
+                clue: { lines: [3], hint: '线的那一头，燕子风筝飞得好高！' },
                 lines: [
                     '草长莺飞二月天，',
                     '拂堤杨柳醉春烟。',
@@ -236,6 +252,7 @@ export const collections = [
                 title: '咏柳',
                 author: '贺知章',
                 scene: 'willow',
+                clue: { lines: [0, 1], hint: '哪棵树垂着长长的绿色枝条？' },
                 lines: [
                     '碧玉妆成一树高，',
                     '万条垂下绿丝绦。',
@@ -253,6 +270,7 @@ export const collections = [
                 title: '绝句（其一）',
                 author: '杜甫',
                 scene: 'swallow',
+                clue: { lines: [2, 3], hint: '天上燕子衔泥，地上鸳鸯在睡觉。' },
                 lines: ['迟日江山丽，', '春风花草香。', '泥融飞燕子，', '沙暖睡鸳鸯。'],
                 notes: [
                     '春日渐长，阳光照得山河多美呀！',
@@ -265,6 +283,7 @@ export const collections = [
                 title: '江南春',
                 author: '杜牧',
                 scene: 'oriole',
+                clue: { lines: [0, 3], hint: '找一找雨里的黄莺和远处的楼台。' },
                 lines: [
                     '千里莺啼绿映红，',
                     '水村山郭酒旗风。',
@@ -282,6 +301,7 @@ export const collections = [
                 title: '山行',
                 author: '杜牧',
                 scene: 'maple',
+                clue: { lines: [2, 3], hint: '红色的枫树旁，马车停在哪里？' },
                 lines: [
                     '远上寒山石径斜，',
                     '白云生处有人家。',
@@ -304,6 +324,7 @@ export const collections = [
                 title: '早发白帝城',
                 author: '李白',
                 scene: 'dawn',
+                clue: { lines: [0, 3], hint: '山顶的城楼被彩云围住了。' },
                 lines: [
                     '朝辞白帝彩云间，',
                     '千里江陵一日还。',
@@ -321,6 +342,7 @@ export const collections = [
                 title: '赠汪伦',
                 author: '李白',
                 scene: 'farewell',
+                clue: { lines: [1, 3], hint: '谁站在岸上，送朋友乘船离开？' },
                 lines: [
                     '李白乘舟将欲行，',
                     '忽闻岸上踏歌声。',
@@ -338,6 +360,7 @@ export const collections = [
                 title: '望洞庭',
                 author: '刘禹锡',
                 scene: 'island',
+                clue: { lines: [0, 3], hint: '圆月下，湖心的小岛像一只青螺。' },
                 lines: [
                     '湖光秋月两相和，',
                     '潭面无风镜未磨。',
@@ -355,6 +378,7 @@ export const collections = [
                 title: '望天门山',
                 author: '李白',
                 scene: 'sail',
+                clue: { lines: [3], hint: '红日下，哪艘船张着白帆？' },
                 lines: [
                     '天门中断楚江开，',
                     '碧水东流至此回。',

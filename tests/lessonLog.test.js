@@ -90,6 +90,9 @@ test('六册诗集每册有四幅不同的画，补句和诗意逐句对应', ()
         for (const poem of poems) {
             assert.equal(poem.lines.length, 4);
             assert.equal(poem.notes.length, 4);
+            assert.ok(poem.clue.hint.length > 0);
+            assert.ok(poem.clue.lines.length > 0);
+            for (const index of poem.clue.lines) assert.ok(poem.lines[index]);
             pictures.add(poem.scene);
         }
         for (let i = 1; i < 4; i++) assert.equal(new Set(poems.map((p) => p.lines[i])).size, 4);

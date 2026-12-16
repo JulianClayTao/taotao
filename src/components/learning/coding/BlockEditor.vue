@@ -508,6 +508,17 @@
             }
         }
     }
+    @media (min-width: 481px) and (max-width: 610px) and (max-height: 520px) {
+        .composer header {
+            h2 {
+                display: none;
+            }
+            span {
+                display: inline;
+                white-space: nowrap;
+            }
+        }
+    }
     @media (max-width: 760px) and (min-height: 521px) and (max-height: 650px) {
         .composer {
             grid-template-rows: auto 47px auto;

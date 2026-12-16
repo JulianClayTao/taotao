@@ -1,5 +1,11 @@
 <template>
-    <LessonFrame :temporary="!saved" class="classroom poetry" title="古诗启蒙" tools-label="选诗">
+    <LessonFrame
+        :temporary="!saved"
+        class="classroom poetry"
+        :class="{ choosing: finding && !done }"
+        title="古诗启蒙"
+        tools-label="选诗"
+    >
         <!-- 活动切换 -->
         <template #settings>
             <div class="routes" role="group" aria-label="诗词活动">
@@ -24,7 +30,8 @@
                     :class="{ retry: mistake === entry.title }"
                     @click="poemAction.find(entry)"
                 >
-                    <PoemScene :scene="entry.scene" thumb />
+                    <PoemScene :scene="entry.scene" thumb class="backdrop" />
+                    <PoemScene :scene="entry.scene" thumb class="illustration" />
                     <span v-if="mistake === entry.title">再看看</span>
                 </button>
             </div>
@@ -110,9 +117,7 @@
                     >{{ item.title }}<small>{{ item.author }}</small>
                 </button>
             </div>
-            <p v-if="finding && !done" class="tip"
-                >听一听，诗人看见了什么？选错了还可以根据诗意再选一次。</p
-            >
+            <p v-if="finding && !done" class="tip">诗人看见了什么？选错了，听听提示再找一次。</p>
             <p v-else class="tip">点一句，听一句。<br />读懂诗意、补句或排序都能摘星。</p>
         </template>
     </LessonFrame>
@@ -159,9 +164,10 @@
     const finding = computed(() => mode.value === modes[4]);
     const guidance = computed(() => {
         if (reading.value) return poem.value.notes[current.value];
+        if (done.value && finding.value) return '找对啦！' + poem.value.notes[current.value];
         if (done.value) return '整首诗读通啦！点诗句，再读一遍吧。';
         if (finding.value) {
-            const hint = mistake.value ? poem.value.notes[current.value] : '点一幅相配的画。';
+            const hint = mistake.value ? poem.value.clue.hint : '点一幅相配的画。';
             return poem.value.lines[current.value] + ' ' + hint;
         }
         if (matching.value) {
@@ -201,7 +207,9 @@
             if (reading.value) return;
             if (finding.value) {
                 choices.value = shuffled(group.value.poems);
-                current.value = Math.floor(Math.random() * 4);
+                // 只选画面中能找到具体景物的句子。
+                const { lines } = poem.value.clue;
+                current.value = lines[Math.floor(Math.random() * lines.length)];
                 voiceAction.play(poem.value.lines[current.value]);
                 return;
             }
@@ -233,7 +241,7 @@
             if (entry.title !== poem.value.title) {
                 mistake.value = entry.title;
                 progressAction.retry();
-                voiceAction.play(poem.value.notes[current.value]);
+                voiceAction.play(poem.value.clue.hint);
                 return;
             }
             done.value = true;
@@ -280,6 +288,21 @@
                 overflow: hidden;
                 padding: 0;
                 border: 3px solid white;
+                display: grid;
+                place-items: center;
+                container-type: size;
+                .backdrop {
+                    position: absolute;
+                    inset: 0;
+                    filter: blur(10px);
+                    opacity: 0.45;
+                }
+                .illustration {
+                    position: relative;
+                    width: min(100cqw, 106cqh);
+                    height: min(100cqh, 106cqw);
+                    border-radius: 10px;
+                }
                 &:hover {
                     border-color: var(--accent);
                 }
@@ -510,6 +533,29 @@
                 }
                 p {
                     font-size: 15px;
+                }
+            }
+        }
+        @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+            &.choosing {
+                :deep(.lesson-spread) {
+                    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+                }
+                .shelf {
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                }
+                .contents {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    button {
+                        justify-content: center;
+                        min-height: 48px;
+                        small {
+                            display: none;
+                        }
+                    }
+                }
+                .tip {
+                    display: none;
                 }
             }
         }

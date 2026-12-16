@@ -141,7 +141,7 @@
                 align-self: center;
                 flex-wrap: wrap;
                 justify-content: center;
-                max-width: min(95cqw, 106cqh);
+                max-width: min(95cqw, 112cqh);
                 background: #ffdc98;
                 box-shadow:
                     0 4px 0 #b76a3a,
@@ -156,6 +156,19 @@
                     color: #88461b;
                 }
             }
+            @container (max-height: 380px) and (min-aspect-ratio: 3/2) {
+                h2 {
+                    padding-block: 2px;
+                }
+                .tray {
+                    max-width: 98cqw;
+                    padding: 3px 6px;
+                    svg {
+                        width: min(6cqw, 10cqh);
+                        height: min(6cqw, 10cqh);
+                    }
+                }
+            }
             .friends {
                 width: 100%;
                 display: flex;
@@ -167,7 +180,7 @@
                     gap: min(2cqh, 8px);
                     flex: 1;
                     min-width: 0;
-                    max-width: 34cqh;
+                    max-width: max(80px, 34cqh);
                 }
                 .guest {
                     width: min(27cqw, 25cqh);
@@ -208,7 +221,7 @@
                         }
                     }
                 }
-                @container (max-height: 260px) {
+                @container (max-height: 300px) {
                     .guest {
                         width: 18cqh;
                         height: 18cqh;
@@ -219,8 +232,9 @@
                 }
                 .amount {
                     display: flex;
-                    gap: 6px;
-                    padding: 2px 9px 2px 2px;
+                    gap: 5px;
+                    white-space: nowrap;
+                    padding: 2px 8px 2px 2px;
                     font-size: clamp(13px, 3.4cqh, 19px);
                     button {
                         min-height: 0;
