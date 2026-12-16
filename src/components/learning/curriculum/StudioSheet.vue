@@ -1,13 +1,14 @@
 <template>
     <!-- 每笔坐标都落在固定画纸内，旋转设备时仍保留形状 -->
-    <div class="studio">
-        <div class="actions">
+    <div class="studio" @keydown="studioAction.shortcut">
+        <div class="actions" :class="{ compact: !grid }">
             <button
                 v-for="(ink, i) in inks"
                 :key="ink"
                 :aria-label="'画笔' + names[i]"
                 :style="{ '--color': ink }"
                 :aria-pressed="color === i && !write"
+                :disabled="!!draft"
                 @click="
                     write = false;
                     color = i;
@@ -15,14 +16,27 @@
                 ><span
             /></button>
             <button v-if="grid" @click="show = !show">{{ show ? '隐藏' : '底稿' }}</button>
-            <button :disabled="!record.lines?.length" @click="studioAction.undo">撤销</button>
+            <button
+                :disabled="!!draft || !record.lines?.length"
+                @click="studioAction.undo"
+                title="撤销上一笔"
+                >撤销</button
+            >
+            <button
+                :disabled="!!draft || !future.length"
+                @click="studioAction.redo"
+                title="重做上一笔"
+                >重做</button
+            >
             <button
                 :disabled="!record.lines?.length"
                 @click="studioAction.save"
                 aria-label="导出图片"
                 >{{ failed ? '重试' : '导出' }}</button
             >
-            <button @click="write = !write">{{ write ? '画图' : '写字' }}</button>
+            <button :disabled="!!draft" @click="write = !write">{{
+                write ? '画图' : '写字'
+            }}</button>
         </div>
         <textarea
             v-if="write"
@@ -35,6 +49,7 @@
         <div v-else ref="frame" class="paper-frame"
             ><svg
                 ref="paper"
+                tabindex="0"
                 :viewBox="'0 0 600 ' + height"
                 :style="{
                     width: 'min(100cqw, ' + 60000 / height + 'cqh)',
@@ -84,7 +99,7 @@
     </div>
 </template>
 <script setup>
-    import { ref, watch, computed } from 'vue';
+    import { ref, toRaw, watch, computed } from 'vue';
 
     import { inks } from '@/config/curriculum/studio';
     import { drawStrokes, downloadPicture } from '@/services/learning/picture';
@@ -119,6 +134,8 @@
     const color = ref(0);
     const write = ref(props.startWriting);
     const draft = ref('');
+    const future = ref([]);
+    let lastEdit;
     let pointer = null;
     const emit = defineEmits(['edit']);
     // 第一笔确定画纸比例，已有笔迹和旧版作品旋转后仍等比显示。
@@ -133,6 +150,14 @@
         const scale = Math.min(ratio, 1.35);
         return 'translate(300 ' + height.value / 2 + ') scale(' + scale + ') translate(-300 -160)';
     });
+
+    // 同一课题也能在作品本编辑。另一块画板修改了笔迹时，旧的重做记录就失效。
+    watch(
+        () => props.record.lines,
+        (lines) => {
+            if (toRaw(lines) !== lastEdit) future.value = [];
+        }
+    );
 
     watch(frame, (element, previous, onCleanup) => {
         if (!element) return;
@@ -168,6 +193,7 @@
         },
         start(event) {
             if (pointer !== null || event.button !== 0 || props.record.lines?.length >= 60) return;
+            paper.value.focus({ preventScroll: true });
             locked.value = height.value;
             pointer = event.pointerId;
             paper.value.setPointerCapture(pointer);
@@ -189,7 +215,24 @@
             locked.value = 0;
         },
         undo() {
-            emit('edit', { lines: props.record.lines.slice(0, -1) });
+            const lines = props.record.lines;
+            if (!lines?.length || draft.value) return;
+            future.value.push(lines.at(-1));
+            lastEdit = lines.slice(0, -1);
+            emit('edit', { lines: lastEdit });
+        },
+        redo() {
+            if (!future.value.length || draft.value) return;
+            lastEdit = [...(props.record.lines || []), future.value.pop()];
+            emit('edit', { lines: lastEdit });
+        },
+        shortcut(event) {
+            if (write.value || event.altKey || !(event.ctrlKey || event.metaKey)) return;
+            const key = event.key.toLowerCase();
+            if (key !== 'z' && key !== 'y') return;
+            event.preventDefault();
+            if (key === 'y' || event.shiftKey) studioAction.redo();
+            else studioAction.undo();
         }
     };
 </script>
@@ -227,13 +270,47 @@
                 }
             }
         }
-        @container (max-width: 325px) {
-            .actions button {
-                padding-inline: 1px;
-                min-width: 0;
-                font-size: 12px;
-                span {
-                    width: 4.5cqw;
+        // 竖屏把颜色与操作分成两排，避免手指点到相邻画笔。
+        @media (min-height: 521px) {
+            @container (max-width: 450px) {
+                .actions {
+                    display: grid;
+                    grid-template-columns: repeat(6, minmax(0, 1fr));
+                    gap: clamp(3px, 1.2cqw, 6px);
+                    button {
+                        min-height: clamp(32px, 5dvh, 42px);
+                        font-size: clamp(13px, 4cqw, 16px);
+                        padding: 1px;
+                        span {
+                            width: clamp(18px, 6cqw, 26px);
+                            margin: auto;
+                        }
+                        &:last-child {
+                            grid-column: span 2;
+                        }
+                    }
+                    &.compact button:nth-child(7) {
+                        grid-column: span 2;
+                    }
+                }
+            }
+        }
+        @media (max-height: 520px) {
+            @container (max-width: 400px) {
+                .actions {
+                    gap: 2px;
+                    button {
+                        min-width: 0;
+                        padding-inline: 1px;
+                    }
+                }
+            }
+            @container (max-width: 325px) {
+                .actions button {
+                    font-size: 12px;
+                    span {
+                        width: 4.5cqw;
+                    }
                 }
             }
         }
@@ -261,6 +338,10 @@
                 box-shadow: 0 1px 4px #20516726;
                 touch-action: none;
                 cursor: crosshair;
+                &:focus-visible {
+                    outline: 2px solid #238571;
+                    outline-offset: -2px;
+                }
                 user-select: none;
             }
         }
