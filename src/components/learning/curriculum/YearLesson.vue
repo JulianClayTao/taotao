@@ -50,6 +50,16 @@
                         @assist="deskAction.retry"
                         @solve="deskAction.complete"
                     />
+                    <WaterLab
+                        v-else-if="unit.lab === 'reservoir'"
+                        ref="hobby"
+                        :key="turn"
+                        :unit="unit"
+                        :challenge="challenge"
+                        @edit="deskAction.changeWork"
+                        @assist="deskAction.retry"
+                        @solve="deskAction.complete"
+                    />
                     <MotionLab
                         v-else-if="unit.trials"
                         ref="hobby"
@@ -249,6 +259,7 @@
 
     import CraftLab from './CraftLab.vue';
     import RolePlay from './RolePlay.vue';
+    import WaterLab from './WaterLab.vue';
     import MotionLab from './MotionLab.vue';
     import LessonToy from '../LessonToy.vue';
     import LetterPlay from './LetterPlay.vue';

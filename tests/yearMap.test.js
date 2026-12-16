@@ -24,11 +24,11 @@ function localBook(t) {
     return memory;
 }
 
-test('每个年级可直达 54 课，空白进度不创建存档', (t) => {
+test('每个年级可直达 55 课，空白进度不创建存档', (t) => {
     const memory = localBook(t);
     for (let year = 0; year < 7; year++) {
         const map = yearMap(year, 10);
-        assert.equal(map.total, 54);
+        assert.equal(map.total, 55);
         assert.equal(map.done, 0);
         assert.equal(map.stations.length, 5);
         for (const station of map.stations) {

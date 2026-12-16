@@ -29,8 +29,8 @@ export const paths = [
         tint: '#dbe3ff',
         ink: '#485597',
         focus: '预测 · 实验与验证',
-        keywords: '科学 科普 声音 光影 地球 水循环 杠杆 种子 昼夜',
-        description: '动手调节六种模型，记录不同条件下的发现，用证据回答问题。'
+        keywords: '科学 科普 声音 光影 地球 水循环 杠杆 种子 昼夜 供水 水流 水位',
+        description: '动手调节七种模型，记录不同条件下的发现，用证据回答问题。'
     },
     {
         id: 'projects',

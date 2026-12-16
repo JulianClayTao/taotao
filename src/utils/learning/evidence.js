@@ -1,5 +1,9 @@
+import { describeFlow } from './reservoir.js';
+import { laboratory } from '../../config/curriculum/science.js';
+
 // 每个情境给出要观察的状态。额外探索不会清除已经取得的观察记录。
 const targets = {
+    reservoir: laboratory.map((units) => units.find((unit) => unit.lab === 'reservoir').trials),
     shadow: [
         [
             { distance: 9, light: true },
@@ -99,6 +103,8 @@ export function matchesTrial(goal, state) {
 
 export function describeTrial(kind, goal) {
     switch (kind) {
+        case 'reservoir':
+            return describeFlow(goal);
         case 'shadow':
             if (!goal.light) return '关灯';
             return '开灯 · 树距 ' + goal.distance + ' 格';

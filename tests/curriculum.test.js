@@ -23,7 +23,7 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
         for (const [grade, chapter] of chapters.entries()) {
             assert.equal(
                 chapter.units.length,
-                { english: 8, music: 4, art: 4, hobbies: 4 }[path.id] ?? 6
+                { english: 8, laboratory: 7, music: 4, art: 4, hobbies: 4 }[path.id] ?? 6
             );
             assert.equal(new Set(chapter.keys).size, chapter.units.length);
             for (const item of chapter.units) {
@@ -64,7 +64,7 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
             }
         }
     }
-    assert.equal(count, 266);
+    assert.equal(count, 273);
 });
 
 test('掌握后间隔复习，重复作答不提前跳级，提示后回到待练，作品损坏时恢复其余内容', () => {
@@ -104,6 +104,10 @@ test('掌握后间隔复习，重复作答不提前跳级，提示后回到待�
 });
 test('所有年级的实验都有可达到的观察条件和具体记录', () => {
     const limits = {
+        start: [0, 12],
+        inlet: [0, 4],
+        outlet: [0, 4],
+        beats: [1, 6],
         distance: [3, 11],
         a: [0, 3],
         b: [0, 3],

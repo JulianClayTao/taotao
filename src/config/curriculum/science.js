@@ -1,4 +1,4 @@
-// 六种可操作模型按年级螺旋递进。预测与验证用同一个问题，首项为答案。
+// 七种可操作模型按年级螺旋递进。预测与验证用同一个问题，首项为答案。
 export const laboratory = [
     [
         {
@@ -54,6 +54,19 @@ export const laboratory = [
             choices: ['在振动', '完全不动', '变成水'],
             reason: '鼓面来回动，周围的空气也跟着振动。',
             project: '摸着自己的喉咙轻轻哼歌，感觉一下。'
+        },
+        {
+            title: '小岛供水站·谁装得多',
+            guide: '让小水龙头先慢慢流，再快快流，每次开两拍。',
+            lab: 'reservoir',
+            question: '哪一次接到的水多？',
+            choices: ['快快流', '慢慢流', '一样多'],
+            reason: '时间一样，每拍进得多，接到的水也多。',
+            project: '举起手，比一比两次水面有多高。',
+            trials: [
+                { start: 0, inlet: 1, outlet: 0, beats: 2 },
+                { start: 0, inlet: 2, outlet: 0, beats: 2 }
+            ]
         }
     ],
     [
@@ -110,6 +123,19 @@ export const laboratory = [
             choices: ['更响', '更轻', '一定更高音'],
             reason: '振动幅度大，其他条件相同时声音通常更响。',
             project: '轻拍手再稍用力拍，比较响度。'
+        },
+        {
+            title: '小岛供水站·水位加法',
+            guide: '桶里原有 2 格水。每拍进 1 格，分别等两拍和四拍。',
+            lab: 'reservoir',
+            question: '第二次结束有几格水？',
+            choices: ['6 格', '4 格', '8 格'],
+            reason: '从 2 格开始，每拍添 1 格，四拍后就是 6 格。',
+            project: '画出开始、两拍、四拍时的三条水位线。',
+            trials: [
+                { start: 2, inlet: 1, outlet: 0, beats: 2 },
+                { start: 2, inlet: 1, outlet: 0, beats: 4 }
+            ]
         }
     ],
     [
@@ -166,6 +192,19 @@ export const laboratory = [
             choices: ['振动更快', '振动更慢', '只看颜色'],
             reason: '振动得越快，频率越高，听起来音调越高。',
             project: '轻哼两个不同音高，画出对应的疏密变化。'
+        },
+        {
+            title: '小岛供水站·进水和浇花',
+            guide: '原有 6 格水，每拍进 2 格。再试试每拍分 1 格去浇花。',
+            lab: 'reservoir',
+            question: '浇花时，两拍后桶里有几格？',
+            choices: ['8 格', '10 格', '6 格'],
+            reason: '两拍一共进 4 格，浇花用掉 2 格，桶里还剩 8 格。',
+            project: '用十颗小石子演一遍进水和出水。',
+            trials: [
+                { start: 6, inlet: 2, outlet: 0, beats: 2 },
+                { start: 6, inlet: 2, outlet: 1, beats: 2 }
+            ]
         }
     ],
     [
@@ -222,6 +261,19 @@ export const laboratory = [
             choices: ['三档', '一档', '一样多'],
             reason: '一个完整的来回算一次，单位时间内的次数叫频率。',
             project: '在两条同长的线上画出疏密不同的波形。'
+        },
+        {
+            title: '小岛供水站·找平衡',
+            guide: '从 5 格水开始。进水不变，比较每拍流出 1 格和 2 格。',
+            lab: 'reservoir',
+            question: '哪种设置能让水面一直不动？',
+            choices: ['进 2 出 2', '进 2 出 1', '进 2 出 0'],
+            reason: '流进多少就用掉多少，水一直在流，水位却不变。',
+            project: '再找一种水位不变但水在流的设置。',
+            trials: [
+                { start: 5, inlet: 2, outlet: 1, beats: 3 },
+                { start: 5, inlet: 2, outlet: 2, beats: 3 }
+            ]
         }
     ],
     [
@@ -278,6 +330,19 @@ export const laboratory = [
             choices: ['增大振幅', '加快振动', '减慢振动'],
             reason: '同频率下增大振幅，可以提高响度，不必改变音高。',
             project: '给四种声音做高低和强弱两栏记录。'
+        },
+        {
+            title: '小岛供水站·满桶之谜',
+            guide: '桶最多装 12 格，原有 6 格。观察第几拍开始有水溢出。',
+            lab: 'reservoir',
+            question: '每拍进 3 格，四拍共溢出几格？',
+            choices: ['6 格', '3 格', '0 格'],
+            reason: '前两拍装满，后两拍每拍溢出 3 格，共 6 格。',
+            project: '调整进水量，让四拍后水不溢出。',
+            trials: [
+                { start: 6, inlet: 3, outlet: 0, beats: 2 },
+                { start: 6, inlet: 3, outlet: 0, beats: 4 }
+            ]
         }
     ],
     [
@@ -334,6 +399,19 @@ export const laboratory = [
             choices: ['440 Hz', '220 Hz', '880 Hz'],
             reason: '赫兹表示每秒振动的次数，示意图只画慢放后的几个周期。',
             project: '把每秒次数加倍，算算新频率。'
+        },
+        {
+            title: '小岛供水站·用水预算',
+            guide: '原有 8 格，每拍进 1 格。比较两种浇水速度，留意供水不足。',
+            lab: 'reservoir',
+            question: '每拍想用 3 格，五拍实际送出几格？',
+            choices: ['13 格', '15 格', '10 格'],
+            reason: '原有 8 格加上进水 5 格，最多能送出 13 格，最后一拍只够送 1 格。',
+            project: '怎样改变进水量，让五拍都能送足 3 格？',
+            trials: [
+                { start: 8, inlet: 1, outlet: 2, beats: 5 },
+                { start: 8, inlet: 1, outlet: 3, beats: 5 }
+            ]
         }
     ],
     [
@@ -390,6 +468,19 @@ export const laboratory = [
             choices: ['高频小振幅的轻声', '高频大振幅的响声', '两个都没调'],
             reason: '音调和响度是不同特性。比较时还要考虑听者和设备。',
             project: '设计两次只改变一个条件的对照测试。'
+        },
+        {
+            title: '小岛供水站·流量与比例',
+            guide: '比较同样三拍，进水和浇水都变为原来的两倍时，水位的变化。',
+            lab: 'reservoir',
+            question: '第二次水位增加量是第一次的几倍？',
+            choices: ['2 倍', '4 倍', '1 倍'],
+            reason: '第一组每拍净增 1 格，第二组净增 2 格。三拍净增 3 格和 6 格。比较的是增加量。',
+            project: '把初始水位提高到 8 格，再看比例是否还成立。',
+            trials: [
+                { start: 2, inlet: 2, outlet: 1, beats: 3 },
+                { start: 2, inlet: 4, outlet: 2, beats: 3 }
+            ]
         }
     ]
 ];
