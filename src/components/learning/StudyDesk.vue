@@ -137,12 +137,15 @@
     import { loadBook } from '@/services/learning/codeBook';
     import { todayPlan, lastCourse, recentStudy } from '@/services/learning/studyLog';
 
-    const alphabetLesson = { name: '字母探险', path: '/learn/english?mode=abc' };
     const medals = [
         { label: '萌芽', count: 1 },
         { label: '森林', count: 5 },
         { label: '星光', count: 15 }
     ];
+    const extraLessons = new Map([
+        ['english.abc', { name: '字母探险', path: '/learn/english?mode=abc' }],
+        ['english.talk', { name: '英语对话秀', path: '/learn/english?mode=talk' }]
+    ]);
     const open = ref(false);
     const family = ref(false);
     const today = ref(calendarDay());
@@ -160,9 +163,8 @@
             .map((item) => ({
                 ...item,
                 lesson:
-                    item.course === 'english.abc'
-                        ? alphabetLesson
-                        : lessons.find((lesson) => lesson.id === item.course)
+                    extraLessons.get(item.course) ??
+                    lessons.find((lesson) => lesson.id === item.course)
             }))
             .filter((item) => item.lesson)
     );

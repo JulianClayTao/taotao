@@ -13,6 +13,7 @@ import {
 } from '../src/utils/learning/curriculum.js';
 import { alphabet } from '../src/config/curriculum/alphabet.js';
 import { journeys } from '../src/config/curriculum/journeys.js';
+import { dialogues } from '../src/config/curriculum/dialogues.js';
 
 test('每个年级的语文、英语、科学和实践课内容可演示、重组和检验', () => {
     let count = 0;
@@ -142,5 +143,27 @@ test('字母例词按顺序覆盖大小写字母，X 练习词尾', () => {
         assert.ok(meaning);
         const letter = String.fromCharCode(97 + i);
         assert.equal(i === 23 ? word.at(-1) : word[0], letter);
+    }
+});
+
+test('英语对话按年级衔接课题，每幕两条故事线可分别记星和重听', () => {
+    const chapters = routeYears('english');
+    assert.equal(dialogues.length, chapters.length);
+    for (const [grade, scenes] of dialogues.entries()) {
+        const lines = new Set();
+        assert.equal(scenes.length, 2);
+        for (const scene of scenes) {
+            assert.ok(chapters[grade].keys.includes(scene.title), scene.title);
+            assert.ok(scene.prompt && scene.meaning);
+            assert.equal(scene.paths.length, 2);
+            for (const path of scene.paths) {
+                lines.add(path.line);
+                assert.ok(path.line && path.meaning && path.reply && path.translation);
+                assert.ok(path.answer && path.answerMeaning && path.other);
+                assert.notEqual(path.answer, path.other);
+                assert.ok(path.hint && path.ending);
+            }
+        }
+        assert.equal(lines.size, 4);
     }
 });

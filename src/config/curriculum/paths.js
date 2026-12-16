@@ -7,7 +7,7 @@ export const paths = [
         tint: '#c8f1ff',
         ink: '#166586',
         focus: '听说 · 情境对话',
-        keywords: '英语 English 字母 ABC 拼写 听力 口语 拼读 单词 语法 英文 句子',
+        keywords: '英语 English 字母 ABC 对话秀 角色扮演 拼写 听力 口语 拼读 单词 语法 英文 句子',
         description: '听角色对白，跟读、找意思、拼句子，再换成自己的故事。'
     },
     {

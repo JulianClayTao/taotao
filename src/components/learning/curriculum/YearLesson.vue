@@ -24,7 +24,10 @@
         <div class="schoolwork">
             <div class="ribbon"
                 ><h2>{{ travelling ? stop + 1 + '/5 · ' : '' }}{{ unit.title }}</h2
-                ><button v-if="canSpeak" @click="deskAction.listen">{{
+                ><button v-if="id === 'english'" class="talk" @click="deskAction.talk"
+                    >对话秀</button
+                >
+                <button v-if="canSpeak" @click="deskAction.listen">{{
                     speechError ? '重试朗读' : '听讲解'
                 }}</button></div
             >
@@ -160,6 +163,7 @@
         </template>
     </LessonFrame>
 
+    <RolePlay v-if="talking" :grade="grade" :topic="unit.title" @close="talking = false" />
     <LetterPlay v-if="letters" @close="letters = false" />
 
     <!-- 课题笔记按年级与科目保存，切换到旧作品不影响正在做的题 -->
@@ -202,6 +206,7 @@
     import { ref, watch, computed } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
 
+    import RolePlay from './RolePlay.vue';
     import LessonToy from '../LessonToy.vue';
     import LetterPlay from './LetterPlay.vue';
     import MusicClass from './MusicClass.vue';
@@ -235,6 +240,7 @@
     const helped = ref(false);
     const finished = ref(false);
     const compose = ref(false);
+    const talking = ref(false);
     const letters = ref(false);
     const notebook = ref(false);
     const workTitle = ref('');
@@ -297,6 +303,7 @@
             compose.value = showWork && id === 'music' && !!record.value.tune;
             notebook.value = showWork && !compose.value;
             letters.value = id === 'english' && mode === 'abc';
+            talking.value = id === 'english' && mode === 'talk';
             today.value = calendarDay();
             saveYear(year);
             workTitle.value = section.value.at;
@@ -310,6 +317,10 @@
         if (value) workTitle.value = section.value.at;
     });
     const deskAction = {
+        talk() {
+            voiceAction.stop();
+            talking.value = true;
+        },
         abc() {
             voiceAction.stop();
             letters.value = true;
@@ -456,9 +467,20 @@
         .schoolwork {
             grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
             position: relative;
-            .ribbon h2 {
-                font-size: clamp(18px, 2.1vw, 30px);
-                margin: 0;
+            .ribbon {
+                h2 {
+                    font-size: clamp(18px, 2.1vw, 30px);
+                    margin: 0;
+                }
+                .talk {
+                    margin-left: auto;
+                    color: #105574;
+                    background: #d8f3ff;
+                    white-space: nowrap;
+                }
+                button {
+                    flex-shrink: 0;
+                }
             }
             .notice {
                 position: absolute;
@@ -581,6 +603,16 @@
             }
         }
         @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
+            .schoolwork .ribbon {
+                gap: 4px;
+                h2 {
+                    font-size: clamp(14px, 4.5vw, 18px);
+                }
+                button {
+                    font-size: 13px;
+                    padding-inline: 6px;
+                }
+            }
             .plan {
                 display: flex;
                 gap: 6px;
