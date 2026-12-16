@@ -8,6 +8,14 @@
                 <!-- 目录标题、搜索与布局选择 -->
                 <h1 v-if="directory" data-entry-receiver><LessonToy :index="11" />{{ title }}</h1>
                 <h1 v-else>{{ title }}</h1>
+                <button
+                    v-if="!directory && remember && hasChallenge"
+                    class="launch sunny"
+                    aria-haspopup="dialog"
+                    @click="playing = true"
+                >
+                    <span aria-hidden="true">★</span> 闯关
+                </button>
                 <div v-if="directory" class="directory-search"><slot name="settings" /></div>
                 <div v-if="directory" class="view-switch" role="group" aria-label="目录布局">
                     <button
@@ -34,16 +42,19 @@
                 </aside>
             </div>
         </div>
+        <!-- 仅在孩子进入时加载挑战课，原课堂保留画布和操作状态 -->
+        <ChallengeDesk v-if="playing" :course="course" @leave="playing = false" />
     </section>
 </template>
 <script setup>
-    import { ref, onBeforeMount } from 'vue';
+    import { ref, onBeforeMount, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
     import { Grid, List, Notebook } from '@element-plus/icons-vue';
 
     import LessonToy from './LessonToy.vue';
     import ReturnLink from '@/components/ReturnLink.vue';
 
+    import { challengePaths } from '@/config/challengePaths';
     import { rememberCourse } from '@/services/learning/studyLog';
 
     const props = defineProps({
@@ -59,7 +70,11 @@
         { value: 'list', label: '列表', icon: List }
     ];
     const storageKey = 'taotao.learn.layout';
+    const ChallengeDesk = defineAsyncComponent(() => import('./challenges/ChallengeDesk.vue'));
     const route = useRoute();
+    const course = route.name;
+    const hasChallenge = Object.hasOwn(challengePaths, course);
+    const playing = ref(false);
     const layout = ref(layouts[0].value);
 
     onBeforeMount(() => {
@@ -125,6 +140,47 @@
             font-size: clamp(32px, 5vw, 62px);
             letter-spacing: 0.04em;
             line-height: 1.1;
+        }
+        &.activity .lesson-heading:has(.launch) {
+            flex-wrap: nowrap;
+            gap: clamp(5px, 1vw, 14px);
+            button.launch {
+                font: 800 clamp(13px, 1.2vw, 18px)/1.1 var(--type);
+                border-radius: 32px;
+                padding-inline: clamp(6px, 1vw, 14px);
+                white-space: nowrap;
+                span {
+                    color: #9b580c;
+                }
+            }
+            @media (max-width: 1050px) {
+                h1::before {
+                    display: none;
+                }
+            }
+            @media (max-width: 760px), (max-height: 560px) {
+                h1 {
+                    font-size: clamp(16px, 4.6vw, 22px);
+                }
+                button.launch {
+                    padding-inline: 7px;
+                }
+            }
+            @media (max-height: 560px) and (orientation: landscape) {
+                h1 {
+                    display: none;
+                }
+                .workspace-return {
+                    font-size: 11px;
+                    padding-inline: 4px;
+                }
+                button.launch {
+                    font-size: 12px;
+                    span {
+                        display: none;
+                    }
+                }
+            }
         }
         &.directory {
             --ink: #1f4249;

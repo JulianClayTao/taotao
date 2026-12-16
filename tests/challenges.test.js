@@ -40,10 +40,13 @@ test('逐关验证九门课的题号、选项、拼合结果和全部行走轨�
             for (const step of steps) {
                 assert.equal(new Set(step.choices).size, step.choices.length);
                 assert.ok(step.choices.includes(step.answer), item.key);
+                if (kind === 'verse') assert.ok(step.choices.length >= 3, item.key);
                 assert.ok(targetsFor(item, answers).includes(step.answer));
                 answers.push(step.answer);
             }
             if (kind === 'sound') assert.ok(item.tone >= 0 && item.tone < 4);
+            if (kind === 'sound' && item.symbol === '狮' && item.level === 1)
+                assert.deepEqual(answers, ['shī', '一声']);
             if (kind === 'type')
                 assert.equal(answers.join(''), pinyinKeys(item.spelling.replace(' ', '')));
             if (kind === 'verse')

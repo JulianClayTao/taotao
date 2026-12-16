@@ -5,9 +5,9 @@ export const lessons = [
         focus: '120 关 · 综合挑战',
         name: '小兔闯关岛',
         path: '/learn/adventure',
-        description: '在十座小岛挑战 120 关，收集探险勋章。还有随机挑战和错题加练。',
+        description: '在十座小岛挑战 120 关，收集探险勋章。再玩图片记忆接力。',
         keywords:
-            '游戏 闯关模式 成长绘本 词图农场 拼音 古诗 数学 动物 记忆 星空 时钟 光影 科普 太空 星球 行星 科学实验 混色 认时间 动物森林 挑战 启蒙 进阶',
+            '游戏 闯关模式 成长绘本 记忆接力 词图农场 拼音 古诗 数学 动物 记忆 星空 时钟 光影 科普 太空 星球 行星 科学实验 混色 认时间 动物森林 挑战 启蒙 进阶',
         component: () => import('@/components/learning/AdventureLesson.vue')
     },
     {
@@ -16,8 +16,9 @@ export const lessons = [
         focus: '72 关 · 积木编程',
         name: '小兔编程',
         path: '/learn/coding',
-        description: '看示范、猜落点、修程序，搭积木挑战 72 关。还能自己设计机关花园。',
-        keywords: '编程 积木 逻辑 迷宫 方向 小兔 顺序 规划 拆解 重复 循环 判断 条件 调试 作品 创作',
+        description: '看示范、猜落点、修程序，搭积木挑战 72 关。再带小兔滑过冰桥，设计机关花园。',
+        keywords:
+            '编程 冰桥 路线 积木 逻辑 迷宫 方向 小兔 顺序 规划 拆解 重复 循环 判断 条件 调试 作品 创作',
         component: () => import('@/components/learning/CodingLesson.vue')
     },
     {
@@ -26,9 +27,9 @@ export const lessons = [
         focus: '72 关 · 逻辑游戏',
         name: '思维游乐园',
         path: '/learn/playground',
-        description: '玩天平、画对称图、编小曲，挑战图形数独。',
+        description: '玩天平、画对称图、编小曲，挑战图形数独和找规律接龙。',
         keywords:
-            '逻辑 图形数独 水果 天平 平衡 重量 数学 对称 镜子 像素画 音乐 乐队 节拍 旋律 编曲 闯关',
+            '逻辑 规律 接龙 图形数独 水果 天平 平衡 重量 数学 对称 镜子 像素画 音乐 乐队 节拍 旋律 编曲 闯关',
         component: () => import('@/components/learning/PlaygroundLesson.vue')
     },
     {
@@ -37,28 +38,29 @@ export const lessons = [
         focus: '太空 · 动物 · 实验',
         name: '小小科普馆',
         path: '/learn/science',
-        description: '认动物、探太空，试试沉浮、磁铁、溶解、导电等 32 个材料实验。',
+        description:
+            '认动物、探太空，预测 32 个材料实验的结果。点亮小灯，移动木棒，看看影子怎么变。',
         keywords:
-            '科普 太空 星球 星星 科学实验 混光 彩灯 影子 时钟 时间 材料 磁力 导体 水 浮力 电路 串联 并联 开关 物理 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
+            '科普 太空 星球 星星 沉浮 磁铁 溶解 导电 科学实验 混光 彩灯 影子 时钟 时间 材料 磁力 导体 水 浮力 电路 串联 并联 开关 物理 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
         component: () => import('@/components/learning/ScienceLesson.vue')
     },
     {
         id: 'pinyin',
         artwork: { toy: 4, tint: '#ffe1e8', ink: '#a63e65' },
-        focus: '听音 · 认读 · 拼词',
+        focus: '声调飞行 · 双字连拼',
         name: '拼音启蒙',
         path: '/learn/pinyin',
-        description: '坐拼读列车逛四站，看图拼读 48 个字，听例句、练声调。',
-        keywords: '声母 韵母 整体认读音节 自己拼 生活 郊游 农场 发现',
+        description: '跟小鸟飞出四声，坐拼读列车认 48 个字，再挑战双字连拼。',
+        keywords: '声调 认读 拼词 声母 韵母 整体认读音节 自己拼 生活 郊游 农场 发现',
         component: () => import('@/components/learning/PinyinLesson.vue')
     },
     {
         id: 'poetry',
         artwork: { toy: 5, tint: '#e2efcd', ink: '#426934' },
-        focus: '40 首 · 诗意画卷',
+        focus: '40 首 · 看图拼诗',
         name: '古诗启蒙',
         path: '/learn/poetry',
-        description: '走进 40 首古诗的画卷，听句找画、补诗句、排顺序、猜诗意。',
+        description: '走进 40 首古诗的画卷，听句找画、猜诗意，从补一个字到拼出整句。',
         keywords:
             '找诗画 排诗句 花鸟鱼虫 山水天地 寻访诗人 田园童趣 春色秋光 江河湖畔 童年趣事 节日时光 花木精灵 故乡送别',
         component: () => import('@/components/learning/PoetryLesson.vue')
@@ -77,11 +79,12 @@ export const lessons = [
     {
         id: 'painting',
         artwork: { toy: 7, tint: '#f3defd', ink: '#8340a1' },
-        focus: '16 张 · 自由创作',
+        focus: '16 张 · 涂色调色',
         name: '自由绘画',
-        keywords: '对称像素画 草稿 量化 上传 雪地企鹅 小熊 风车 冰淇淋 海龟 花园 热气球 荷叶青蛙',
+        keywords:
+            '调色 混色 深浅 对称像素画 草稿 量化 上传 雪地企鹅 小熊 风车 冰淇淋 海龟 花园 热气球 荷叶青蛙',
         path: '/learn/painting',
-        description: '16 张画纸，给青蛙、热气球涂色，也能上传底图或玩对称画。',
+        description: '拿红黄蓝调出新颜色，再给 16 张画纸涂色、上传底图或玩对称画。',
         component: () => import('@/components/learning/PaintLesson.vue')
     },
     {
@@ -91,18 +94,19 @@ export const lessons = [
         name: '键盘小邮局',
         platform: '仅电脑 Web',
         path: '/learn/typing',
-        description: '用实体键盘找字母、跟打拼音、看图拼写，帮小兔投递 122 封信。',
-        keywords: '输入法 打字 指法 找键位 拼音跟打',
+        description: '用实体键盘找字母、跟打拼音、投递 122 封信，再试试词语默打。',
+        keywords: '输入法 默打 双字 打字 指法 找键位 拼音跟打',
         component: () => import('@/components/learning/TypingLesson.vue')
     },
     {
         id: 'nature',
         artwork: { toy: 9, tint: '#dbf2cc', ink: '#386c37' },
-        focus: '观察 · 排序 · 猜图',
+        focus: '10 个故事 · 观察推理',
         name: '自然探秘',
         path: '/learn/nature',
-        description: '看小蝌蚪变青蛙、苹果树开花结果。给 5 个故事排顺序，听 20 条线索找图。',
-        keywords: '种向日葵 蝴蝶变身 毛毛虫 水滴旅行 水循环 排一排 猜一猜',
+        description: '看小蝌蚪变青蛙，跟蒲公英去旅行。在闯关里给 10 个故事找线索。',
+        keywords:
+            '冰块 潮汐 海边 蒲公英 雨后 影子 种向日葵 蝴蝶变身 毛毛虫 水滴旅行 水循环 排一排 猜一猜',
         component: () => import('@/components/learning/NatureLesson.vue')
     }
 ];

@@ -15,8 +15,10 @@ const stories = [
 ];
 
 export function fieldTasks(level) {
-    const groups = stories.map((story) =>
-        story.steps.map((entry, index) => {
+    const groups = stories.map((story, offset) =>
+        story.steps.map((_, i) => {
+            const index = (i + offset) % story.steps.length;
+            const entry = story.steps[index];
             const names = story.steps.map((s) => s.name);
             let prompt = '看图认一认，这是哪一步？';
             let steps = [action(entry.name, names)];
@@ -30,8 +32,10 @@ export function fieldTasks(level) {
             if (level === 2) {
                 prompt = '读线索，选出这一步和它的上一步';
                 steps = [action(entry.name, names)];
-                if (index) steps.push(action(names[index - 1], names));
-                else prompt = '根据线索找画面，故事从哪一步开始？';
+                if (index) {
+                    steps.push(action(names[index - 1], names));
+                    fact = names[index - 1] + ' → ' + entry.name + '。' + entry.discovery;
+                } else prompt = '根据线索找画面，故事从哪一步开始？';
             }
             return {
                 kind: 'field',
@@ -116,43 +120,47 @@ function shadows(level) {
 }
 
 function samplesLab(level) {
-    return experiments.flatMap((experiment) =>
-        experiment.items.map(({ icon, yes, fact }, index) => {
-            const { kind, name, prompt, options, items, tip } = experiment;
-            const other = items[(index + level + 1) % items.length];
-            const pair = [icon, other.icon];
-            const steps = [];
-            if (!level) steps.push(action(options[Number(!yes)], options));
-            if (level === 1) {
-                for (const result of [yes, other.yes])
-                    steps.push(action(options[Number(!result)], options));
-            }
-            if (level === 2)
-                steps.push(action(yes === other.yes ? '一样' : '不一样', ['一样', '不一样']));
-            const question = level === 2 ? '两件物品的结果一样吗？' : prompt;
-            const names = pair.slice(0, level ? 2 : 1).map((i) => samples[i]);
-            const result =
-                names[0] +
-                options[Number(!yes)] +
-                '，' +
-                samples[other.icon] +
-                options[Number(!other.yes)] +
-                '。';
-            return {
-                kind: 'lab',
-                id: kind + icon,
-                experiment: kind,
-                labName: name,
-                icons: pair,
-                names,
-                prompt: question,
-                steps,
-                speech: name + '实验。' + names.join('和') + '。' + question,
-                tip: level === 2 ? prompt : tip,
-                fact: level ? result : fact,
-                results: [yes, other.yes]
-            };
-        })
+    return interleave(
+        experiments.map((experiment) =>
+            experiment.items.map(({ icon, yes, fact }, index) => {
+                const { kind, name, prompt, options, items, tip } = experiment;
+                const other = items[(index + level + 1) % items.length];
+                const pair = [icon, other.icon];
+                const steps = [];
+                if (!level) steps.push(action(options[Number(!yes)], options));
+                if (level === 1) {
+                    for (const result of [yes, other.yes])
+                        steps.push(action(options[Number(!result)], options));
+                }
+                if (level === 2)
+                    steps.push(action(yes === other.yes ? '一样' : '不一样', ['一样', '不一样']));
+                const question = level === 2 ? '两件物品的结果一样吗？' : prompt;
+                const names = pair.slice(0, level ? 2 : 1).map((i) => samples[i]);
+                const result =
+                    names
+                        .map((label, i) => {
+                            const answer = options[Number(!(i ? other.yes : yes))];
+                            if (kind === 'wire') return '接入' + label + '，灯' + answer;
+                            if (kind === 'magnet') return '磁铁' + answer + label;
+                            return label + answer;
+                        })
+                        .join('，') + '。';
+                return {
+                    kind: 'lab',
+                    id: kind + icon,
+                    experiment: kind,
+                    labName: name,
+                    icons: pair,
+                    names,
+                    prompt: question,
+                    steps,
+                    speech: name + '实验。' + names.join('和') + '。' + question,
+                    tip: level === 2 ? prompt : tip,
+                    fact: level ? result : fact,
+                    results: [yes, other.yes]
+                };
+            })
+        )
     );
 }
 

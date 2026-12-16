@@ -885,7 +885,7 @@
             }
             .topics {
                 grid-row: 1;
-                max-width: calc(100% - 112px);
+                max-width: calc(100% - 149px);
             }
             :deep(.lesson-spread) {
                 grid-row: 2;

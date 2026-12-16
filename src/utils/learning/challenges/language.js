@@ -20,6 +20,8 @@ export function soundTasks(level) {
     return blends.map((card) => {
         const info = wordInfo(card);
         const { index, word, last, reading, tone, symbol } = info;
+        const whole = symbol === '狮';
+        const wholeChoices = ['shī', 'sī', 'chī'];
         const [name, shape] = tones[tone];
         const steps = [
             action(
@@ -27,13 +29,17 @@ export function soundTasks(level) {
                 tones.map((row) => row[0])
             )
         ];
-        if (level === 1)
+        // 整体认读音节 shi 不拆成声母和韵母来拼。
+        if (level === 1 && whole) steps.unshift(action(reading, wholeChoices));
+        else if (level === 1)
             steps.unshift(
                 alternatives(card.initial, initials, index),
                 action(card.final, card.choices)
             );
         if (level === 2) {
-            const choices = card.choices.map((final) => card.initial + final);
+            const choices = whole
+                ? wholeChoices
+                : card.choices.map((final) => card.initial + final);
             steps.unshift(action(reading, choices), alternatives(last, endings, index));
         }
         const prompts = [
@@ -45,12 +51,14 @@ export function soundTasks(level) {
             kind: 'sound',
             id: symbol,
             ...info,
-            initial: card.initial,
-            final: card.final,
+            whole,
             steps,
             prompt: prompts[level],
             speech: level === 2 ? word : card.word,
-            tip: symbol + '读 ' + reading + '，调号的走向是' + shape + '。',
+            tip:
+                level === 2
+                    ? word + '读 ' + reading + ' ' + last + '。'
+                    : symbol + '读 ' + reading + '，调号的走向是' + shape + '。',
             fact:
                 word +
                 '  ' +
@@ -103,8 +111,11 @@ export function verseTasks(level) {
             if (level === 1) blanks = [pick, (pick + 2) % chars.length].sort((a, b) => a - b);
             if (level === 2) blanks = chars.map((_, i) => i);
             const pool = [...poem.lines.join('').replace(/[，。？！、；]/g, '')];
+            // 叠字句仍保留可选字，像“鹅鹅鹅”可以反复点同一个字。
+            const unique = [...new Set(chars)];
+            const choices = [...new Set([...unique, ...pool])].slice(0, Math.max(4, unique.length));
             const steps = blanks.map((i) =>
-                level === 2 ? action(chars[i], chars) : alternatives(chars[i], pool, i + line, 4)
+                level === 2 ? action(chars[i], choices) : alternatives(chars[i], pool, i + line, 4)
             );
             result.push({
                 kind: 'verse',
@@ -120,7 +131,7 @@ export function verseTasks(level) {
                     '按顺序点字，把诗句拼完整'
                 ][level],
                 speech: poem.notes[line],
-                tip: '听原句。' + text,
+                tip: '读一读。' + text,
                 fact: text + ' ' + poem.notes[line]
             });
         }

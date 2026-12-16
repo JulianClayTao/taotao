@@ -1,19 +1,23 @@
-import { action } from './tasks.js';
+import { action, interleave } from './tasks.js';
 import { traceProgram } from '../program.js';
 import { moves } from '../../../config/coding.js';
 import { motifs, paints, recipes, pictureSets } from '../../../config/challengePaths.js';
 
 // 每个草地由一条带转弯的可行走廊构成。冰面延长一次移动，仍按正式课堂的轨迹执行。
 export function routeTasks(level) {
-    const result = [];
+    const groups = [];
     for (const horizontal of [true, false]) {
         for (const dx of [-1, 1]) {
             for (const dy of [-1, 1]) {
-                for (let n = 0; n < 6; n++) result.push(createRoute(level, horizontal, dx, dy, n));
+                groups.push(
+                    Array.from({ length: 6 }, (_, i) =>
+                        createRoute(level, horizontal, dx, dy, (i + groups.length) % 6)
+                    )
+                );
             }
         }
     }
-    return result;
+    return interleave(groups);
 }
 
 function createRoute(level, horizontal, dx, dy, n) {
@@ -71,6 +75,12 @@ function createRoute(level, horizontal, dx, dy, n) {
     };
 }
 
+export function pictureIndex(set, name) {
+    const index = pictureSets[set].indexOf(name);
+    if (set === 0) return [0, 1, 4, 5, 6, 7][index];
+    return set * 12 + index;
+}
+
 function pictureRun(level, set, indices, kind) {
     const memory = kind === 'memory';
     const icons = pictureSets[set];
@@ -101,44 +111,49 @@ function pictureRun(level, set, indices, kind) {
     };
 }
 
-export function memoryTasks(level) {
-    return pictureSets.flatMap((icons, set) =>
-        icons.flatMap((_, i) =>
-            [1, 5, 2, 4].map((jump) => {
-                const positions = [i, (i + jump) % 6, (i + jump + 3) % 6, (i + 3) % 6];
-                return pictureRun(level, set, positions.slice(0, 2 + level), 'memory');
-            })
-        )
-    );
-}
-
-export function logicTasks(level) {
-    return pictureSets.flatMap((icons, set) =>
-        icons.flatMap((_, i) =>
-            [1, 2, 4, 5].map((jump) => {
-                const a = i;
-                const b = (i + jump) % 6;
-                const c = (i + jump + 3) % 6;
-                const cycle = [
-                    [a, b],
-                    [a, b, b],
-                    [a, b, c, b]
-                ][level];
+// 每关轮换四套插画和起点。组内不同的间隔保证每一串图片各不相同。
+function pictureTasks(level, kind) {
+    const groups = pictureSets.map((icons, set) =>
+        [1, 5, 2, 4].flatMap((jump) =>
+            icons.map((_, a) => {
+                const b = (a + jump) % 6;
+                const c = (b + 3) % 6;
+                if (kind === 'memory') {
+                    const positions = [a, b, c, (a + 3) % 6];
+                    return pictureRun(level, set, positions.slice(0, 2 + level), kind);
+                }
+                let cycle = [a, b];
+                if (level === 1) cycle = (set + a) % 2 ? [a, a, b] : [a, b, b];
+                if (level === 2)
+                    cycle = [
+                        [a, b, c, b],
+                        [a, a, b, c],
+                        [a, b, a, c]
+                    ][(set + a) % 3];
                 return pictureRun(
                     level,
                     set,
                     [...cycle, ...cycle, ...cycle.slice(0, level + 1)],
-                    'pattern'
+                    kind
                 );
             })
         )
     );
+    return interleave(groups);
+}
+
+export function memoryTasks(level) {
+    return pictureTasks(level, 'memory');
+}
+
+export function logicTasks(level) {
+    return pictureTasks(level, 'pattern');
 }
 
 export function paintTasks(level) {
     const palette = paints.map(([name]) => name);
     const colors = level === 2 ? recipes.slice(3) : recipes.slice(0, 3);
-    return motifs.flatMap((motif, i) => {
+    const groups = motifs.map((motif, i) => {
         if (!level)
             return paints.slice(0, 6).map(([color, fill], index) => ({
                 kind: 'ink',
@@ -168,4 +183,11 @@ export function paintTasks(level) {
             };
         });
     });
+    // 相邻两题换图案，也换目标颜色。
+    return interleave(
+        groups.map((rows, i) => {
+            const offset = i % rows.length;
+            return [...rows.slice(offset), ...rows.slice(0, offset)];
+        })
+    );
 }
