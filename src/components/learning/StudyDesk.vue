@@ -115,10 +115,8 @@
                 >
             </div>
             <small>
-                <span v-if="hasChallenges"
-                    >闯关岛和编程有 {{ week.independent }} 项曾独立完成。</span
-                >
-                同日同题只计一次，答错后完成仍保留帮助记录。绘画按导出的画纸计数。本机使用者共用记录。
+                <span v-if="week.independent">其中 {{ week.independent }} 项曾独立完成。</span>
+                同日同题只计一次，答错后完成仍保留帮助记录。自由绘画按导出的画纸计数，绘画课堂与实践按自评计数。本机使用者共用记录。
             </small>
         </section>
     </CodeDialog>
@@ -139,6 +137,7 @@
     import { loadBook } from '@/services/learning/codeBook';
     import { todayPlan, lastCourse, recentStudy } from '@/services/learning/studyLog';
 
+    const alphabetLesson = { name: '字母探险', path: '/learn/english?mode=abc' };
     const medals = [
         { label: '萌芽', count: 1 },
         { label: '森林', count: 5 },
@@ -160,12 +159,12 @@
         week.value.subjects
             .map((item) => ({
                 ...item,
-                lesson: lessons.find((lesson) => lesson.id === item.course)
+                lesson:
+                    item.course === 'english.abc'
+                        ? alphabetLesson
+                        : lessons.find((lesson) => lesson.id === item.course)
             }))
             .filter((item) => item.lesson)
-    );
-    const hasChallenges = computed(() =>
-        subjects.value.some((item) => ['adventure', 'coding'].includes(item.course))
     );
     const complete = computed(() => plan.value.done === plan.value.tasks.length);
     const challengeLabel = computed(() => {

@@ -3,6 +3,18 @@
     <section class="year-lab" aria-label="成长实验室">
         <div class="year-heading"
             ><h2>成长实验室 <small>试验区</small></h2>
+            <button class="open-map" aria-haspopup="dialog" @click="mapOpen = true"
+                ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                >
+                    <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" /></svg
+                >学习地图</button
+            >
             <div class="years" role="group" aria-label="选择年级">
                 <button
                     v-for="(name, i) in years"
@@ -52,9 +64,13 @@
             </RouterLink>
         </div>
     </section>
+
+    <!-- 按需加载全年级课表和作品，书架首屏不引入数学题库 -->
+    <YearMap v-if="mapOpen" :year="year" :initial="mapTab" @close="catalogAction.close" />
 </template>
 <script setup>
-    import { ref, computed } from 'vue';
+    import { ref, computed, defineAsyncComponent } from 'vue';
+    import { useRoute, useRouter } from 'vue-router';
 
     import LessonToy from '../LessonToy.vue';
 
@@ -73,7 +89,12 @@
         '方程、体积与可能性',
         '比例、圆与百分数'
     ];
+    const YearMap = defineAsyncComponent(() => import('./YearMap.vue'));
     const math = lessons.find((item) => item.id === 'numbers');
+    const router = useRouter();
+    const route = useRoute();
+    const mapTab = ref(route.query.map === 'review' ? 'review' : 'courses');
+    const mapOpen = ref(mapTab.value === 'review');
     const year = ref(Number(selectedYear()));
     const emit = defineEmits(['open']);
     const trail = computed(() => journeys[year.value]);
@@ -101,6 +122,13 @@
         return list;
     });
     const catalogAction = {
+        close() {
+            mapOpen.value = false;
+            mapTab.value = 'courses';
+            if (route.query.map)
+                router.replace({ path: route.path, query: { ...route.query, map: undefined } });
+        },
+
         select(index) {
             year.value = index;
             saveYear(String(index));
@@ -131,6 +159,26 @@
                     font: 700 12px/1.5 sans-serif;
                     padding: 1px 8px;
                 }
+            }
+        }
+        .open-map {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: #23668d;
+            color: white;
+            font: 700 14px/1.2 sans-serif;
+            min-height: 36px;
+            padding: 5px 12px;
+            cursor: pointer;
+            border-radius: 22px;
+            border: none;
+            margin-right: auto;
+            svg {
+                width: 18px;
+            }
+            &:hover {
+                background: #1c5477;
             }
         }
         .years {
@@ -237,6 +285,9 @@
             }
         }
         @media (max-width: 760px) {
+            .open-map {
+                margin-right: 0;
+            }
             .years {
                 width: 100%;
                 gap: 3px;

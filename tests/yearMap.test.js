@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { gradeCourse } from '../src/config/primaryMath.js';
+import { gradeUnits } from '../src/utils/learning/gradePlan.js';
+import { yearMap } from '../src/services/learning/yearMap.js';
+import { routeYears } from '../src/utils/learning/curriculum.js';
+import { saveLesson } from '../src/services/learning/lessonLog.js';
+
+function localBook(t) {
+    const memory = new Map();
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem: (key) => memory.get(key) ?? null,
+            setItem: (key, value) => memory.set(key, value)
+        }
+    });
+    t.after(() => {
+        if (original) Object.defineProperty(globalThis, 'localStorage', original);
+        else delete globalThis.localStorage;
+    });
+    return memory;
+}
+
+test('每个年级可直达 50 课，空白进度不创建存档', (t) => {
+    const memory = localBook(t);
+    for (let year = 0; year < 7; year++) {
+        const map = yearMap(year, 10);
+        assert.equal(map.total, 50);
+        assert.equal(map.done, 0);
+        assert.equal(map.stations.length, 5);
+        assert.equal(map.works.length, 0);
+        assert.equal(map.reviews.length, 0);
+        for (const group of map.groups) {
+            for (const item of group.lessons) {
+                assert.equal(item.link.query.year, String(year));
+                assert.equal(item.link.name, group.id);
+            }
+        }
+    }
+    assert.equal(memory.size, 0);
+});
+
+test('数学按主题去重，复习保留题号，跨年级和无效题号不进入列表', (t) => {
+    localBook(t);
+    const tasks = gradeUnits[2][4];
+    const [a, b, c] = tasks.map((item) => item.key);
+    const old = gradeUnits[0][0][0].key;
+    const review = b + '#8';
+    saveLesson('numbers', {
+        sections: {
+            [gradeCourse]: {
+                stars: [a, b, a, old],
+                review: [review, review, b + '#20', a, old, 'x']
+            }
+        }
+    });
+    const map = yearMap(2, 10);
+    assert.equal(map.done, 1);
+    assert.equal(map.reviews.length, 2);
+    assert.equal(map.reviews[0].link.query.topic, review);
+    assert.equal(map.reviews[1].link.query.topic, a);
+    const math = map.groups.find((group) => group.id === 'numbers');
+    assert.equal(math.lessons[4].detail, '★ 2 / 3');
+    assert.equal(math.lessons[4].link.query.topic, c);
+});
+
+test('复习按到期日排序，过滤未来、旧课和无效作品，原有路线同步进度', (t) => {
+    const memory = localBook(t);
+    const [a, b, c] = routeYears('reading')[0].keys;
+    const [d] = routeYears('music')[0].keys;
+    saveLesson('reading', {
+        sections: {
+            0: {
+                stars: [a],
+                records: {
+                    [a]: { due: 10, stage: 1, note: '第一次发现' },
+                    [b]: { due: 9, stage: 0, lines: [{ color: 8, d: 'abc' }] },
+                    [c]: { due: 11, stage: 1, note: '  ' },
+                    旧课: { due: 5, stage: 1, note: '不可见' }
+                }
+            }
+        }
+    });
+    saveLesson('music', { sections: { 0: { records: { [d]: { tune: '1010', tempo: 120 } } } } });
+    const before = [...memory.entries()];
+    const map = yearMap(0, 10);
+    assert.deepEqual(
+        map.reviews.map((row) => row.title),
+        [b, a]
+    );
+    assert.ok(map.stations[0].done);
+    assert.equal(map.works.length, 2);
+    assert.equal(map.works[1].record.tempo, 120);
+    assert.deepEqual(map.works[0].link.query, { year: '0', topic: a, mode: 'work' });
+    assert.equal(yearMap(0, 11).reviews.length, 3);
+    assert.deepEqual([...memory.entries()], before);
+    memory.set('taotao.learn.lesson.v1.music', '{');
+    const partial = yearMap(0, 10);
+    assert.equal(partial.available, false);
+    assert.equal(partial.works.length, 1);
+});

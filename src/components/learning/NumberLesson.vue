@@ -45,6 +45,7 @@
         <GradeDesk
             v-if="grade"
             :section="section"
+            :review-key="reviewKey"
             :sound="sound"
             :can-speak="canSpeak"
             :speech-error="speechError"
@@ -290,7 +291,8 @@
         'numbers',
         chapters
     );
-    const requestedYear = useRoute().query.year;
+    const { year: requestedYear, topic, mode } = useRoute().query;
+    let reviewKey = '';
     const modeIndex = modes.indexOf(book.sections[pond].at);
     const adding = ref(modeIndex % 2 === 0);
     const level = ref(Math.floor(modeIndex / 2));
@@ -366,7 +368,14 @@
         const savedGrade = book.sections[gradeCourse];
         const active = items.find((item) => item.key === savedGrade.at);
         const next = items.find((item) => !savedGrade.stars.includes(item.key));
-        progressAction.open(gradeCourse, (active ?? next ?? items[0]).key);
+        const requested = items.find((item) => item.key === topic);
+        // 地图只允许从当前年级的有效错题中还原原题。
+        if (mode === 'review' && savedGrade.review.includes(topic)) {
+            const key = topic.split('#')[0];
+            if (items.some((item) => item.key === key)) reviewKey = topic;
+        }
+        const initial = requested ?? active ?? next ?? items[0];
+        progressAction.open(gradeCourse, reviewKey ? reviewKey.split('#')[0] : initial.key);
     }
 
     onBeforeUnmount(() => audio?.close().catch(() => {}));

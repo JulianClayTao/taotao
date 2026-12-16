@@ -32,6 +32,7 @@ function restore(keys, saved) {
                 .map((line) => line.slice(0, 120));
         }
         if (typeof row.tune === 'string' && /^[0-7]{4,8}$/.test(row.tune)) item.tune = row.tune;
+        if ([72, 96, 120].includes(row.tempo)) item.tempo = row.tempo;
         if (typeof row.note === 'string') item.note = row.note.slice(0, 360);
         if (Number.isInteger(row.height) && row.height >= 240 && row.height <= 1000) {
             item.height = row.height;

@@ -86,14 +86,15 @@
 <script setup>
     import { ref, watch, computed } from 'vue';
 
+    import { inks } from '@/config/curriculum/studio';
     import { drawStrokes, downloadPicture } from '@/services/learning/picture';
 
     const props = defineProps({
         record: { type: Object, required: true },
         grid: String,
-        title: String
+        title: String,
+        startWriting: Boolean
     });
-    const inks = ['#205167', '#dd5445', '#ffab16', '#27955d', '#228fda', '#8249b4'];
     const names = ['墨蓝', '红色', '金黄', '绿色', '蓝色', '紫色'];
     const guides = {
         dots: 'M100 92h1 M280 220h1 M500 86h1 M210 52h1 M400 270h1',
@@ -116,7 +117,7 @@
     const show = ref(true);
     const paper = ref(null);
     const color = ref(0);
-    const write = ref(false);
+    const write = ref(props.startWriting);
     const draft = ref('');
     let pointer = null;
     const emit = defineEmits(['edit']);

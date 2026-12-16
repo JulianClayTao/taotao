@@ -106,10 +106,12 @@
             at.value = 0;
         },
         help() {
+            progressAction.retry();
             hint.value = true;
         },
         add(key) {
             if (card.value[0][at.value] !== key) {
+                if (!miss.value) progressAction.retry();
                 miss.value = true;
                 return;
             }

@@ -185,11 +185,17 @@
         sound: Boolean,
         canSpeak: Boolean,
         speechError: String,
+        reviewKey: String,
         temporary: Boolean
     });
     const examples = new Map(gradeTasks.map((item) => [item.key, item]));
-    const queue = shallowRef([]);
-    const roundName = ref('');
+    const requested = props.reviewKey;
+    const pendingReview = props.section.review.includes(requested)
+        ? resolveReview(requested, examples)
+        : null;
+    const startReview = pendingReview?.key === props.section.at;
+    const queue = shallowRef(startReview ? [pendingReview] : []);
+    const roundName = ref(startReview ? '错题重练' : '');
     const current = ref(0);
     const turn = ref(0);
     const miss = ref('');

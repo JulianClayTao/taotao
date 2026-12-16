@@ -43,6 +43,7 @@
                     />
                     <MusicClass
                         v-else-if="id === 'music'"
+                        :compose="compose"
                         :key="turn"
                         :unit="unit"
                         :record="record"
@@ -184,6 +185,9 @@
         >
         <p>{{ chapter.units[chapter.keys.indexOf(workTitle)].project || transfer[grade] }}</p>
         <StudioSheet
+            :start-writing="
+                !!section.records[workTitle]?.note && !section.records[workTitle]?.lines?.length
+            "
             :key="workTitle"
             :title="workTitle"
             :record="section.records[workTitle] || {}"
@@ -230,6 +234,7 @@
     const challenge = ref(false);
     const helped = ref(false);
     const finished = ref(false);
+    const compose = ref(false);
     const letters = ref(false);
     const notebook = ref(false);
     const workTitle = ref('');
@@ -261,6 +266,8 @@
         return helped.value ? '跟着提示完成啦' : '独立完成啦！';
     });
     const nextLabel = computed(() => {
+        if (route.query.mode === 'review' && route.query.topic === section.value.at)
+            return '回学习地图';
         if (travelling.value) return stop.value === 4 ? '回学习馆' : '下一站 ›';
         if (nextKey.value) return '下一课 ›';
         if (grade.value < 6) return '下一年级';
@@ -275,12 +282,22 @@
     });
 
     watch(
-        () => [route.query.year, route.query.trip],
+        () => [route.query.year, route.query.trip, route.query.topic, route.query.mode],
         ([requested]) => {
             if (route.name !== id) return;
             const year = validYear(requested) ? requested : selectedYear();
             const item = journeys[year][stop.value];
-            progressAction.open(year, item?.[0] === id ? item[1] : undefined);
+            const { topic, mode } = route.query;
+            const direct = !item && chapters[Number(year)].keys.includes(topic);
+            const key = item?.[0] === id ? item[1] : topic;
+            progressAction.open(year, key);
+            voiceAction.stop();
+            challenge.value = direct && !creative && ['review', 'challenge'].includes(mode);
+            const showWork = direct && mode === 'work';
+            compose.value = showWork && id === 'music' && !!record.value.tune;
+            notebook.value = showWork && !compose.value;
+            letters.value = id === 'english' && mode === 'abc';
+            today.value = calendarDay();
             saveYear(year);
             workTitle.value = section.value.at;
             turn.value++;
@@ -305,6 +322,16 @@
             router.replace({ query: { year } });
         },
         open(title) {
+            if (route.query.topic || route.query.trip !== undefined || route.query.mode) {
+                router.replace({
+                    query: {
+                        year: chapter.value.id,
+                        topic: title,
+                        mode: challenge.value ? 'challenge' : undefined
+                    }
+                });
+                if (title !== section.value.at) return;
+            }
             progressAction.open(chapter.value.id, title);
             deskAction.start(challenge.value);
         },
@@ -312,6 +339,7 @@
             voiceAction.stop();
             finished.value = false;
             challenge.value = test;
+            compose.value = false;
             helped.value = false;
             notebook.value = false;
             today.value = calendarDay();
@@ -361,6 +389,12 @@
         },
         review() {
             if (!due.value.length) return;
+            if (route.query.topic || route.query.trip !== undefined) {
+                router.replace({
+                    query: { year: chapter.value.id, topic: due.value[0], mode: 'review' }
+                });
+                if (due.value[0] !== section.value.at) return;
+            }
             progressAction.open(chapter.value.id, due.value[0]);
             deskAction.start(true);
         },
@@ -368,6 +402,9 @@
             deskAction.start(!creative);
         },
         next() {
+            if (route.query.mode === 'review' && route.query.topic === section.value.at) {
+                return router.push({ path: '/learn', query: { map: 'review' } });
+            }
             if (travelling.value) {
                 const index = stop.value + 1;
                 const next = trail.value[index];

@@ -52,13 +52,14 @@
     import { ref, computed, onBeforeUnmount } from 'vue';
 
     import { playNote } from '@/services/learning/piano';
+    import { hz, tones as names } from '@/config/curriculum/studio';
 
     const props = defineProps({
         unit: { type: Object, required: true },
         record: { type: Object, required: true },
-        challenge: Boolean
+        challenge: Boolean,
+        compose: Boolean
     });
-    const names = ['休', '哆', '来', '咪', '发', '嗦', '啦', '西'];
     const colors = [
         '#edd9bd',
         '#ffb9ac',
@@ -69,14 +70,13 @@
         '#acd7ff',
         '#d4bafa'
     ];
-    const hz = [0, 261.63, 293.66, 329.63, 349.23, 392, 440, 493.88];
     const target = [...props.unit.score].map(Number);
-    const creative = ref(false);
+    const creative = ref(props.compose);
     const demo = ref(false);
     const beat = ref(-1);
     const cursor = ref(0);
     const error = ref(-1);
-    const speed = ref(96);
+    const speed = ref(props.record.tempo || 96);
     const exercise = ref(target.map(() => 0));
     const melody = ref(
         props.record.tune?.length === target.length
@@ -89,6 +89,7 @@
             ? '听音挑战 · 只看拍子，听完试着弹一弹。'
             : '听一听示范，再按琴键。休表示空一拍。'
     );
+    if (props.compose) message.value = '点选一拍，再按键改写。点「播我的」听听看。';
     let timer;
     let audio;
     const emit = defineEmits(['edit', 'assist', 'solve']);
@@ -114,6 +115,7 @@
         tempo() {
             songAction.stop();
             speed.value = { 96: 120, 120: 72, 72: 96 }[speed.value];
+            if (creative.value) emit('edit', { tempo: speed.value });
         },
         sound(n) {
             if (!n) return;
@@ -133,7 +135,7 @@
             score.value[cursor.value] = n;
             cursor.value = (cursor.value + 1) % target.length;
             songAction.sound(n);
-            if (creative.value) emit('edit', { tune: melody.value.join('') });
+            if (creative.value) emit('edit', { tune: melody.value.join(''), tempo: speed.value });
         },
         erase() {
             cursor.value = (cursor.value + target.length - 1) % target.length;
