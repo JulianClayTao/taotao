@@ -1,21 +1,27 @@
 import { calendarDay } from './coach.js';
+import { validDraft } from './hobbies.js';
 import { shuffled } from '../games/session.js';
 import { art, music } from '../../config/curriculum/arts.js';
 import { years } from '../../config/curriculum/paths.js';
 import { english } from '../../config/curriculum/english.js';
+import { hobbies } from '../../config/curriculum/hobbies.js';
 import { reading } from '../../config/curriculum/reading.js';
 import { laboratory } from '../../config/curriculum/science.js';
 import { projects } from '../../config/curriculum/projects.js';
 
-const library = { english, reading, laboratory, projects, art, music };
+const library = { english, reading, laboratory, projects, art, music, hobbies };
 const intervals = [1, 3, 7, 14, 30];
 
-function restore(keys, saved) {
+function restore(keys, saved, units, grade) {
     const records = {};
-    for (const key of keys) {
+    for (const [index, key] of keys.entries()) {
         const row = saved?.records?.[key];
         if (!row || typeof row !== 'object') continue;
         const item = {};
+        const unit = units[index];
+        if (validDraft(unit, row.draft)) {
+            item.draft = { code: row.draft.code, kind: unit.kind, grade };
+        }
         if (
             Number.isInteger(row.stage) &&
             row.stage >= 0 &&
@@ -60,7 +66,13 @@ export function routeYears(id) {
     const course = library[id];
     return years.map((name, grade) => {
         const units = course[grade];
-        return { id: String(grade), name, units, keys: units.map((unit) => unit.title), restore };
+        return {
+            id: String(grade),
+            name,
+            units,
+            keys: units.map((unit) => unit.title),
+            restore: (keys, saved) => restore(keys, saved, units, grade)
+        };
     });
 }
 

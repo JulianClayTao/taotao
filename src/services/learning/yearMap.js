@@ -66,7 +66,11 @@ function courseGroup(path, year, day) {
             });
         }
         const work =
-            record.note?.trim() || record.lines?.length || record.tune || record.evidence?.length;
+            record.note?.trim() ||
+            record.lines?.length ||
+            record.tune ||
+            record.draft ||
+            record.evidence?.length;
         let detail = done ? '已完成' : '试一试';
         if (!done && (work || record.checks)) detail = '接着做';
         if (record.stage && record.due > day) detail = record.due - day + ' 天后复习';

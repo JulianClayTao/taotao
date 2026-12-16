@@ -91,7 +91,7 @@
                 <button @click="tab = 'courses'">去选课</button>
             </div>
             <small
-                >这里收集本年级的数学错题，以及英语、阅读、科学、音乐中需要再练的课。独立完成后会移出今天的列表。</small
+                >这里收集本年级的数学错题，以及英语、阅读、科学、音乐、兴趣社中需要再练的课。独立完成后会移出今天的列表。</small
             >
         </template>
 
@@ -100,7 +100,10 @@
             <div class="items gallery" v-if="map.works.length">
                 <RouterLink v-for="item in map.works" :key="item.name + item.title" :to="item.link">
                     <small
-                        >{{ item.name }}　{{ item.record.tune ? '继续创作' : '打开作品' }} ›</small
+                        >{{ item.name }}　{{
+                            item.record.tune || item.record.draft ? '继续创作' : '打开作品'
+                        }}
+                        ›</small
                     >
                     <b>{{ item.title }}</b>
                     <svg
@@ -119,6 +122,7 @@
                             :d="line.d"
                         />
                     </svg>
+                    <CraftPreview v-if="item.record.draft" v-bind="item.record.draft" />
                     <div v-if="item.record.tune" class="tune"
                         ><span
                             v-for="(n, i) in item.record.tune"
@@ -166,6 +170,7 @@
     import { ref, computed } from 'vue';
 
     import LessonToy from '../LessonToy.vue';
+    import CraftPreview from './CraftPreview.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
 
     import { calendarDay } from '@/utils/learning/coach';

@@ -24,11 +24,11 @@ function localBook(t) {
     return memory;
 }
 
-test('每个年级可直达 50 课，空白进度不创建存档', (t) => {
+test('每个年级可直达 54 课，空白进度不创建存档', (t) => {
     const memory = localBook(t);
     for (let year = 0; year < 7; year++) {
         const map = yearMap(year, 10);
-        assert.equal(map.total, 50);
+        assert.equal(map.total, 54);
         assert.equal(map.done, 0);
         assert.equal(map.stations.length, 5);
         assert.equal(map.works.length, 0);
@@ -101,4 +101,28 @@ test('复习按到期日排序，过滤未来、旧课和无效作品，原有�
     const partial = yearMap(0, 10);
     assert.equal(partial.available, false);
     assert.equal(partial.works.length, 1);
+});
+
+test('兴趣社作品从地图回到创作，物理实验继续使用原有的复习和观察记录', (t) => {
+    localBook(t);
+    const [swing, , loom] = routeYears('hobbies')[2].keys;
+    saveLesson('hobbies', {
+        sections: {
+            2: {
+                stars: [loom],
+                records: {
+                    [swing]: { due: 20, stage: 0, evidence: ['我猜 · 一样长'] },
+                    [loom]: { draft: { kind: 'loom', code: '110110', grade: 2 } }
+                }
+            }
+        }
+    });
+    const map = yearMap(2, 20);
+    assert.equal(map.done, 1);
+    assert.equal(map.reviews[0].link.name, 'hobbies');
+    assert.equal(map.works.length, 2);
+    const craft = map.works.find((item) => item.title === loom);
+    assert.equal(craft.link.query.mode, 'work');
+    assert.equal(craft.record.draft.code, '110110');
+    assert.equal(yearMap(1, 20).works.length, 0);
 });

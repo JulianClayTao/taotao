@@ -44,6 +44,29 @@
                         @assist="deskAction.retry"
                         @solve="deskAction.complete"
                     />
+                    <MotionLab
+                        v-else-if="unit.trials"
+                        ref="hobby"
+                        :key="turn"
+                        :unit="unit"
+                        :challenge="challenge"
+                        @edit="deskAction.changeWork"
+                        @assist="deskAction.retry"
+                        @solve="deskAction.complete"
+                    />
+                    <CraftLab
+                        v-else-if="unit.pattern"
+                        ref="hobby"
+                        :key="turn"
+                        :unit="unit"
+                        :grade="grade"
+                        :challenge="challenge"
+                        :record="record"
+                        :creating="creating"
+                        @edit="deskAction.changeWork"
+                        @assist="deskAction.retry"
+                        @solve="deskAction.complete"
+                    />
                     <MusicClass
                         v-else-if="id === 'music'"
                         :compose="compose"
@@ -101,12 +124,14 @@
 
                 <!-- 让孩子把新学的内容变成作品，再判断是否还要重练 -->
                 <div v-else class="reflection">
-                    <LessonToy :index="path.toy" />
+                    <CraftPreview v-if="record.draft" v-bind="record.draft" />
+                    <LessonToy v-else :index="path.toy" />
                     <h3>{{ praise }}</h3>
                     <p>{{ activity }}</p>
                     <div
                         ><button @click="notebook = true">记下发现</button
-                        ><button @click="deskAction.again">再试一次</button>
+                        ><button v-if="unit.pattern" @click="deskAction.create">再创作</button>
+                        <button v-else @click="deskAction.again">再试一次</button>
                         <button class="sunny" @click="deskAction.next">{{ nextLabel }}</button></div
                     >
                     <small>{{ nextReview }}</small>
@@ -174,6 +199,7 @@
                 {{
                     section.records[key]?.note ||
                     section.records[key]?.lines?.length ||
+                    section.records[key]?.draft ||
                     section.records[key]?.tune ||
                     section.records[key]?.evidence
                         ? '✎'
@@ -181,6 +207,11 @@
                 }}</option
             ></select
         >
+        <CraftPreview
+            v-if="section.records[workTitle]?.draft"
+            v-bind="section.records[workTitle].draft"
+            class="sketch"
+        />
         <div class="observations" v-if="section.records[workTitle]?.evidence"
             ><strong>我的实验记录</strong
             ><p v-for="(line, i) in section.records[workTitle].evidence" :key="i">{{
@@ -206,13 +237,16 @@
     import { ref, watch, computed } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
 
+    import CraftLab from './CraftLab.vue';
     import RolePlay from './RolePlay.vue';
+    import MotionLab from './MotionLab.vue';
     import LessonToy from '../LessonToy.vue';
     import LetterPlay from './LetterPlay.vue';
     import MusicClass from './MusicClass.vue';
     import StoryClass from './StoryClass.vue';
     import StudioSheet from './StudioSheet.vue';
     import LessonFrame from '../LessonFrame.vue';
+    import CraftPreview from './CraftPreview.vue';
     import ScienceClass from './ScienceClass.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
 
@@ -235,11 +269,13 @@
     const chapters = routeYears(id);
     const { section, position, chapter, saved, progressAction } = useLessonProgress(id, chapters);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
+    const hobby = ref(null);
     const turn = ref(0);
     const challenge = ref(false);
     const helped = ref(false);
     const finished = ref(false);
     const compose = ref(false);
+    const creating = ref(false);
     const talking = ref(false);
     const letters = ref(false);
     const notebook = ref(false);
@@ -301,7 +337,8 @@
             challenge.value = direct && !creative && ['review', 'challenge'].includes(mode);
             const showWork = direct && mode === 'work';
             compose.value = showWork && id === 'music' && !!record.value.tune;
-            notebook.value = showWork && !compose.value;
+            creating.value = showWork && !!record.value.draft;
+            notebook.value = showWork && !compose.value && !creating.value;
             letters.value = id === 'english' && mode === 'abc';
             talking.value = id === 'english' && mode === 'talk';
             today.value = calendarDay();
@@ -351,6 +388,7 @@
             finished.value = false;
             challenge.value = test;
             compose.value = false;
+            creating.value = false;
             helped.value = false;
             notebook.value = false;
             today.value = calendarDay();
@@ -360,6 +398,10 @@
             voiceAction.play(text, false, 'en-US', slow ? 0.62 : 0.88);
         },
         listen() {
+            if (!finished.value && hobby.value) {
+                voiceAction.play(hobby.value.speech);
+                return;
+            }
             const item = unit.value;
             const words = [item.guide, ...(item.steps || []), item.question].filter(Boolean);
             if (item.lines) words.splice(1, 0, ...item.lines);
@@ -408,6 +450,10 @@
             }
             progressAction.open(chapter.value.id, due.value[0]);
             deskAction.start(true);
+        },
+        create() {
+            deskAction.start(false);
+            creating.value = true;
         },
         again() {
             deskAction.start(!creative);
@@ -726,6 +772,10 @@
         --ink: #23434b;
         --accent: #246e66;
         --tint: #d2f2ec;
+        .sketch {
+            height: 140px;
+            width: 100%;
+        }
         .observations {
             padding: 10px;
             border-radius: 14px;

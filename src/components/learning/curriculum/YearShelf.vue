@@ -26,7 +26,7 @@
             </div></div
         >
         <div class="trail"
-            ><p>{{ goals[year] }} <span>· 本阶段 50 课与项目</span></p>
+            ><p>{{ goals[year] }} <span>· 本阶段 54 课与项目</span></p>
             <RouterLink
                 :to="trailUrl"
                 class="subject-link"
@@ -55,6 +55,20 @@
                         <ellipse cx="61" cy="60" rx="15" ry="11" />
                     </g>
                     <path d="M38 49l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#f49922" />
+                </svg>
+                <svg v-else-if="item.id === 'hobbies'" viewBox="0 0 90 90" aria-hidden="true">
+                    <g
+                        v-for="(fill, i) in ['#ffb743', '#4ca9c7']"
+                        :key="i"
+                        :transform="i ? 'translate(62 54) scale(.84)' : 'translate(30 32)'"
+                    >
+                        <g :fill="fill" stroke="#285568" stroke-width="2">
+                            <path
+                                d="M-6 -29H6L8 -22L15 -18L22 -20L29 -8L22 -3V4L29 9L22 21L15 18L8 22L6 29H-6L-8 22L-15 18L-22 21L-29 9L-22 4V-3L-29 -8L-22 -20L-15 -18L-8 -22Z"
+                            />
+                            <circle r="12" fill="#e9f9ef" />
+                        </g>
+                    </g>
                 </svg>
                 <LessonToy v-else :index="item.toy" />
                 <div
@@ -225,7 +239,7 @@
         }
         .subjects {
             display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
+            grid-template-columns: repeat(8, minmax(0, 1fr));
             gap: 12px;
         }
         .subject {
@@ -297,11 +311,14 @@
                     font-size: clamp(11px, 3.2vw, 14px);
                 }
             }
+            .subjects {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
             .subject {
-                padding: 7px 2px;
+                padding: 5px 2px;
                 border-radius: 12px;
                 svg {
-                    width: min(52px, 14vw);
+                    width: 42px;
                 }
                 b {
                     font-size: 15px;
@@ -315,25 +332,6 @@
             }
             p {
                 font-size: 12px;
-            }
-        }
-        @media (max-width: 560px) {
-            .subjects {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-            }
-            .subject {
-                padding: 5px 2px;
-                svg {
-                    width: 42px;
-                }
-            }
-            .subject:last-child {
-                grid-column: span 2;
-                flex-direction: row;
-                justify-content: center;
-                div {
-                    flex: 0 0 auto;
-                }
             }
         }
         @media (max-width: 370px) {

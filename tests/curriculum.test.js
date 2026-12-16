@@ -21,7 +21,10 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
         const chapters = routeYears(path.id);
         assert.equal(chapters.length, years.length);
         for (const [grade, chapter] of chapters.entries()) {
-            assert.equal(chapter.units.length, { english: 8, music: 4, art: 4 }[path.id] ?? 6);
+            assert.equal(
+                chapter.units.length,
+                { english: 8, music: 4, art: 4, hobbies: 4 }[path.id] ?? 6
+            );
             assert.equal(new Set(chapter.keys).size, chapter.units.length);
             for (const item of chapter.units) {
                 count++;
@@ -46,7 +49,12 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
                     assert.equal(item.steps.length, 3);
                     continue;
                 }
-                if (path.id === 'laboratory') assert.ok(item.lab);
+                if (path.id === 'hobbies' && item.pattern) {
+                    assert.ok(['flight', 'loom'].includes(item.kind));
+                    continue;
+                }
+                if (path.id === 'hobbies') assert.equal(item.trials.length, 2);
+                else if (path.id === 'laboratory') assert.ok(item.lab);
                 else {
                     assert.equal(new Set(item.lines).size, 3);
                     assert.ok(item.clue && item.lines[item.evidence]);
@@ -56,7 +64,7 @@ test('每个年级的语文、英语、科学和实践课内容可演示、重�
             }
         }
     }
-    assert.equal(count, 238);
+    assert.equal(count, 266);
 });
 
 test('掌握后间隔复习，重复作答不提前跳级，提示后回到待练，作品损坏时恢复其余内容', () => {
