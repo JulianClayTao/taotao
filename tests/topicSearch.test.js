@@ -9,7 +9,7 @@ import { findTopics } from '../src/utils/learning/topicSearch.js';
 test('全年级每个课名可直达，数学同一课三档只列一次并从入门开始', () => {
     for (const [year, label] of years.entries()) {
         const matches = findTopics(label);
-        assert.equal(matches.filter((item) => item.year === year).length, 55);
+        assert.equal(matches.filter((item) => item.year === year).length, 56);
         for (const path of paths) {
             for (const topic of routeYears(path.id)[year].keys) {
                 const results = findTopics(topic, year);

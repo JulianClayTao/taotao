@@ -29,7 +29,7 @@
             </div></div
         >
         <div class="trail"
-            ><p>{{ goals[year] }} <span>· 本阶段 55 课与项目</span></p>
+            ><p>{{ goals[year] }} <span>· 本阶段 56 课与项目</span></p>
             <RouterLink
                 :to="trailUrl"
                 class="subject-link"

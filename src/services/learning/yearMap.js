@@ -63,6 +63,7 @@ function courseGroup(path, year, day) {
         const work =
             record.note?.trim() ||
             record.lines?.length ||
+            record.garden ||
             record.tune ||
             record.draft ||
             record.evidence?.length;
@@ -78,6 +79,7 @@ function courseGroup(path, year, day) {
             review,
             work: work ? record : null,
             guide: chapter.units[index].guide,
+            island: chapter.units[index].lab === 'reservoir' || !!chapter.units[index].park,
             inProgress: !!record.scratch || (!done && !!(work || record.checks)),
             cards: chapter.units[index].cards,
             score: chapter.units[index].score
@@ -129,6 +131,7 @@ export function yearMap(year, day) {
         reviews,
         works,
         stations,
+        island: groups.flatMap((group) => group.lessons.filter((item) => item.island)),
         done,
         total,
         available: groups.every((group) => group.available)

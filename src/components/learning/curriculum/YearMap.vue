@@ -74,7 +74,7 @@
                     </section>
                 </div>
                 <small
-                    >数学每课有三档难度，完成其中一档就计入探索进度。实践与绘画按自评记录。</small
+                    >数学每课有三档难度，完成其中一档就计入探索进度。绘画与普通实践按自评记录，花园挑战需两版达标。</small
                 >
             </template>
 
@@ -115,7 +115,9 @@
                     >
                         <small
                             >{{ item.name }}　{{
-                                item.record.tune || item.record.draft ? '继续创作' : '打开作品'
+                                item.record.tune || item.record.draft || item.record.garden
+                                    ? '继续创作'
+                                    : '打开作品'
                             }}
                             ›</small
                         >
@@ -138,6 +140,15 @@
 
             <!-- 走过的站点可以回看，也允许从感兴趣的环节开始 -->
             <template v-else>
+                <div class="island">
+                    <b>小岛双挑战</b>
+                    <RouterLink v-for="(task, i) in map.island" :key="task.title" :to="task.link">
+                        <strong
+                            >{{ task.done ? '✓' : i + 1 }} {{ i ? '设计花园' : '供水实验' }}</strong
+                        >
+                        <small>{{ task.title.split('·').at(-1) }} ›</small>
+                    </RouterLink>
+                </div>
                 <div class="show-heading">
                     <h3>{{ map.stations.at(-1).title }} · 五站一起做</h3>
                     <button class="go" @click="tab = 'show'">小小分享会 ›</button>
@@ -302,6 +313,32 @@
                 display: block;
                 font-size: 13px;
                 margin-top: 3px;
+            }
+        }
+        .island {
+            display: grid;
+            grid-template-columns: auto 1fr 1fr;
+            gap: 6px;
+            align-items: center;
+            padding: 9px;
+            background: #fff0c9;
+            border-radius: 18px;
+            a {
+                padding: 7px 10px;
+                background: #e2f2ff;
+                &:last-child {
+                    background: #d9f3db;
+                }
+            }
+            @media (max-width: 560px) {
+                grid-template-columns: 1fr 1fr;
+                padding: 6px;
+                b {
+                    grid-column: span 2;
+                }
+                a {
+                    padding: 6px;
+                }
             }
         }
         .show-heading {

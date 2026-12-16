@@ -50,9 +50,19 @@
                         @assist="deskAction.retry"
                         @solve="deskAction.complete"
                     />
+                    <GardenLab
+                        v-else-if="unit.park"
+                        ref="activityPanel"
+                        :key="turn"
+                        :grade="grade"
+                        :unit="unit"
+                        :record="record"
+                        @edit="deskAction.changeWork"
+                        @solve="deskAction.complete"
+                    />
                     <WaterLab
                         v-else-if="unit.lab === 'reservoir'"
-                        ref="hobby"
+                        ref="activityPanel"
                         :key="turn"
                         :unit="unit"
                         :challenge="challenge"
@@ -62,7 +72,7 @@
                     />
                     <MotionLab
                         v-else-if="unit.trials"
-                        ref="hobby"
+                        ref="activityPanel"
                         :key="turn"
                         :unit="unit"
                         :challenge="challenge"
@@ -72,7 +82,7 @@
                     />
                     <CraftLab
                         v-else-if="unit.pattern"
-                        ref="hobby"
+                        ref="activityPanel"
                         :key="turn"
                         :unit="unit"
                         :grade="grade"
@@ -219,6 +229,7 @@
                 {{
                     section.records[key]?.note ||
                     section.records[key]?.lines?.length ||
+                    section.records[key]?.garden ||
                     section.records[key]?.draft ||
                     section.records[key]?.tune ||
                     section.records[key]?.evidence
@@ -260,6 +271,7 @@
     import CraftLab from './CraftLab.vue';
     import RolePlay from './RolePlay.vue';
     import WaterLab from './WaterLab.vue';
+    import GardenLab from './GardenLab.vue';
     import MotionLab from './MotionLab.vue';
     import LessonToy from '../LessonToy.vue';
     import LetterPlay from './LetterPlay.vue';
@@ -273,7 +285,7 @@
 
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { calendarDay } from '@/utils/learning/coach';
-    import { paths, outcomes, transfer, validYear } from '@/config/curriculum/paths';
+    import { paths, outcomes, transfer, validYear, lessonLink } from '@/config/curriculum/paths';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
     import { saveYear, selectedYear } from '@/services/learning/years';
     import { schedule, dueTitles, nextLesson, routeYears } from '@/utils/learning/curriculum';
@@ -290,7 +302,7 @@
     const chapters = routeYears(id);
     const { section, position, chapter, saved, progressAction } = useLessonProgress(id, chapters);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
-    const hobby = ref(null);
+    const activityPanel = ref(null);
     const turn = ref(0);
     const challenge = ref(false);
     const helped = ref(false);
@@ -337,13 +349,20 @@
     );
     const nextKey = computed(() => nextLesson(section.value, chapter.value));
     const praise = computed(() => {
+        if (unit.value.park) return '两版设计都达标啦！';
         if (creative) return '作品自评完成';
         return helped.value ? '跟着提示完成啦' : '独立完成啦！';
+    });
+    const gardenLink = computed(() => {
+        if (unit.value.lab !== 'reservoir') return null;
+        const next = routeYears('projects')[grade.value].units.find((item) => item.park);
+        return next ? lessonLink('projects', grade.value, next.title) : null;
     });
     const nextLabel = computed(() => {
         if (route.query.mode === 'review' && route.query.topic === section.value.at)
             return '回学习地图';
         if (travelling.value) return stop.value === 4 ? '小小分享会 ›' : '下一站 ›';
+        if (gardenLink.value) return '设计花园 ›';
         if (nextKey.value) return '下一课 ›';
         if (grade.value < 6) return '下一年级';
         return '回学习馆';
@@ -374,7 +393,7 @@
             compose.value = id === 'music' && (resume || (showWork && !!record.value.tune));
             const hasDraft = record.value.draft || record.value.scratch;
             creating.value = !!unit.value.pattern && (resume || (showWork && !!hasDraft));
-            notebook.value = showWork && !compose.value && !creating.value;
+            notebook.value = showWork && !unit.value.park && !compose.value && !creating.value;
             letters.value = id === 'english' && mode === 'abc';
             talking.value = id === 'english' && mode === 'talk';
             today.value = calendarDay();
@@ -434,8 +453,8 @@
             voiceAction.play(text, false, 'en-US', slow ? 0.62 : 0.88);
         },
         listen() {
-            if (!finished.value && hobby.value) {
-                voiceAction.play(hobby.value.speech);
+            if (!finished.value && activityPanel.value) {
+                voiceAction.play(activityPanel.value.speech);
                 return;
             }
             const item = unit.value;
@@ -511,6 +530,7 @@
                     query: { year: chapter.value.id, trip: String(index) }
                 });
             }
+            if (gardenLink.value) return router.push(gardenLink.value);
             if (nextKey.value) deskAction.open(nextKey.value);
             else if (grade.value < 6) deskAction.change(String(grade.value + 1));
             else router.push('/learn');

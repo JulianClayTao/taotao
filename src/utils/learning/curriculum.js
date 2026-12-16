@@ -1,4 +1,5 @@
 import { calendarDay } from './coach.js';
+import { restoreGarden } from './garden.js';
 import { validDraft } from './hobbies.js';
 import { shuffled } from '../games/session.js';
 import { art, music } from '../../config/curriculum/arts.js';
@@ -19,6 +20,8 @@ function restore(keys, saved, units, grade) {
         if (!row || typeof row !== 'object') continue;
         const item = {};
         const unit = units[index];
+        const garden = restoreGarden(unit.park, row.garden);
+        if (garden) item.garden = garden;
         // 未收录的自由创作单独保留，不能覆盖作品展里的版本。
         if (validDraft(unit, { code: row.scratch })) item.scratch = row.scratch;
         if (validDraft(unit, row.draft)) {
