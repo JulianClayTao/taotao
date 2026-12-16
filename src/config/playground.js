@@ -71,3 +71,33 @@ export const tunes = [
     '51033501',
     '15301351'
 ];
+
+// 每组从完整的拉丁方中挖空。按行或列总有一个只差一张图的位置。
+export const picturePuzzles = [
+    ['猫兔', [1]],
+    ['黄猪', [2]],
+    ['苹香', [3]],
+    ['狮熊', [0]],
+    ['星鸟', [1, 2]],
+    ['彩贝', [0, 3]],
+    ['猫兔黄', [1, 4]],
+    ['鸟狮熊', [2, 5, 6]],
+    ['香莓苹', [0, 2, 7]],
+    ['树荷彩', [2, 3, 5, 6]],
+    ['星贝风', [1, 3, 6, 8]],
+    ['太香房', [0, 2, 3, 4, 7]],
+    ['猫黄狮熊', [1, 3, 4, 10, 13]],
+    ['太荷树彩', [1, 4, 7, 8, 14]],
+    ['星风贝狮', [0, 4, 6, 11, 13, 14]],
+    ['西香莓葡', [2, 5, 7, 8, 10, 12]],
+    ['黄奶猪鸟', [1, 2, 4, 9, 12, 15]],
+    ['奶狗兔猫', [1, 3, 6, 8, 10, 13, 14]]
+].map(([symbols, blanks], index) => {
+    const size = symbols.length;
+    const cells = Array.from({ length: size * size }, (_, i) => {
+        const row = Math.floor(i / size);
+        const column = i % size;
+        return (row + column + index) % size;
+    });
+    return { symbols: [...symbols], blanks, cells };
+});

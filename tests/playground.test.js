@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { notes, tunes, scales, mosaics, weights } from '../src/config/playground.js';
+import { blends } from '../src/config/pinyin.js';
+import {
+    notes,
+    tunes,
+    scales,
+    mosaics,
+    weights,
+    picturePuzzles
+} from '../src/config/playground.js';
 import { mirrorIndex } from '../src/utils/learning/playground.js';
 
 test('每种玩法有三组，每组六个不同的挑战', () => {
-    for (const tasks of [scales, mosaics, tunes]) {
+    for (const tasks of [scales, mosaics, tunes, picturePuzzles]) {
         assert.equal(tasks.length, 18);
         assert.equal(new Set(tasks.map((task) => JSON.stringify(task))).size, 18);
     }
@@ -46,5 +54,33 @@ test('节拍按难度递增，只有挑战组需要留空拍', () => {
         assert.equal(tune.length, 4 + 2 * Math.floor(i / 6));
         assert.equal(tune.includes('0'), i >= 12);
         assert.ok([...tune].every((n) => n === '0' || playable.includes(n)));
+    }
+});
+
+test('每道图形数独都有合法图卡，逐行逐列消去候选可以唯一填完', () => {
+    for (const { symbols, blanks, cells } of picturePuzzles) {
+        const size = symbols.length;
+        assert.equal(new Set(symbols).size, size);
+        for (const key of symbols)
+            assert.ok(
+                blends.some((item) => item.symbol === key),
+                key
+            );
+        const pending = new Set(blanks);
+        while (pending.size) {
+            const remaining = pending.size;
+            for (const i of pending) {
+                const taken = new Set(
+                    cells.filter(
+                        (_, j) =>
+                            !pending.has(j) &&
+                            (i % size === j % size || Math.floor(i / size) === Math.floor(j / size))
+                    )
+                );
+                assert.ok(!taken.has(cells[i]));
+                if (taken.size === size - 1) pending.delete(i);
+            }
+            assert.ok(pending.size < remaining, symbols.join(''));
+        }
     }
 });

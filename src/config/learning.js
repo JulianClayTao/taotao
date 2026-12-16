@@ -16,17 +16,17 @@ export const lessons = [
         focus: '72 关 · 积木编程',
         name: '小兔编程',
         path: '/learn/coding',
-        description: '看示范、猜落点，写积木程序挑战 72 关。还能自己设计机关花园。',
+        description: '看示范、猜落点、修程序，写积木挑战 72 关。还能自己设计机关花园。',
         keywords: '编程 积木 逻辑 迷宫 方向 小兔 顺序 规划 拆解 重复 循环 判断 条件 调试 作品 创作',
         component: () => import('@/components/learning/CodingLesson.vue')
     },
     {
         id: 'playground',
         artwork: { toy: 2, tint: '#ffdec7', ink: '#a64727' },
-        focus: '54 关 · 逻辑游戏',
+        focus: '72 关 · 逻辑游戏',
         name: '思维游乐园',
         path: '/learn/playground',
-        description: '配天平、补对称画、编小曲，动手玩 54 关。',
+        description: '配天平、补对称画、编小曲、解图形数独，动手玩 72 关。',
         keywords: '逻辑 水果 天平 平衡 重量 数学 对称 镜子 像素画 音乐 乐队 节拍 旋律 编曲 闯关',
         component: () => import('@/components/learning/PlaygroundLesson.vue')
     },

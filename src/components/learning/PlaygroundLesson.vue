@@ -10,7 +10,7 @@
                     @click="i !== active && stageAction.visit(i, positions[i])"
                     >{{ item.name }}</button
                 >
-                <button @click="$router.push('/learn/coding')">小兔编程 ↗</button>
+                <button @click="$router.push('/learn/coding')">编程 ↗</button>
             </nav>
         </template>
 
@@ -81,9 +81,10 @@
     import MirrorArt from './MirrorArt.vue';
     import FruitScale from './FruitScale.vue';
     import LessonFrame from './LessonFrame.vue';
+    import PictureGrid from './PictureGrid.vue';
 
     import { levels } from '@/config/adventure';
-    import { tunes, scales, mosaics } from '@/config/playground';
+    import { tunes, scales, mosaics, picturePuzzles } from '@/config/playground';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { recordStudy } from '@/services/learning/studyLog';
 
@@ -121,6 +122,17 @@
             titles: ['四拍小曲', '六拍接龙', '听听空拍'],
             guide: '听示范，看亮起的音符。每列一拍，点好格子再点检查。',
             reward: '节拍和音高都对啦，试试自己编一首吧！'
+        },
+        {
+            id: 'grid',
+            name: '图形数独',
+            component: PictureGrid,
+            tasks: picturePuzzles,
+            accent: '#1c7067',
+            tint: '#d3f5e5',
+            titles: ['两种图案', '三行三列', '四行四列'],
+            guide: '横着看，竖着看，每种图案只能有一个。点空位，再选下面的图。',
+            reward: '每行每列都配齐啦！'
         }
     ];
     const perTier = scales.length / levels.length;
@@ -158,12 +170,15 @@
     const stageAction = {
         restore() {
             try {
-                const data = JSON.parse(
-                    localStorage.getItem(storageKey) ?? localStorage.getItem('taotao.learn.play.v1')
-                );
+                const current = localStorage.getItem(storageKey);
+                const data = JSON.parse(current ?? localStorage.getItem('taotao.learn.play.v1'));
                 if (!data || typeof data !== 'object') return;
                 // 小兔编程已独立，旧版第一项是小兔，保留其余三项的关卡位置。
-                if (Array.isArray(data.positions) && data.positions.length === games.length + 1) {
+                if (
+                    current === null &&
+                    Array.isArray(data.positions) &&
+                    data.positions.length === 4
+                ) {
                     data.positions = data.positions.slice(1);
                     if (Number.isInteger(data.active)) data.active = Math.max(0, data.active - 1);
                 }
@@ -244,6 +259,12 @@
     .school.playground {
         --wash: #fff2d6;
         --space: clamp(7px, 1.6vh, 18px);
+        @media (max-width: 1090px) {
+            .routes button {
+                font-size: clamp(12px, 1.52vw, 15px);
+                padding-inline: 3px;
+            }
+        }
         .studio,
         .booklet {
             display: grid;
