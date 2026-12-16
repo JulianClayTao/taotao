@@ -17,6 +17,7 @@ test('每种心算方法都有八个独立练习，算式、分步、摆珠和�
             const minus = ['back', 'level', 'missing', 'break'].includes(item.kind);
             assert.equal(answer, minus ? a - b : a + b + c, expression);
             for (const step of steps) {
+                assert.ok(step.explanation && !step.explanation.includes('undefined'));
                 assert.ok(step.before.length <= 20 && step.after.length <= 20);
                 const choices = mentalChoices(step.answer);
                 assert.equal(new Set(choices).size, 3);
@@ -41,6 +42,7 @@ test('每种心算方法都有八个独立练习，算式、分步、摆珠和�
     }
     assert.equal(ids.size, 64);
 });
+
 test('同一道退位减法可选择平十和破十两条路径', () => {
     const ways = ['level', 'break'].map((kind) => mentalPlan({ kind, values: [13, 5] }));
     assert.deepEqual(

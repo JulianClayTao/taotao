@@ -39,7 +39,7 @@ export const lessons = [
         path: '/learn/science',
         description: '认动物、探太空，试试沉浮、磁铁、溶解、导电等 32 个材料实验。',
         keywords:
-            '科普 太空 星球 星星 科学实验 混光 彩灯 影子 时钟 时间 材料 磁力 导体 水 浮力 电路 串联 并联 开关 物理 时间 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
+            '科普 太空 星球 星星 科学实验 混光 彩灯 影子 时钟 时间 材料 磁力 导体 水 浮力 电路 串联 并联 开关 物理 海豚 企鹅 青蛙 大熊猫 蜜蜂 月球 行星 地球 认知',
         component: () => import('@/components/learning/ScienceLesson.vue')
     },
     {
@@ -71,7 +71,7 @@ export const lessons = [
         path: '/learn/numbers',
         description: '小鸭池塘学加减、分点心。用彩珠学 8 种心算方法，练 64 道题。',
         keywords:
-            '除法 公平分配 余数 分一分 分点心 水果比多少 串珠找规律 凑十挑战 猜变化 口算 心算课 平十法 破十法 连加 想加算减',
+            '除法 公平分配 余数 分一分 分点心 水果比多少 串珠找规律 凑十挑战 猜变化 口算 心算课 接着数 倒着数 凑十法 双倍加一 平十法 破十法 连加 想加算减',
         component: () => import('@/components/learning/NumberLesson.vue')
     },
     {

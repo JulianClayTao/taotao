@@ -9,10 +9,11 @@
                 @click="mathAction.restart(i)"
                 >{{ label }}</button
             >
-            <button v-if="canSpeak" aria-label="听这一步" @click="emit('read', spoken)"
+            <button v-if="canSpeak" aria-label="听一听" @click="emit('read', spoken)"
                 >听一听</button
             >
         </header>
+
         <!-- 两盒各装十颗，虚位与拿走的珠子分开标记 -->
         <div class="playmat">
             <div class="formula"
@@ -34,6 +35,7 @@
             </div>
         </div>
         <p role="status">{{ notice }}</p>
+
         <!-- 只在跟算或独立答完时记星 -->
         <div v-if="complete" class="controls">
             <button @click="mathAction.restart(mode)">重练</button>
@@ -114,22 +116,20 @@
         return '下一步 →';
     });
     const notice = computed(() => {
-        if (complete.value)
-            return '算对啦！' + plan.value.expression + ' = ' + plan.value.answer + '。';
+        if (complete.value) return '算对啦！' + plan.value.steps.at(-1).explanation;
         if (props.mode === 2) {
             if (miss.value !== null) return '再想想，可以切到「跟着算」拆开这道题。';
             return '点数字输入答案，再按确定。';
         }
-        if (shown.value) {
-            if (last.value) return '算出来啦！现在试着自己完成每一步。';
-            return plan.value.steps[index.value + 1].prompt;
-        }
+        if (shown.value) return step.value.explanation;
         if (miss.value !== null) return '再试一次。' + step.value.prompt;
         return step.value.prompt;
     });
     const spoken = computed(() => {
-        const text = props.mode === 2 ? plan.value.expression : line.value;
-        const instruction = complete.value ? notice.value : text + '。' + notice.value;
+        let text = line.value;
+        if (props.mode === 2) text = plan.value.expression + ' = ?';
+        if (complete.value) text = plan.value.expression + ' = ' + plan.value.answer;
+        const instruction = text + '。' + notice.value;
         return instruction
             .replaceAll('−', '减')
             .replaceAll('+', '加')
