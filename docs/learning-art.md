@@ -96,3 +96,16 @@ BOTTOM THIRD: SILVERY NIGHT, a peaceful immense still blue green lake with a sin
 BOTTOM RIGHT: sunny day, one prominent white sailboat sails down the brilliant turquoise river between twin distant rounded green mountains towards us, red setting sun behind the boat.
 Arrange exactly four square pictures on top and four on bottom.
 ```
+
+## 池塘与果园
+
+[蛙和苹果的观察图](../src/assets/learning/pondOrchard.webp) 分左右两列，每列四个阶段。观察、排序、猜图与闯关读取相同的画面。生成提示词
+
+```text
+SQUARE canvas divided precisely into TWO columns, FOUR rows. Each illustration is in its own 2:1 cell. No text, letters, numbers, captions, diagrams or arrows. Colorful, warm, detailed 3D stop motion clay storybook worlds, natural light, cute child-friendly characters and simple uncluttered backgrounds. Main subject completely inside CENTER 45% of each cell, as side edges will sometimes be cropped. Soft depth of field and sparkle. LEFT COLUMN shows a frog life cycle in a sunlit clear shallow pond, cattails and green water lilies at edges. RIGHT COLUMN shows SAME apple tree branch growing fruit in sunny orchard with soft focus background. Each row is one step from top to bottom.
+ROW ONE LEFT: close up a small grape-sized mass of clear round jelly frog eggs with tiny black dot centers under water. RIGHT: a branch with closed pink apple flower buds and spring leaves.
+ROW TWO LEFT: single cute big headed black tadpole swimming underwater, long wavy tail, NO legs. RIGHT: open white five-petal apple blossoms with pollen, one cute bee visiting a blossom.
+ROW THREE LEFT: a young little green froglet with four tiny legs and very visible remaining long tadpole tail, swimming in the pond. RIGHT: small unripe GREEN apples on the branch, green leaves, no flowers.
+ROW FOUR LEFT: bright green happy adult frog sitting on top of a lily pad above water, no tail. RIGHT: one large ripe shiny RED apple on a tree branch surrounded by leaves, orchard background.
+Strict layout 2 columns, 4 rows, all eight pictures equal sizes. No text.
+```

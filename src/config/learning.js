@@ -2,10 +2,10 @@ export const lessons = [
     {
         id: 'adventure',
         artwork: { toy: 0, tint: '#fff0bf', ink: '#a95a15' },
-        focus: '96 关 · 综合挑战',
+        focus: '120 关 · 综合挑战',
         name: '小兔闯关岛',
         path: '/learn/adventure',
-        description: '挑战 96 关，收集探险勋章。还有随机挑战和错题加练。',
+        description: '在十座小岛挑战 120 关，收集探险勋章。还有随机挑战和错题加练。',
         keywords:
             '游戏 闯关模式 拼音 古诗 数学 动物 记忆 星空 时钟 光影 科普 太空 星球 行星 科学实验 混色 认时间 动物森林 挑战 启蒙 进阶',
         component: () => import('@/components/learning/AdventureLesson.vue')
@@ -95,7 +95,7 @@ export const lessons = [
         focus: '观察 · 排序 · 猜图',
         name: '自然探秘',
         path: '/learn/nature',
-        description: '种向日葵、看蝴蝶变身、跟小水滴去旅行。排一排故事，听 12 条线索找图。',
+        description: '看蝌蚪变青蛙、花朵结苹果。排一排五段故事，听 20 条线索找图。',
         component: () => import('@/components/learning/NatureLesson.vue')
     }
 ];

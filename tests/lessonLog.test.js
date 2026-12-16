@@ -77,7 +77,7 @@ test('图卡挑战记录不会解锁故事步骤，也不会覆盖原有印章',
             record.stars.push('线索' + step.name);
         }
     }
-    assert.equal(clues.size, 12);
+    assert.equal(clues.size, 20);
     assert.equal(saveLesson('nature', progress), true);
     assert.deepEqual(readLesson('nature', natureChapters).progress, progress);
 });

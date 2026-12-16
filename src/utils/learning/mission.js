@@ -5,6 +5,7 @@ import { orchard } from '../../config/orchard.js';
 import { lamps, lightNames } from '../../config/lightLab.js';
 import { rounds } from '../../config/adventure.js';
 import { sky, animals } from '../../config/discovery.js';
+import { natureStories } from '../../config/natureStories.js';
 
 function choices(pool, answer, size) {
     const others = shuffled([...new Set(pool)].filter((item) => item !== answer));
@@ -33,8 +34,7 @@ export function discovery(id, level, index) {
     };
 }
 
-function phonics(level, stop, round) {
-    const index = (stop * rounds + round) * 2 + (level === 1 ? 1 : 0);
+function phonics(level, index) {
     const { word, symbol, reading, initial, final, choices: parts } = blends[index];
     const common = {
         art: 'w' + index,
@@ -77,6 +77,34 @@ function phonics(level, stop, round) {
         choices: shuffled([...options, ...choices(parts, final, 2)]),
         hint: '第一个字读 ' + reading + '，从 ' + initial + ' 开始。'
     };
+}
+
+function growing(level, stop, round) {
+    const chapter = [0, 1, 3, 4][stop];
+    const story = natureStories[chapter];
+    const current = level === 0 ? [0, 1, 3][round] : round;
+    const next = level === 0 ? current : current + 1;
+    const step = story.steps[next];
+    const sequence = level === 1;
+    const task = {
+        type: 'pick',
+        prompt: sequence ? '接下来会变成什么？' : '画面里是哪一步？',
+        answer: step.name,
+        choices: choices(
+            story.steps.map((entry) => entry.name),
+            step.name,
+            level + 2
+        ),
+        growth: { chapter, current, next },
+        hint: step.clue,
+        fact: step.name + '。' + step.discovery
+    };
+    if (level === 2) {
+        task.cover = true;
+        task.prompt = step.clue;
+        task.hint = step.text;
+    }
+    return task;
 }
 
 function verse(level, stop, round) {
@@ -292,7 +320,11 @@ export function mission({ id, level, stop, round }) {
     const index = stop * rounds + round;
     switch (id) {
         case 'phonics':
-            return phonics(level, stop, round);
+            return phonics(level, index * 2 + (level === 1 ? 1 : 0));
+        case 'farm':
+            return phonics(level, 24 + index * 2 + (level === 1 ? 1 : 0));
+        case 'growth':
+            return growing(level, stop, round);
         case 'poem':
             return verse(level, stop, round);
         case 'time':

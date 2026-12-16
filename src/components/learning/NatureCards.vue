@@ -21,12 +21,14 @@
             >
                 <svg
                     viewBox="0 0 256 128"
+                    :preserveAspectRatio="
+                        story.photo === undefined ? 'xMidYMid meet' : 'xMidYMid slice'
+                    "
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     aria-hidden="true"
                 >
-                    <WaterScene v-if="story.id === 'water'" :step="index" />
-                    <GardenScene v-else :story="story.id" :step="index" />
+                    <StoryScene :key="story.id" :story="story" :step="index" />
                 </svg>
                 <strong>{{ steps[index].name }}</strong>
                 <b v-if="cardsAction.marked(index)">{{ ordering ? index + 1 : '✓' }}</b>
@@ -56,8 +58,7 @@
     import { ref, watch, computed, onMounted } from 'vue';
     import { Headset } from '@element-plus/icons-vue';
 
-    import WaterScene from './WaterScene.vue';
-    import GardenScene from './GardenScene.vue';
+    import StoryScene from './StoryScene.vue';
 
     import { shuffled } from '@/utils/games/session';
 
@@ -251,6 +252,7 @@
                     }
                 }
                 &.right {
+                    opacity: 1;
                     border-color: var(--accent);
                     strong {
                         background: #c8f8ce;

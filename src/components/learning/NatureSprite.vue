@@ -14,7 +14,13 @@
                 <stop offset="1" stop-color="#f59628" />
             </linearGradient>
         </defs>
-        <g v-if="kind === 'can'">
+        <WordPicture
+            v-if="kind === 'frog' || kind === 'apple'"
+            :index="kind === 'frog' ? 13 : 24"
+            width="64"
+            height="64"
+        />
+        <g v-else-if="kind === 'can'">
             <path
                 d="M27 21Q27 2 40 6Q49 8 48 23M46 24C66 9 64 51 47 46"
                 stroke="#197995"
@@ -126,6 +132,8 @@
 </template>
 <script setup>
     import { useId } from 'vue';
+
+    import WordPicture from './WordPicture.vue';
 
     defineProps({ kind: { type: String, required: true } });
     const id = useId();

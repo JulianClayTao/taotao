@@ -44,7 +44,7 @@
                 </button>
             </header>
             <div class="viewport" :class="{ aiming: dragging }">
-                <div class="valley">
+                <div class="valley" :class="{ photo: story.photo !== undefined }">
                     <svg
                         viewBox="0 0 256 128"
                         stroke-linecap="round"
@@ -52,8 +52,7 @@
                         role="img"
                         :aria-label="step.text"
                     >
-                        <WaterScene v-if="story.id === 'water'" :step="stepIndex" />
-                        <GardenScene v-else :key="story.id" :story="story.id" :step="stepIndex" />
+                        <StoryScene :key="story.id" :story="story" :step="stepIndex" />
                     </svg>
                     <button
                         ref="target"
@@ -199,8 +198,7 @@
     import { ref, computed, shallowRef, onBeforeUnmount } from 'vue';
     import { Headset } from '@element-plus/icons-vue';
 
-    import WaterScene from './WaterScene.vue';
-    import GardenScene from './GardenScene.vue';
+    import StoryScene from './StoryScene.vue';
     import LessonFrame from './LessonFrame.vue';
     import NatureCards from './NatureCards.vue';
     import NatureSprite from './NatureSprite.vue';
@@ -259,7 +257,7 @@
     const earnedCount = computed(() => stamps.value.size);
     const allEarned = computed(() => earnedCount.value === natureStories.length);
     const caption = computed(() => {
-        if (solved.value) return allEarned.value ? '三枚印章都集齐啦！' : '答对啦，收下这枚印章！';
+        if (solved.value) return allEarned.value ? '印章都集齐啦！' : '答对啦，收下这枚印章！';
         if (asking.value) return story.value.question;
         if (exploring.value) return step.value.name + '的小秘密';
         return step.value.name;
@@ -453,6 +451,9 @@
                 width: clamp(100cqw, 200cqh, 153cqw);
                 aspect-ratio: 2;
                 position: relative;
+                &.photo {
+                    width: max(100cqw, 200cqh);
+                }
 
                 > svg {
                     display: block;
@@ -630,10 +631,10 @@
             gap: var(--gap);
             div {
                 display: grid;
-                grid-template-columns: minmax(60px, 1fr) auto;
+                grid-template-columns: auto minmax(0, 1fr);
                 align-items: center;
                 gap: 6px;
-                padding: var(--gap);
+                padding: 7px;
                 border-radius: 16px;
                 background: #eef6eb;
                 &.selected {
@@ -698,7 +699,7 @@
                     gap: 8px;
                     margin-top: 12px;
                     span {
-                        width: 30%;
+                        width: 18%;
                         border-radius: 50%;
                         padding: 4px;
                         background: #f9f4ce;
@@ -800,6 +801,21 @@
                     }
                 }
             }
+            @media (orientation: portrait) {
+                .field:has(.photo) {
+                    grid-template-rows: auto minmax(0, 1fr) auto;
+                    .viewport {
+                        max-height: 91vw;
+                        align-self: center;
+                        height: 100%;
+                    }
+                    .guide {
+                        padding: 8px;
+                        border-radius: 16px;
+                        background: #f2f8de;
+                    }
+                }
+            }
             .guide {
                 flex-wrap: wrap;
                 gap: 5px;
@@ -813,10 +829,23 @@
                 }
             }
         }
-        @media (max-width: 370px) {
-            .topics button svg {
-                width: 16px;
-                height: 16px;
+        @media (max-width: 1190px) {
+            .topics button {
+                padding-inline: 6px;
+                font-size: clamp(12px, 1.42vw, 16px);
+                svg,
+                span {
+                    display: none;
+                }
+            }
+        }
+        @media (max-width: 920px) {
+            .topics {
+                gap: 1px;
+                button {
+                    padding-inline: 0;
+                    font-size: clamp(12px, 3.5vw, 16px);
+                }
             }
         }
         @media (max-width: 620px) {

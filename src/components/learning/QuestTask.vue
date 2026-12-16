@@ -3,7 +3,28 @@
     <article class="task" :class="['task-' + id, task.type]">
         <h2>{{ task.prompt }}</h2>
         <div class="scene" :class="{ cleared: solved }">
-            <template v-if="task.type === 'memory'">
+            <template v-if="task.growth">
+                <svg
+                    v-if="!task.cover || solved"
+                    class="story"
+                    viewBox="0 0 256 128"
+                    aria-hidden="true"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <StoryScene
+                        :story="natureStories[task.growth.chapter]"
+                        :step="solved ? task.growth.next : task.growth.current"
+                    />
+                </svg>
+                <div v-else class="mystery">?</div>
+                <strong class="caption">{{
+                    task.growth.current === task.growth.next
+                        ? '看一看'
+                        : natureStories[task.growth.chapter].title
+                }}</strong>
+            </template>
+            <template v-else-if="task.type === 'memory'">
                 <div class="row">
                     <div v-for="(card, i) in task.shown" :key="i" class="card">
                         <QuestToken
@@ -162,10 +183,12 @@
 
     import LightStage from './LightStage.vue';
     import QuestToken from './QuestToken.vue';
+    import StoryScene from './StoryScene.vue';
     import MarketFruit from './MarketFruit.vue';
 
     import { lamps, colors, lightNames } from '@/config/lightLab';
     import { animals } from '@/config/discovery';
+    import { natureStories } from '@/config/natureStories';
     import { clockText } from '@/utils/learning/mission';
 
     const props = defineProps({
@@ -249,6 +272,11 @@
             background: #73c8f3 url('@/assets/learning/hills.webp') center / cover;
             border-radius: calc(var(--curve) * 0.75);
             overflow: hidden;
+            .story {
+                width: min(96%, 145cqh);
+                border-radius: 22px;
+                box-shadow: 0 6px #49676129;
+            }
             > .token,
             .mystery {
                 width: min(68cqh, 75cqw);

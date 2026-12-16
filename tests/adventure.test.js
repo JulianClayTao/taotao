@@ -44,7 +44,7 @@ test('三个难度里的每个任务均有可完成的操作、提示和讲解',
             }
         }
     }
-    assert.equal(keys.size, 288);
+    assert.equal(keys.size, 360);
 });
 
 test('时钟跨过十二点，小时和分钟一起变化', () => {

@@ -169,14 +169,16 @@
     import { savePlan, todayPlan, recordStudy } from '@/services/learning/studyLog';
 
     const points = [
-        [15, 65],
-        [35, 70],
-        [56, 64],
-        [78, 70],
-        [84, 38],
-        [63, 32],
-        [42, 39],
-        [22, 32]
+        [10, 65],
+        [30, 70],
+        [50, 64],
+        [70, 70],
+        [90, 65],
+        [90, 27],
+        [70, 32],
+        [50, 27],
+        [30, 32],
+        [10, 27]
     ];
     const route = 'M' + points.map((point) => point.join(' ')).join('L');
     const maximum =
@@ -505,7 +507,7 @@
                         position: absolute;
                         top: 87%;
                         white-space: nowrap;
-                        padding: 0.18em 0.8em;
+                        padding: 0.18em 0.55em;
                         color: #fff;
                         background: #235254;
                         border-radius: 25px;
@@ -541,7 +543,7 @@
                 }
                 @container (aspect-ratio < 1.2) {
                     .pin {
-                        --size: 17cqw;
+                        --size: 15cqw;
                     }
                 }
             }
@@ -591,7 +593,7 @@
             }
             .medals {
                 display: grid;
-                grid-template-columns: repeat(4, minmax(0, 1fr));
+                grid-template-columns: repeat(5, minmax(0, 1fr));
                 gap: 8px;
                 p {
                     grid-column: 1/-1;
@@ -692,7 +694,7 @@
                 .island {
                     background-size: cover;
                     .pin {
-                        --size: min(17cqw, 19cqh);
+                        --size: min(15cqw, 19cqh);
                         strong {
                             padding: 0.14em 0.6em;
                         }
