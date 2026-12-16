@@ -5,6 +5,8 @@ import { gradeCourse } from '../src/config/primaryMath.js';
 import { gradeUnits } from '../src/utils/learning/gradePlan.js';
 import { yearMap } from '../src/services/learning/yearMap.js';
 import { routeYears } from '../src/utils/learning/curriculum.js';
+import { studyRoute } from '../src/utils/learning/studyRoute.js';
+import { readRoute, startRoute } from '../src/services/learning/routeLog.js';
 import { saveLesson } from '../src/services/learning/lessonLog.js';
 
 function localBook(t) {
@@ -186,4 +188,77 @@ test('尚未收录的草稿可从课表继续，不能替换已展示的作品',
         assert.equal(item.detail, '接着创作');
         assert.equal(item.link.query.mode, 'work');
     }
+});
+
+test('出发时才固定路线，进度来自课表，日期、年级与兴趣互不覆盖', (t) => {
+    const store = localBook(t);
+    for (let year = 0; year < 7; year++) {
+        const map = yearMap(year, 10);
+        const stops = studyRoute(map, 'mix');
+        assert.equal(readRoute(map, 'mix'), undefined);
+        assert.ok(startRoute(map, 'mix', stops));
+        assert.equal(readRoute(map, 'words'), undefined);
+        const [english, reading] = stops;
+        saveLesson('english', { sections: { [year]: { stars: [english.title] } } });
+        saveLesson('reading', {
+            sections: {
+                [year]: {
+                    stars: [reading.title],
+                    records: { [reading.title]: { stage: 0, due: 10, note: '我的笔记' } }
+                }
+            }
+        });
+        const result = readRoute(yearMap(year, 10), 'mix');
+        assert.deepEqual(
+            result.map((s) => s.title),
+            stops.map((s) => s.title)
+        );
+        assert.deepEqual(
+            result.map((s) => s.done),
+            [true, false, false]
+        );
+        assert.equal(result[1].link.query.mode, 'review');
+        assert.equal(readRoute(yearMap(year, 11), 'mix'), undefined);
+    }
+    const routes = [...store].filter(([key]) => key.includes('route.v1'));
+    assert.equal(routes.length, 7);
+    for (const [, value] of routes) assert.doesNotMatch(value, /我的笔记|hint|guide/);
+});
+
+test('数学原题必须独立练过，不能用另一个难度的星星或其他练习顶替', (t) => {
+    localBook(t);
+    const [a, b] = gradeUnits[1][2].map((task) => task.key);
+    const record = (stars, review) =>
+        saveLesson('numbers', {
+            sections: { [gradeCourse]: { stars, review } }
+        });
+    record([a], [b + '#8', b + '#3']);
+    const map = yearMap(1, 10);
+    assert.ok(startRoute(map, 'discover', studyRoute(map, 'discover')));
+    const first = () => readRoute(yearMap(1, 10), 'discover')[0];
+    record([a, b], [b + '#8']);
+    assert.equal(first().done, false);
+    assert.equal(first().link.query.topic, b + '#8');
+    record([a, b], [b + '#3']);
+    assert.equal(first().done, true);
+    assert.equal(first().link.query.topic, b);
+});
+
+test('草稿收录后点亮本次创作，原来的课程星星不能代替收录', (t) => {
+    localBook(t);
+    const key = routeYears('hobbies')[0].keys[2];
+    const record = (scratch) =>
+        saveLesson('hobbies', {
+            sections: {
+                0: { stars: [key], records: { [key]: { draft: { code: '1010' }, scratch } } }
+            }
+        });
+    record('0110');
+    const map = yearMap(0, 7);
+    startRoute(map, 'discover', studyRoute(map, 'discover'));
+    const craft = () =>
+        readRoute(yearMap(0, 7), 'discover').find((item) => item.link.name === 'hobbies');
+    assert.equal(craft().done, false);
+    record(undefined);
+    assert.equal(craft().done, true);
 });

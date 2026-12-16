@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { yearMap } from '../src/services/learning/yearMap.js';
-import { interests, studyRoute } from '../src/utils/learning/studyRoute.js';
+import { interests, routeHome, routeStops, studyRoute } from '../src/utils/learning/studyRoute.js';
 
 test('不同兴趣推荐本年级的三门不同课程，优先已开始的作品，不改地图顺序', () => {
     for (let year = 0; year < 7; year++) {
@@ -38,4 +38,28 @@ test('优先本方向待练，保留原题编号，全部完成后只保留待�
     assert.equal(studyRoute(map, 'invent').length, 1);
     map.reviews = [];
     assert.deepEqual(studyRoute(map, 'bad'), []);
+});
+
+test('旧课、越界编号、重复站和无效返回参数会被忽略', () => {
+    const map = yearMap(1, 40);
+    const item = { id: 'numbers', topic: map.groups[2].lessons[0].link.query.topic };
+    for (const entries of [
+        null,
+        [],
+        [null],
+        [item, item],
+        [{ ...item, topic: '旧课' }],
+        [{ ...item, mode: 'review', topic: item.topic + '#20' }]
+    ]) {
+        assert.equal(routeStops(map, entries), undefined);
+    }
+    const query = { plan: 'discover', year: '1', topic: item.topic };
+    assert.equal(routeHome(query, 2, item.topic), undefined);
+    assert.equal(routeHome(query, 1, '另一课'), undefined);
+    assert.equal(routeHome({ ...query, plan: 'other' }, 1, item.topic), undefined);
+    assert.deepEqual(routeHome(query, 1, item.topic).query, {
+        year: '1',
+        map: 'plan',
+        focus: 'discover'
+    });
 });

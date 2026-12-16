@@ -1,3 +1,5 @@
+import { lessonLink } from '../../config/curriculum/paths.js';
+
 export const interests = [
     { id: 'mix', name: '都想试试', courses: [] },
     { id: 'words', name: '听说表达', courses: ['english', 'reading', 'music'] },
@@ -38,4 +40,58 @@ export function studyRoute(map, focus) {
         });
     }
     return [...chosen.values()].slice(0, 3);
+}
+
+// 保存的只是站点，课程是否完成仍从地图判断。复习必须消掉指定的那一道错题。
+export function routeStops(map, entries) {
+    if (!Array.isArray(entries) || !entries.length || entries.length > 3) return;
+    const result = [];
+    const subjects = new Set();
+    for (const entry of entries) {
+        if (!entry || typeof entry.topic !== 'string' || subjects.has(entry.id)) return;
+        subjects.add(entry.id);
+        const { id, topic, mode } = entry;
+        const group = map.groups.find((item) => item.id === id);
+        if (!group) return;
+        if (mode && mode !== 'review' && mode !== 'work') return;
+        const math = id === 'numbers';
+        const key = math ? topic.split('#')[0] : topic;
+        const lesson = group.lessons.find((item) =>
+            math ? item.levels.includes(key) : item.title === key
+        );
+        if (!lesson) return;
+        const review = lesson.review.find((item) => item.link.query.topic === topic);
+        const practice = mode === 'review';
+        const work = mode === 'work';
+        if (work && id !== 'hobbies') return;
+        if (math && topic !== key) {
+            const n = Number(topic.slice(key.length + 1));
+            if (!practice || !Number.isInteger(n) || n < 0 || n >= lesson.variantCount) return;
+            if (topic !== key + '#' + n) return;
+        }
+
+        let done = math ? lesson.earned.includes(key) : lesson.done;
+        if (work) done = !lesson.hasSketch && Boolean(lesson.work?.draft);
+        if (review) done = false;
+        const link = review?.link || lessonLink(id, map.year, key, work ? 'work' : undefined);
+        let reason = lesson.inProgress ? '接着做' : '探索新课';
+        if (done) reason = '已完成';
+        if (review) reason = practice ? '先复习' : '再练一次';
+        result.push({
+            name: group.name,
+            title: lesson.title,
+            link,
+            done,
+            reason,
+            review: !!review,
+            hint: review?.detail || lesson.guide
+        });
+    }
+    return result;
+}
+
+export function routeHome(query, year, topic) {
+    if (query.year !== String(year) || query.topic !== topic) return;
+    if (!interests.some((item) => item.id === query.plan)) return;
+    return { path: '/learn', query: { year: query.year, map: 'plan', focus: query.plan } };
 }

@@ -4,12 +4,8 @@
         <div class="banner">
             <LessonToy :index="10" />
             <div
-                ><strong>今天想练什么？</strong>
-                <p>{{
-                    map.available
-                        ? '选一站就能开始，回来再看下一步。'
-                        : '部分进度无法读取，按可用记录推荐。'
-                }}</p>
+                ><strong>{{ heading }}</strong>
+                <p>{{ notice }}</p>
             </div>
         </div>
         <nav aria-label="学习兴趣">
@@ -26,24 +22,33 @@
             <RouterLink
                 v-for="(item, i) in recommendations"
                 :key="item.link.name"
-                :to="item.link"
+                :to="{ name: item.link.name, query: { ...item.link.query, plan: interest } }"
+                :class="{ complete: item.done, current: locked && i === next }"
+                @click.capture="routeAction.depart"
                 :style="{
                     '--light': artwork[item.link.name].tint,
                     '--tone': artwork[item.link.name].ink
                 }"
             >
-                <em>{{ i + 1 }}</em>
+                <em>{{ item.done ? '✓' : i + 1 }}</em>
                 <div
                     ><small>{{ item.name }} · {{ item.reason }}</small>
                     <b>{{ item.title }}</b>
                     <p>{{ item.hint }}</p>
                 </div>
-                <span>出发 ›</span>
+                <span>{{ item.done ? '回看' : '出发' }} ›</span>
             </RouterLink>
         </div>
         <p v-else>本年级的课都探索过啦！打开学习地图，挑一件喜欢的作品分享吧。</p>
         <footer
-            ><p>优先安排一项复习，再从感兴趣的科目和探索较少的科目里选课。</p>
+            ><p>{{
+                locked
+                    ? '明天再来，会根据你的进度安排新路线。'
+                    : '先复习，再选感兴趣或探索较少的科目。'
+            }}</p>
+            <button v-if="locked && next === -1 && fresh.length" @click="routeAction.renew"
+                >再来一轮</button
+            >
             <button @click="emit('map')">学习地图</button></footer
         >
     </section>
@@ -56,18 +61,45 @@
 
     import { lessons } from '@/config/learning';
     import { interests, studyRoute } from '@/utils/learning/studyRoute';
+    import { readRoute, startRoute } from '@/services/learning/routeLog';
 
     const props = defineProps({ map: { type: Object, required: true } });
     const artwork = Object.fromEntries(lessons.map((item) => [item.id, item.artwork]));
     const router = useRouter();
     const route = useRoute();
     const interest = ref(interests.find((item) => item.id === route.query.focus)?.id || 'mix');
+    const saved = ref(true);
+    const locked = ref(readRoute(props.map, interest.value));
     const emit = defineEmits(['map']);
-    const recommendations = computed(() => studyRoute(props.map, interest.value));
+    const fresh = computed(() => studyRoute(props.map, interest.value));
+    const recommendations = computed(() => locked.value || fresh.value);
+    const next = computed(() => recommendations.value.findIndex((item) => !item.done));
+    const heading = computed(() => {
+        if (!locked.value) return '今天想练什么？';
+        const count = locked.value.filter((item) => item.done).length;
+        if (next.value === -1) return '今天的路线走完啦！';
+        return '今日足迹 · ' + count + ' / ' + locked.value.length + ' 站';
+    });
+    const notice = computed(() => {
+        if (!saved.value || !props.map.available) return '无法保存路线，仍可照常选课。';
+        if (!locked.value) return '从任意一站出发，今天都能接着走。';
+        if (next.value === -1) return '挑一站，把你的发现讲给家人听吧。';
+        if (locked.value[next.value].review) return '试着独立完成这道题，点亮这一站。';
+        return '下一站 · ' + locked.value[next.value].title;
+    });
 
     const routeAction = {
+        depart() {
+            if (!locked.value) routeAction.renew();
+        },
+        renew() {
+            saved.value = startRoute(props.map, interest.value, fresh.value);
+            if (saved.value) locked.value = readRoute(props.map, interest.value);
+        },
         select(id) {
             interest.value = id;
+            locked.value = readRoute(props.map, id);
+            saved.value = true;
             router.replace({ query: { ...route.query, focus: id } });
         }
     };
@@ -130,6 +162,17 @@
             background: var(--light);
             color: var(--tone);
             border-radius: 18px;
+            &.current {
+                box-shadow: inset 0 0 0 2px var(--tone);
+            }
+            &.complete {
+                background: #e2f6ea;
+                color: #11644e;
+                em {
+                    color: white;
+                    background: #168264;
+                }
+            }
             &:hover,
             &:focus-visible {
                 outline: 2px solid var(--tone);

@@ -4,7 +4,7 @@ import { paths, years, lessonLink } from '../../config/curriculum/paths.js';
 import { gradeUnits } from '../../utils/learning/gradePlan.js';
 import { dueTitles, routeYears } from '../../utils/learning/curriculum.js';
 import { journeys, audienceQuestions } from '../../config/curriculum/journeys.js';
-import { restorePractice } from '../../utils/learning/practice/bank.js';
+import { variantCount, restorePractice } from '../../utils/learning/practice/bank.js';
 
 function mathGroup(year) {
     const units = gradeUnits[year];
@@ -15,7 +15,9 @@ function mathGroup(year) {
     const section = progress.sections[gradeCourse];
     const lessons = units.map((tasks) => {
         const title = tasks[0].title;
-        const done = tasks.filter((task) => section.stars.includes(task.key)).length;
+        const earned = tasks
+            .filter((task) => section.stars.includes(task.key))
+            .map((task) => task.key);
         const next = tasks.find((task) => !section.stars.includes(task.key)) ?? tasks[0];
         const keys = new Set(tasks.map((task) => task.key));
         const retry = section.review.filter((key) => keys.has(key.split('#')[0]));
@@ -31,9 +33,12 @@ function mathGroup(year) {
         });
         return {
             title,
-            done: done > 0,
+            done: earned.length > 0,
+            levels: [...keys],
+            variantCount,
+            earned,
             guide: next.tip,
-            detail: '★ ' + done + ' / 3',
+            detail: '★ ' + earned.length + ' / 3',
             link: lessonLink('numbers', year, next.key),
             review
         };
@@ -80,6 +85,7 @@ function courseGroup(path, year, day) {
             work: work ? record : null,
             guide: chapter.units[index].guide,
             island: chapter.units[index].lab === 'reservoir' || !!chapter.units[index].park,
+            hasSketch: !!record.scratch,
             inProgress: !!record.scratch || (!done && !!(work || record.checks)),
             cards: chapter.units[index].cards,
             score: chapter.units[index].score
@@ -126,6 +132,8 @@ export function yearMap(year, day) {
         };
     });
     return {
+        year,
+        day,
         name: years[year],
         groups,
         reviews,

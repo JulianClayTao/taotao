@@ -159,8 +159,12 @@
                     <h3>{{ praise }}</h3>
                     <p>{{ activity }}</p>
                     <div
-                        ><button @click="notebook = true">记下发现</button
-                        ><button v-if="unit.pattern" @click="deskAction.create">再创作</button>
+                        ><button v-if="!plan || !gardenLink" @click="notebook = true"
+                            >记下发现</button
+                        ><button v-if="plan && gardenLink" @click="router.push(gardenLink)"
+                            >设计花园</button
+                        >
+                        <button v-if="unit.pattern" @click="deskAction.create">再创作</button>
                         <button v-else @click="deskAction.again">再试一次</button>
                         <button class="sunny" @click="deskAction.next">{{ nextLabel }}</button></div
                     >
@@ -289,6 +293,7 @@
     import { useLessonProgress } from '@/hooks/useLessonProgress';
     import { saveYear, selectedYear } from '@/services/learning/years';
     import { schedule, dueTitles, nextLesson, routeYears } from '@/utils/learning/curriculum';
+    import { routeHome } from '@/utils/learning/studyRoute';
     import { journeys } from '@/config/curriculum/journeys';
     import { recordStudy } from '@/services/learning/studyLog';
 
@@ -358,7 +363,9 @@
         const next = routeYears('projects')[grade.value].units.find((item) => item.park);
         return next ? lessonLink('projects', grade.value, next.title) : null;
     });
+    const plan = computed(() => routeHome(route.query, grade.value, section.value.at));
     const nextLabel = computed(() => {
+        if (plan.value) return '回我的路线';
         if (route.query.mode === 'review' && route.query.topic === section.value.at)
             return '回学习地图';
         if (travelling.value) return stop.value === 4 ? '小小分享会 ›' : '下一站 ›';
@@ -514,6 +521,7 @@
             deskAction.start(!creative);
         },
         next() {
+            if (plan.value) return router.push(plan.value);
             if (route.query.mode === 'review' && route.query.topic === section.value.at) {
                 return router.push({ path: '/learn', query: { map: 'review' } });
             }
@@ -692,6 +700,8 @@
             }
             div {
                 display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
                 gap: 8px;
             }
         }

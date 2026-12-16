@@ -163,6 +163,7 @@
 </template>
 <script setup>
     import { ref, watch, computed, shallowRef } from 'vue';
+    import { useRoute, useRouter } from 'vue-router';
 
     import GradeModel from './GradeModel.vue';
     import CountingLab from './CountingLab.vue';
@@ -178,6 +179,7 @@
         gradeVoice,
         mathSpeech
     } from '@/utils/learning/gradePlan';
+    import { routeHome } from '@/utils/learning/studyRoute';
     import { practiceSet, resolveReview } from '@/utils/learning/practice/bank';
 
     const props = defineProps({
@@ -194,6 +196,8 @@
         ? resolveReview(requested, examples)
         : null;
     const startReview = pendingReview?.key === props.section.at;
+    const route = useRoute();
+    const router = useRouter();
     const queue = shallowRef(startReview ? [pendingReview] : []);
     const roundName = ref(startReview ? '错题重练' : '');
     const current = ref(0);
@@ -241,7 +245,12 @@
         if (hint.value === 2) return '看方法';
         return miss.value || methodVisible.value ? '看解法' : '学一学';
     });
+    const plan = computed(() => {
+        if (queue.value.length && task.value !== pendingReview) return;
+        return routeHome(route.query, task.value.grade, task.value.reviewId || task.value.key);
+    });
     const nextLabel = computed(() => {
+        if (plan.value) return '回我的路线';
         if (queue.value.length)
             return current.value + 1 === queue.value.length ? '看成绩' : '下一题';
         if (task.value.level < difficulties.length - 1)
@@ -352,6 +361,7 @@
         },
 
         next() {
+            if (plan.value) return router.push(plan.value);
             if (queue.value.length) {
                 if (current.value + 1 === queue.value.length) {
                     finished.value = true;
