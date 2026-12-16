@@ -21,9 +21,25 @@
                 <YearShelf v-if="!keyword.trim()" @open="catalogAction.open" />
                 <div class="chapter">
                     <h2>{{ keyword.trim() ? '搜索结果' : '探索课程' }}</h2>
-                    <span aria-live="polite">{{ visibleLessons.length }} 门</span>
+                    <span v-if="!keyword.trim()" aria-live="polite"
+                        >{{ visibleLessons.length }} 门</span
+                    >
                     <button v-if="keyword.trim()" @click="keyword = ''">全部课程</button>
                 </div>
+
+                <!-- 需要搜索具体课题时再加载教材，首屏保留原有书架 -->
+                <TopicResults
+                    v-if="keyword.trim()"
+                    :keyword="keyword"
+                    :saved="saved"
+                    :has-courses="!!visibleLessons.length"
+                    @open="catalogAction.open"
+                    @ready="catalogAction.restore"
+                    @search="keyword = $event"
+                />
+                <h3 v-if="keyword.trim() && visibleLessons.length" class="related"
+                    >相关课程 · {{ visibleLessons.length }} 门</h3
+                >
                 <div v-if="visibleLessons.length" class="books" :class="layout">
                     <RouterLink
                         v-for="lesson in visibleLessons"
@@ -51,16 +67,12 @@
                         ></span>
                     </RouterLink>
                 </div>
-                <div v-else class="empty"
-                    ><p role="status">没有找到匹配的学习活动</p
-                    ><button @click="keyword = ''">清除搜索</button></div
-                >
             </section>
         </template>
     </LessonFrame>
 </template>
 <script setup>
-    import { ref, computed, onMounted } from 'vue';
+    import { ref, computed, onMounted, defineAsyncComponent } from 'vue';
     import { useRouter } from 'vue-router';
     import { Right, Search } from '@element-plus/icons-vue';
 
@@ -73,6 +85,9 @@
     import { useEntryPassage } from '@/hooks/useEntryPassage';
     import { paths } from '@/config/curriculum/paths';
 
+    const TopicResults = defineAsyncComponent(
+        () => import('@/components/learning/curriculum/TopicResults.vue')
+    );
     const router = useRouter();
     const history = router.options.history;
     const saved = history.state.learnPosition;
@@ -92,21 +107,28 @@
     });
 
     onMounted(() => {
-        if (!saved) return;
-        results.value.scrollTop = saved.top;
-        const link = Array.from(
-            results.value.querySelectorAll('.book,.subject,.subject-link')
-        ).find((item) => item.getAttribute('href') === saved.path);
-        link?.focus({ preventScroll: true });
+        if (!keyword.value.trim()) catalogAction.restore();
     });
 
     const catalogAction = {
-        open(event, path) {
+        restore() {
+            if (!saved || saved.keyword !== keyword.value) return;
+            results.value.scrollTop = saved.top;
+            const links = results.value.querySelectorAll('.book,.subject,.subject-link,.topic');
+            const link = Array.from(links).find((item) => item.getAttribute('href') === saved.path);
+            link?.focus({ preventScroll: true });
+        },
+        open(event, path, filters) {
             if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
                 return;
             history.replace(history.location, {
                 ...history.state,
-                learnPosition: { path, top: results.value.scrollTop, keyword: keyword.value }
+                learnPosition: {
+                    ...filters,
+                    path,
+                    top: results.value.scrollTop,
+                    keyword: keyword.value
+                }
             });
             entryAction.open(event, path, 'learn');
         }
@@ -187,15 +209,10 @@
                 margin-left: auto;
             }
         }
-        .empty {
-            display: grid;
-            place-items: center;
-            gap: 15px;
-            font-size: 18px;
-            padding: 5vh 0;
+        .related {
+            margin-bottom: 12px;
         }
-        .chapter,
-        .empty {
+        .chapter {
             button {
                 min-height: 38px;
                 padding: 6px 17px;

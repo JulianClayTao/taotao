@@ -34,7 +34,7 @@
                     type="search"
                     v-model="keyword"
                     aria-label="搜索本年级课题"
-                    placeholder="输入科目或课名"
+                    placeholder="搜课名、例句或关键词"
                 />
                 <button :aria-pressed="pending" @click="pending = !pending">只看未完成</button>
             </div>
@@ -177,6 +177,7 @@
     import { goals } from '@/config/curriculum/paths';
     import { inks, tones } from '@/config/curriculum/studio';
     import { yearMap } from '@/services/learning/yearMap';
+    import { findTopics } from '@/utils/learning/topicSearch';
 
     const props = defineProps({ year: { type: Number, required: true }, initial: String });
     const tab = ref(props.initial || 'courses');
@@ -195,12 +196,15 @@
         { id: 'journey', name: '闯关' }
     ]);
     const groups = computed(() => {
-        const term = keyword.value.trim().toLowerCase();
+        const term = keyword.value.trim();
+        const found = new Set(
+            findTopics(term, props.year).map((item) => item.id + '/' + item.title)
+        );
         const result = [];
         for (const group of map.groups) {
             const matches = group.lessons.filter((item) => {
                 if (pending.value && item.done) return false;
-                return (group.name + item.title).toLowerCase().includes(term);
+                return !term || found.has(group.id + '/' + item.title);
             });
             if (matches.length) result.push({ ...group, matches });
         }
