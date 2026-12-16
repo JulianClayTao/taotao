@@ -49,10 +49,10 @@
     </div>
 </template>
 <script setup>
-    import { ref, computed, onBeforeUnmount } from 'vue';
+    import { ref, computed } from 'vue';
 
-    import { playNote } from '@/services/learning/piano';
-    import { hz, tones as names } from '@/config/curriculum/studio';
+    import { useMelody } from '@/hooks/useMelody';
+    import { tones as names } from '@/config/curriculum/studio';
 
     const props = defineProps({
         unit: { type: Object, required: true },
@@ -73,7 +73,7 @@
     const target = [...props.unit.score].map(Number);
     const creative = ref(props.compose);
     const demo = ref(false);
-    const beat = ref(-1);
+    const { beat, muted, playing, melodyAction } = useMelody();
     const cursor = ref(0);
     const error = ref(-1);
     const speed = ref(props.record.tempo || 96);
@@ -83,28 +83,20 @@
             ? [...props.record.tune].map(Number)
             : target.map(() => 0)
     );
-    const muted = ref(false);
     const message = ref(
         props.challenge
             ? '听音挑战 · 只看拍子，听完试着弹一弹。'
             : '听一听示范，再按琴键。休表示空一拍。'
     );
     if (props.compose) message.value = '点选一拍，再按键改写。点「播我的」听听看。';
-    let timer;
-    let audio;
     const emit = defineEmits(['edit', 'assist', 'solve']);
-    const playing = computed(() => beat.value !== -1);
     // 挑战时只给出节拍，无法发声时仍能看键学习。
     const byEar = computed(() => props.challenge && playing.value && demo.value && !muted.value);
     const score = computed(() => (creative.value ? melody.value : exercise.value));
     const shown = computed(() => (playing.value && demo.value ? target : score.value));
-    onBeforeUnmount(() => {
-        clearTimeout(timer);
-        audio?.close().catch(() => {});
-    });
     const songAction = {
         switchTo(create) {
-            songAction.stop();
+            melodyAction.stop();
             creative.value = create;
             error.value = -1;
             cursor.value = 0;
@@ -113,28 +105,15 @@
                 : '点选一拍，再按键替换。';
         },
         tempo() {
-            songAction.stop();
+            melodyAction.stop();
             speed.value = { 96: 120, 120: 72, 72: 96 }[speed.value];
             if (creative.value) emit('edit', { tempo: speed.value });
-        },
-        sound(n) {
-            if (!n) return;
-            try {
-                audio ??= new AudioContext();
-                if (audio.state === 'suspended')
-                    audio.resume().catch(() => {
-                        muted.value = true;
-                    });
-                playNote(audio, hz[n]);
-            } catch {
-                muted.value = true;
-            }
         },
         add(n) {
             error.value = -1;
             score.value[cursor.value] = n;
             cursor.value = (cursor.value + 1) % target.length;
-            songAction.sound(n);
+            melodyAction.sound(n);
             if (creative.value) emit('edit', { tune: melody.value.join(''), tempo: speed.value });
         },
         erase() {
@@ -145,28 +124,19 @@
         },
         play(example) {
             if (playing.value) {
-                songAction.stop();
+                melodyAction.stop();
                 return;
             }
             demo.value = example;
-            songAction.tick();
-        },
-        tick() {
-            if (beat.value + 1 === target.length) {
-                songAction.stop();
-                return;
-            }
-            beat.value++;
-            songAction.sound(shown.value[beat.value]);
-            timer = setTimeout(songAction.tick, 60000 / speed.value);
-        },
-        stop() {
-            clearTimeout(timer);
-            beat.value = -1;
+            melodyAction.play(shown.value, speed.value);
         },
         check() {
             if (creative.value) {
-                message.value = '作品已记在本课，随时回来点创作试听。';
+                if (!melody.value.some(Boolean)) {
+                    message.value = '乐谱里只有休止符，先选一个音听听吧。';
+                    return;
+                }
+                message.value = '点「播我的」听完整旋律，随时可以再改。';
                 return;
             }
             error.value = target.findIndex((n, i) => n !== exercise.value[i]);

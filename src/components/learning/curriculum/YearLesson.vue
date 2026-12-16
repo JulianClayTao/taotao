@@ -328,7 +328,7 @@
     const nextLabel = computed(() => {
         if (route.query.mode === 'review' && route.query.topic === section.value.at)
             return '回学习地图';
-        if (travelling.value) return stop.value === 4 ? '回学习馆' : '下一站 ›';
+        if (travelling.value) return stop.value === 4 ? '小小分享会 ›' : '下一站 ›';
         if (nextKey.value) return '下一课 ›';
         if (grade.value < 6) return '下一年级';
         return '回学习馆';
@@ -484,7 +484,11 @@
             if (travelling.value) {
                 const index = stop.value + 1;
                 const next = trail.value[index];
-                if (!next) return router.push('/learn');
+                if (!next)
+                    return router.push({
+                        path: '/learn',
+                        query: { map: 'show', year: chapter.value.id }
+                    });
                 return router.push({
                     name: next[0],
                     query: { year: chapter.value.id, trip: String(index) }

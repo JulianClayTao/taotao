@@ -89,7 +89,7 @@
     import LessonToy from '../LessonToy.vue';
 
     import { lessons } from '@/config/learning';
-    import { goals, paths, years, outcomes } from '@/config/curriculum/paths';
+    import { goals, paths, years, outcomes, validYear } from '@/config/curriculum/paths';
     import { saveYear, selectedYear } from '@/services/learning/years';
     import { journeys } from '@/config/curriculum/journeys';
     import { readYearStars } from '@/services/learning/lessonLog';
@@ -107,9 +107,10 @@
     const math = lessons.find((item) => item.id === 'numbers');
     const router = useRouter();
     const route = useRoute();
-    const mapTab = ref(route.query.map === 'review' ? 'review' : 'courses');
-    const mapOpen = ref(mapTab.value === 'review');
-    const year = ref(Number(selectedYear()));
+    const initial = ['review', 'show'].includes(route.query.map) ? route.query.map : 'courses';
+    const mapTab = ref(initial);
+    const mapOpen = ref(initial !== 'courses');
+    const year = ref(Number(validYear(route.query.year) ? route.query.year : selectedYear()));
     const emit = defineEmits(['open']);
     const trail = computed(() => journeys[year.value]);
     const solved = computed(() =>
@@ -140,7 +141,10 @@
             mapOpen.value = false;
             mapTab.value = 'courses';
             if (route.query.map)
-                router.replace({ path: route.path, query: { ...route.query, map: undefined } });
+                router.replace({
+                    path: route.path,
+                    query: { ...route.query, map: undefined, year: undefined }
+                });
         },
 
         select(index) {

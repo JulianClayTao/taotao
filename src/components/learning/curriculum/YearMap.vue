@@ -1,168 +1,167 @@
 <template>
-    <!-- 四个视图共用同一份年级进度 -->
-    <CodeDialog :title="map.name + ' · 学习地图'" class="year-map" @close="emit('close')">
-        <div class="summary">
-            <LessonToy :index="10" />
-            <div>
-                <b>已经探索 {{ map.done }} / {{ map.total }} 课</b>
-                <progress :value="map.done" :max="map.total" aria-label="完成课数"></progress>
-                <small>{{
-                    map.available ? goals[year] : '部分记录无法读取，暂时只显示可用记录'
-                }}</small>
-            </div>
-            <RouterLink v-if="suggestion" :to="suggestion.link" class="go"
-                >{{ map.reviews.length ? '先复习' : '去探索' }} ›<span>{{
-                    suggestion.title
-                }}</span></RouterLink
-            >
-        </div>
-        <div class="views" role="group" aria-label="选择地图内容">
-            <button
-                v-for="item in views"
-                :key="item.id"
-                :aria-pressed="tab === item.id"
-                @click="tab = item.id"
-            >
-                {{ item.name }}<span v-if="item.count !== undefined"> {{ item.count }}</span>
-            </button>
-        </div>
-
-        <!-- 全部课程可按课名查找，也可以只看未完成的课 -->
-        <template v-if="tab === 'courses'">
-            <div class="filter">
-                <input
-                    type="search"
-                    v-model="keyword"
-                    aria-label="搜索本年级课题"
-                    placeholder="搜课名、例句或关键词"
-                />
-                <button :aria-pressed="pending" @click="pending = !pending">只看未完成</button>
-            </div>
-            <div class="items" :key="keyword + pending">
-                <p v-if="!groups.length" class="blank">{{
-                    keyword.trim()
-                        ? '没找到这节课，换个关键词吧。'
-                        : '这个年级都探索过啦！看看作品展吧。'
-                }}</p>
-                <section v-for="group in groups" :key="group.id">
-                    <h3
-                        >{{ group.name }}
-                        <small>{{ group.done }} / {{ group.lessons.length }}</small></h3
-                    >
-                    <div class="topics">
-                        <RouterLink
-                            v-for="item in group.matches"
-                            :key="item.title"
-                            :to="item.link"
-                            :class="{ done: item.done }"
-                        >
-                            <b>{{ item.title }}</b>
-                            <small
-                                >{{ item.detail }}
-                                {{ item.review.length ? ' · 待复习' : '' }}</small
-                            >
-                        </RouterLink>
-                    </div>
-                </section>
-            </div>
-            <small>数学每课有三档难度，完成其中一档就计入探索进度。实践与绘画按自评记录。</small>
-        </template>
-
-        <!-- 复习列表按到期日排序，数学保留原题号 -->
-        <template v-else-if="tab === 'review'">
-            <div class="items" v-if="map.reviews.length">
-                <RouterLink
-                    class="row"
-                    v-for="item in map.reviews"
-                    :key="item.name + item.title + item.detail"
-                    :to="item.link"
-                >
-                    <em>{{ item.name }}</em>
-                    <div
-                        ><b>{{ item.title }}</b
-                        ><small>{{ item.detail }}</small></div
-                    ><span>再试试 ›</span>
-                </RouterLink>
-            </div>
-            <div class="blank" v-else>
-                <LessonToy :index="1" />
-                <h3>今天没有待复习的课啦</h3>
-                <p>可以挑一节新课，也可以邀请家人一起看作品。</p>
-                <button @click="tab = 'courses'">去选课</button>
-            </div>
-            <small
-                >这里收集本年级的数学错题，以及英语、阅读、科学、音乐、兴趣社中需要再练的课。独立完成后会移出今天的列表。</small
-            >
-        </template>
-
-        <!-- 直接回到对应课的画纸、作品本或旋律编辑器 -->
-        <template v-else-if="tab === 'works'">
-            <div class="items gallery" v-if="map.works.length">
-                <RouterLink v-for="item in map.works" :key="item.name + item.title" :to="item.link">
-                    <small
-                        >{{ item.name }}　{{
-                            item.record.tune || item.record.draft ? '继续创作' : '打开作品'
-                        }}
-                        ›</small
-                    >
-                    <b>{{ item.title }}</b>
-                    <svg
-                        v-if="item.record.lines?.length"
-                        :viewBox="'0 0 600 ' + (item.record.height || 320)"
-                        aria-label="画稿"
-                    >
-                        <path
-                            v-for="(line, i) in item.record.lines"
-                            :key="i"
-                            fill="none"
-                            :stroke="inks[line.color]"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="6"
-                            :d="line.d"
-                        />
-                    </svg>
-                    <CraftPreview v-if="item.record.draft" v-bind="item.record.draft" />
-                    <div v-if="item.record.tune" class="tune"
-                        ><span
-                            v-for="(n, i) in item.record.tune"
-                            :key="i"
-                            :style="{ '--n': Number(n) }"
-                            >{{ tones[n] }}</span
-                        ></div
-                    >
-                    <p v-if="item.record.note">{{ item.record.note }}</p>
-                    <p v-if="item.record.evidence?.length">{{ item.record.evidence.at(-1) }}</p>
-                </RouterLink>
-            </div>
-            <div class="blank" v-else>
-                <LessonToy :index="7" />
-                <h3>把第一个发现留在这里吧</h3>
-                <p>画一幅画、编一段旋律，或在作品本里记下观察。</p>
-                <RouterLink class="go" :to="{ name: 'art', query: { year: String(year) } }"
-                    >去画一画 ›</RouterLink
-                >
-            </div>
-            <small>只显示本机当前年级的作品，点开可以接着做。</small>
-        </template>
-
-        <!-- 走过的站点可以回看，也允许从感兴趣的环节开始 -->
+    <!-- 课程地图和分享会共用同一份年级进度 -->
+    <CodeDialog
+        :title="
+            tab === 'show' ? '小小分享会 · ' + map.stations.at(-1).title : map.name + ' · 学习地图'
+        "
+        class="year-map"
+        @close="emit('close')"
+    >
+        <JourneyShow
+            v-if="tab === 'show'"
+            :stations="map.stations"
+            @back="tab = 'journey'"
+            @finish="emit('close')"
+        />
         <template v-else>
-            <h3>{{ map.stations.at(-1).title }} · 五站一起做</h3>
-            <div class="items">
-                <RouterLink
-                    class="row station"
-                    v-for="(item, i) in map.stations"
-                    :key="item.title"
-                    :to="item.link"
+            <div class="summary">
+                <LessonToy :index="10" />
+                <div>
+                    <b>已经探索 {{ map.done }} / {{ map.total }} 课</b>
+                    <progress :value="map.done" :max="map.total" aria-label="完成课数"></progress>
+                    <small>{{
+                        map.available ? goals[year] : '部分记录无法读取，暂时只显示可用记录'
+                    }}</small>
+                </div>
+                <RouterLink v-if="suggestion" :to="suggestion.link" class="go"
+                    >{{ map.reviews.length ? '先复习' : '去探索' }} ›<span>{{
+                        suggestion.title
+                    }}</span></RouterLink
                 >
-                    <em>{{ item.done ? '✓' : i + 1 }}</em
-                    ><div
-                        ><b>{{ item.name }} · {{ item.title }}</b
-                        ><small>{{ item.tip }}</small></div
-                    ><span>{{ item.done ? '回看' : '出发' }} ›</span>
-                </RouterLink>
             </div>
+            <div class="views" role="group" aria-label="选择地图内容">
+                <button
+                    v-for="item in views"
+                    :key="item.id"
+                    :aria-pressed="tab === item.id"
+                    @click="tab = item.id"
+                >
+                    {{ item.name }}<span v-if="item.count !== undefined"> {{ item.count }}</span>
+                </button>
+            </div>
+
+            <!-- 全部课程可按课名查找，也可以只看未完成的课 -->
+            <template v-if="tab === 'courses'">
+                <div class="filter">
+                    <input
+                        type="search"
+                        v-model="keyword"
+                        aria-label="搜索本年级课题"
+                        placeholder="搜课名、例句或关键词"
+                    />
+                    <button :aria-pressed="pending" @click="pending = !pending">只看未完成</button>
+                </div>
+                <div class="items" :key="keyword + pending">
+                    <p v-if="!groups.length" class="blank">{{
+                        keyword.trim()
+                            ? '没找到这节课，换个关键词吧。'
+                            : '这个年级都探索过啦！看看作品展吧。'
+                    }}</p>
+                    <section v-for="group in groups" :key="group.id">
+                        <h3
+                            >{{ group.name }}
+                            <small>{{ group.done }} / {{ group.lessons.length }}</small></h3
+                        >
+                        <div class="topics">
+                            <RouterLink
+                                v-for="item in group.matches"
+                                :key="item.title"
+                                :to="item.link"
+                                :class="{ done: item.done }"
+                            >
+                                <b>{{ item.title }}</b>
+                                <small
+                                    >{{ item.detail }}
+                                    {{ item.review.length ? ' · 待复习' : '' }}</small
+                                >
+                            </RouterLink>
+                        </div>
+                    </section>
+                </div>
+                <small
+                    >数学每课有三档难度，完成其中一档就计入探索进度。实践与绘画按自评记录。</small
+                >
+            </template>
+
+            <!-- 复习列表按到期日排序，数学保留原题号 -->
+            <template v-else-if="tab === 'review'">
+                <div class="items" v-if="map.reviews.length">
+                    <RouterLink
+                        class="row"
+                        v-for="item in map.reviews"
+                        :key="item.name + item.title + item.detail"
+                        :to="item.link"
+                    >
+                        <em>{{ item.name }}</em>
+                        <div
+                            ><b>{{ item.title }}</b
+                            ><small>{{ item.detail }}</small></div
+                        ><span>再试试 ›</span>
+                    </RouterLink>
+                </div>
+                <div class="blank" v-else>
+                    <LessonToy :index="1" />
+                    <h3>今天没有待复习的课啦</h3>
+                    <p>可以挑一节新课，也可以邀请家人一起看作品。</p>
+                    <button @click="tab = 'courses'">去选课</button>
+                </div>
+                <small
+                    >这里收集本年级的数学错题，以及英语、阅读、科学、音乐、兴趣社中需要再练的课。独立完成后会移出今天的列表。</small
+                >
+            </template>
+
+            <!-- 直接回到对应课的画纸、作品本或旋律编辑器 -->
+            <template v-else-if="tab === 'works'">
+                <div class="items gallery" v-if="map.works.length">
+                    <RouterLink
+                        v-for="item in map.works"
+                        :key="item.name + item.title"
+                        :to="item.link"
+                    >
+                        <small
+                            >{{ item.name }}　{{
+                                item.record.tune || item.record.draft ? '继续创作' : '打开作品'
+                            }}
+                            ›</small
+                        >
+                        <b>{{ item.title }}</b>
+                        <WorkPreview :record="item.record" />
+                        <p v-if="item.record.note">{{ item.record.note }}</p>
+                        <p v-if="item.record.evidence?.length">{{ item.record.evidence.at(-1) }}</p>
+                    </RouterLink>
+                </div>
+                <div class="blank" v-else>
+                    <LessonToy :index="7" />
+                    <h3>把第一个发现留在这里吧</h3>
+                    <p>画一幅画、编一段旋律，或在作品本里记下观察。</p>
+                    <RouterLink class="go" :to="{ name: 'art', query: { year: String(year) } }"
+                        >去画一画 ›</RouterLink
+                    >
+                </div>
+                <small>只显示本机当前年级的作品，点开可以接着做。</small>
+            </template>
+
+            <!-- 走过的站点可以回看，也允许从感兴趣的环节开始 -->
+            <template v-else>
+                <div class="show-heading">
+                    <h3>{{ map.stations.at(-1).title }} · 五站一起做</h3>
+                    <button class="go" @click="tab = 'show'">小小分享会 ›</button>
+                </div>
+                <div class="items">
+                    <RouterLink
+                        class="row station"
+                        v-for="(item, i) in map.stations"
+                        :key="item.title"
+                        :to="item.link"
+                    >
+                        <em>{{ item.done ? '✓' : i + 1 }}</em
+                        ><div
+                            ><b>{{ item.name }} · {{ item.title }}</b
+                            ><small>{{ item.tip }}</small></div
+                        ><span>{{ item.done ? '回看' : '出发' }} ›</span>
+                    </RouterLink>
+                </div>
+            </template>
         </template>
     </CodeDialog>
 </template>
@@ -170,12 +169,12 @@
     import { ref, computed } from 'vue';
 
     import LessonToy from '../LessonToy.vue';
-    import CraftPreview from './CraftPreview.vue';
+    import JourneyShow from './JourneyShow.vue';
+    import WorkPreview from './WorkPreview.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
 
     import { calendarDay } from '@/utils/learning/coach';
     import { goals } from '@/config/curriculum/paths';
-    import { inks, tones } from '@/config/curriculum/studio';
     import { yearMap } from '@/services/learning/yearMap';
     import { findTopics } from '@/utils/learning/topicSearch';
 
@@ -304,6 +303,16 @@
                 margin-top: 3px;
             }
         }
+        .show-heading {
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            button {
+                flex-shrink: 0;
+                padding: 6px 12px;
+            }
+        }
         .views {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -399,31 +408,11 @@
                     padding: 12px;
                     overflow-wrap: anywhere;
                 }
-                svg {
-                    width: 100%;
-                    height: 118px;
-                    background: #fffdf7;
-                    border-radius: 10px;
-                }
                 p {
                     display: -webkit-box;
                     -webkit-line-clamp: 3;
                     -webkit-box-orient: vertical;
                     overflow: hidden;
-                }
-                .tune {
-                    display: flex;
-                    align-items: end;
-                    gap: 3px;
-                    height: 85px;
-                    span {
-                        flex: 1;
-                        height: calc(24px + var(--n) * 8px);
-                        background: #b1e4e1;
-                        border-radius: 6px 6px 0 0;
-                        text-align: center;
-                        padding-top: 4px;
-                    }
                 }
             }
         }

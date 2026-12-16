@@ -98,8 +98,8 @@
 </script>
 
 <style scoped lang="scss">
-    .finder,
-    .ideas {
+    .finder.finder,
+    .ideas.ideas {
         border: 1px solid #d8e9e1;
         border-radius: 24px;
         background: #edf7f1;
@@ -120,6 +120,7 @@
             cursor: pointer;
             &:hover {
                 background: #d9f3e7;
+                color: #14675b;
             }
         }
     }
@@ -140,6 +141,8 @@
         header {
             margin-bottom: 12px;
             span {
+                margin-top: 0;
+                min-height: 0;
                 font-size: 14px;
             }
             select {

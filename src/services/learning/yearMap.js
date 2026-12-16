@@ -3,7 +3,7 @@ import { gradeCourse, difficulties } from '../../config/primaryMath.js';
 import { paths, years, lessonLink } from '../../config/curriculum/paths.js';
 import { gradeUnits } from '../../utils/learning/gradePlan.js';
 import { dueTitles, routeYears } from '../../utils/learning/curriculum.js';
-import { journeys } from '../../config/curriculum/journeys.js';
+import { journeys, audienceQuestions } from '../../config/curriculum/journeys.js';
 import { restorePractice } from '../../utils/learning/practice/bank.js';
 
 function mathGroup(year) {
@@ -45,7 +45,7 @@ function courseGroup(path, year, day) {
     const { progress, available } = readLesson(path.id, [chapter]);
     const section = progress.sections[chapter.id];
     const due = new Set(dueTitles(section, day));
-    const lessons = chapter.keys.map((title) => {
+    const lessons = chapter.keys.map((title, index) => {
         const record = section.records[title] || {};
         const link = lessonLink(path.id, year, title);
         const done = section.stars.includes(title);
@@ -68,7 +68,16 @@ function courseGroup(path, year, day) {
         let detail = done ? '已完成' : '试一试';
         if (!done && (work || record.checks)) detail = '接着做';
         if (record.stage && record.due > day) detail = record.due - day + ' 天后复习';
-        return { title, done, detail, link, review, work: work ? record : null };
+        return {
+            title,
+            done,
+            detail,
+            link,
+            review,
+            work: work ? record : null,
+            cards: chapter.units[index].cards,
+            score: chapter.units[index].score
+        };
     });
     return { id: path.id, name: path.name, lessons, available };
 }
@@ -98,7 +107,17 @@ export function yearMap(year, day) {
         const group = groups.find((g) => g.id === id);
         const lesson = group.lessons.find((item) => item.title === title);
         const link = { name: id, query: { year: String(year), trip: String(index) } };
-        return { title, tip, link, name: group.name, done: lesson.done };
+        return {
+            title,
+            tip,
+            link,
+            name: group.name,
+            done: lesson.done,
+            question: audienceQuestions[year][index],
+            work: lesson.work,
+            cards: lesson.cards,
+            score: lesson.score
+        };
     });
     return {
         name: years[year],

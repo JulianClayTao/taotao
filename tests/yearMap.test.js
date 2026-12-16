@@ -31,6 +31,10 @@ test('每个年级可直达 54 课，空白进度不创建存档', (t) => {
         assert.equal(map.total, 54);
         assert.equal(map.done, 0);
         assert.equal(map.stations.length, 5);
+        for (const station of map.stations) {
+            assert.match(station.question, /？$/);
+            assert.equal(station.work, null);
+        }
         assert.equal(map.works.length, 0);
         assert.equal(map.reviews.length, 0);
         for (const group of map.groups) {
@@ -125,4 +129,33 @@ test('兴趣社作品从地图回到创作，物理实验继续使用原有的�
     assert.equal(craft.link.query.mode, 'work');
     assert.equal(craft.record.draft.code, '110110');
     assert.equal(yearMap(1, 20).works.length, 0);
+});
+
+test('分享会只读取本年级五站的原始作品，未完成也能展示草稿，不更改星星', (t) => {
+    const memory = localBook(t);
+    const stations = yearMap(2, 10).stations;
+    const records = [
+        null,
+        { evidence: ['晒过以后，水洼变小了。'] },
+        { note: '我猜水蒸发了。' },
+        { tune: '1010', tempo: 120 },
+        { height: 320, lines: [{ color: 1, d: 'M1 1 L90 30' }] }
+    ];
+    for (const [i, station] of stations.entries()) {
+        if (!records[i]) continue;
+        saveLesson(station.link.name, {
+            sections: { 2: { records: { [station.title]: records[i] } } }
+        });
+    }
+    const before = [...memory];
+    const map = yearMap(2, 10);
+    assert.deepEqual(
+        map.stations.map((item) => item.work),
+        records
+    );
+    assert.ok(map.stations[0].cards.length);
+    assert.ok(map.stations[3].score);
+    assert.equal(map.done, 0);
+    assert.ok(yearMap(3, 10).stations.every((item) => !item.work));
+    assert.deepEqual([...memory], before);
 });
