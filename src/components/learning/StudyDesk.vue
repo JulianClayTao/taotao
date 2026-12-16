@@ -149,6 +149,7 @@
     ];
     const extraLessons = new Map([
         ['english.abc', { name: '字母探险', path: '/learn/english?mode=abc' }],
+        ['english.listen', { name: '英语听辨', path: '/learn/english?mode=listen' }],
         ['english.talk', { name: '英语对话秀', path: '/learn/english?mode=talk' }]
     ]);
     const open = ref(false);

@@ -33,6 +33,7 @@
                 ><button v-if="id === 'english'" class="talk" @click="deskAction.talk"
                     >对话秀</button
                 >
+                <button v-if="id === 'english'" @click="deskAction.listenGame">听辨</button>
                 <button v-if="canSpeak" @click="deskAction.listen">{{
                     speechError ? '重试朗读' : '听讲解'
                 }}</button></div
@@ -225,6 +226,7 @@
     </LessonFrame>
 
     <RolePlay v-if="talking" :grade="grade" :topic="unit.title" @close="talking = false" />
+    <ListeningLab v-if="listening" :grade="grade" :topic="unit.title" @close="listening = false" />
     <LetterPlay v-if="letters" @close="letters = false" />
 
     <!-- 课题笔记按年级与科目保存，切换到旧作品不影响正在做的题 -->
@@ -305,6 +307,7 @@
     import StudioSheet from './StudioSheet.vue';
     import LessonFrame from '../LessonFrame.vue';
     import CraftPreview from './CraftPreview.vue';
+    import ListeningLab from './ListeningLab.vue';
     import ScienceClass from './ScienceClass.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
 
@@ -338,6 +341,7 @@
     const compose = ref(false);
     const creating = ref(false);
     const talking = ref(false);
+    const listening = ref(false);
     const letters = ref(false);
     const notebook = ref(false);
     const workTitle = ref('');
@@ -430,6 +434,7 @@
             writing.value = notebook.value && !!record.value.writing;
             letters.value = id === 'english' && mode === 'abc';
             talking.value = id === 'english' && mode === 'talk';
+            listening.value = id === 'english' && mode === 'listen';
             today.value = calendarDay();
             saveYear(year);
             workTitle.value = section.value.at;
@@ -449,6 +454,10 @@
         write() {
             writing.value = true;
             notebook.value = true;
+        },
+        listenGame() {
+            voiceAction.stop();
+            listening.value = true;
         },
         talk() {
             voiceAction.stop();

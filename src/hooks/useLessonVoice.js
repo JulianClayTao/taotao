@@ -6,7 +6,7 @@ export function useLessonVoice() {
     let utterance = null;
 
     const voiceAction = {
-        play(text, enqueue = false, language = 'zh-CN', rate = 0.85) {
+        play(text, enqueue = false, language = 'zh-CN', rate = 0.85, onFinish) {
             if (!enqueue) voiceAction.stop();
             if (!canSpeak) return;
             const content = String(text).replace(/([。！？!?])。+/g, '$1');
@@ -14,7 +14,9 @@ export function useLessonVoice() {
             speech.lang = language;
             speech.rate = rate;
             speech.onend = () => {
-                if (utterance === speech) utterance = null;
+                if (utterance !== speech) return;
+                utterance = null;
+                onFinish?.();
             };
             speech.onerror = () => {
                 if (utterance !== speech) return;
