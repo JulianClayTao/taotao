@@ -51,8 +51,8 @@
             <button
                 v-if="!shown && !index && mode !== 2 && division.quotient"
                 @click="labAction.pack"
-                >{{ packed === division.quotient ? '重新圈' : '圈出 ' + item.divisor + ' 个' }} · 剩
-                {{ item.total - packed * item.divisor }} 个</button
+                >{{ packed === division.quotient ? '重新圈' : '圈出 ' + item.divisor + unit }} · 剩
+                {{ item.total - packed * item.divisor }}{{ unit }}</button
             >
             <b v-else-if="index === 2"
                 >{{ step.label }}　{{ shown ? step.answer : typed || '?' }}</b
@@ -146,6 +146,7 @@
     const wrongSign = ref(null);
     const typed = ref('');
     const emit = defineEmits(['mode', 'read', 'retry', 'earn', 'next', 'stop']);
+    const unit = computed(() => (props.item.context === 'boat' ? ' 人' : ' 个'));
     const division = computed(() => (props.item.divisor ? remainderPlan(props.item) : null));
     const steps = computed(() => division.value?.steps ?? mixedSteps(props.item.key));
     const step = computed(() => steps.value[index.value]);
@@ -232,7 +233,8 @@
                     packed.value +
                     '组，还剩' +
                     (props.item.total - packed.value * props.item.divisor) +
-                    '个。'
+                    unit.value +
+                    '。'
             );
         },
 

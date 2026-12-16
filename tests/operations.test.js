@@ -15,6 +15,7 @@ test('每道有余数除法满足验算规则，应用题按场景处理不满�
         if (context === 'box') assert.equal(steps.at(-1).answer, Math.floor(total / divisor));
     }
 });
+
 test('四则混合题先做括号和乘除，同级按从左到右，每步保留前后状态', () => {
     const expected = [
         9, 7, 3, 8, 14, 13, 11, 62, 12, 12, 2, 10, 24, 2, 14, 81, 8, 14, 4, 14, 26, 2, 58, 8, 10, 7,

@@ -1,13 +1,19 @@
 <template>
     <LessonFrame
-        :temporary="!saved"
+        :temporary="!saved && !grade"
         class="fieldbook classroom"
+        :class="{ yearbook: grade }"
         title="数学启蒙"
         tools-label="数学提示"
     >
         <!-- 场景选择 -->
         <template #settings>
-            <div class="routes" role="group" aria-label="数学活动">
+            <div class="routes" role="group" aria-label="数学活动"
+                ><button
+                    :aria-pressed="grade"
+                    @click="lessonAction.switchTo({ name: gradeCourse })"
+                    >{{ gradeCourse }}</button
+                >
                 <button
                     aria-label="小鸭池塘"
                     :aria-pressed="book.active === pond"
@@ -34,6 +40,22 @@
                 </select>
             </div>
         </template>
+
+        <!-- 年级课自带课程目录，复用数学课堂的声音和学习记录 -->
+        <GradeDesk
+            v-if="grade"
+            :section="section"
+            :sound="sound"
+            :can-speak="canSpeak"
+            :speech-error="speechError"
+            :temporary="!saved"
+            @sound="lessonAction.toggleSound"
+            @read="lessonAction.speak"
+            @open="progressAction.open(gradeCourse, $event)"
+            @retry="progressAction.retry()"
+            @earn="progressAction.earn()"
+            @review="lessonAction.review"
+        />
 
         <!-- 口诀表只在遮挡练习答对时按口诀摘星 -->
         <TimesTable
@@ -161,7 +183,7 @@
                 @open="lessonAction.openCard"
                 @sound="lessonAction.toggleSound"
             />
-            <section v-else class="guide">
+            <section v-else-if="!grade" class="guide">
                 <div class="guidance">
                     <h2>{{ game ? game.name : heading }}</h2>
                     <p class="message" role="status">{{ game ? game.hint : message }}</p>
@@ -214,6 +236,7 @@
     import { Headset } from '@element-plus/icons-vue';
 
     import DuckPond from './DuckPond.vue';
+    import GradeDesk from './GradeDesk.vue';
     import MathMarket from './MathMarket.vue';
     import TimesTable from './TimesTable.vue';
     import FactPicture from './FactPicture.vue';
@@ -228,8 +251,10 @@
     import { marketGames } from '@/config/mathMarket';
     import { strategies, mentalCourse } from '@/config/mentalMath';
     import { mixedCourse, remainderCourse } from '@/config/operations';
+    import { gradeCourse } from '@/config/primaryMath';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
+    import { gradeTasks } from '@/utils/learning/gradePlan';
     import { pondRound } from '@/utils/learning/pondRound';
     import { playDuckCall } from '@/services/learning/duckCall';
     import { recordStudy } from '@/services/learning/studyLog';
@@ -249,6 +274,7 @@
     ];
     const activities = [...courses, { ...tableCourse, short: '九九表' }];
     const chapters = [
+        { id: gradeCourse, keys: gradeTasks.map((item) => item.key), review: true },
         { id: pond, keys: modes },
         ...activities.map(({ name, items }) => ({ id: name, keys: items.map((item) => item.key) })),
         ...marketGames.map((entry) => ({
@@ -274,6 +300,7 @@
     const hint = ref('');
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const keys = computed(() => chapter.value.keys);
+    const grade = computed(() => book.active === gradeCourse);
     const course = computed(() => courses.find((entry) => entry.name === book.active));
     const table = computed(() => book.active === tableCourse.name);
     const path = computed(() => practicePath(course.value, position.value, section.value.stars));
@@ -337,6 +364,13 @@
             // 切走时池塘会卸载，先结束正在播放的游动。
             if (phase.value === 'swim') lessonAction.arrive();
             progressAction.open(entry?.name || pond);
+        },
+
+        review(needed) {
+            const entry = section.value;
+            const i = entry.review.indexOf(entry.at);
+            if (needed && i < 0) entry.review.push(entry.at);
+            if (!needed && i >= 0) entry.review.splice(i, 1);
         },
 
         practice(name, key) {
@@ -487,6 +521,12 @@
             .lesson-side {
                 background: transparent;
                 box-shadow: none;
+            }
+        }
+        &.yearbook :deep(.lesson-spread) {
+            grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+            .lesson-side {
+                display: none;
             }
         }
         .routes {

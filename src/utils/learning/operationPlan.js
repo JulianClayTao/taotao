@@ -53,17 +53,20 @@ export function remainderPlan({ total, divisor, context }) {
     const quotient = Math.floor(total / divisor);
     const rest = total % divisor;
     const check = divisor + ' × ' + quotient + ' + ' + rest + ' = ' + total;
+    const boat = context === 'boat';
     const steps = [
         {
             label: '商',
             answer: quotient,
-            tip: '每轮分掉 ' + divisor + ' 个。能完整分几轮？',
+            tip: boat
+                ? '每条船坐 ' + divisor + ' 人。能坐满几条船？'
+                : '每轮分掉 ' + divisor + ' 个。能完整分几轮？',
             reason: divisor + ' × ' + quotient + ' = ' + divisor * quotient + '，再分一轮就不够了。'
         },
         {
             label: '余数',
             answer: rest,
-            tip: '从总数里减去已经分掉的。还剩几个？',
+            tip: boat ? '减去坐满船的人数，还剩几人？' : '从总数里减去已经分掉的。还剩几个？',
             reason:
                 total +
                 ' − ' +
@@ -75,7 +78,7 @@ export function remainderPlan({ total, divisor, context }) {
                 ' 小。'
         }
     ];
-    if (context === 'boat') {
+    if (boat) {
         steps.push({
             label: '船数',
             answer: quotient + Number(rest > 0),
