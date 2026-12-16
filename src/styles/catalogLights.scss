@@ -127,22 +127,15 @@
         mask-image: radial-gradient(closest-side, transparent 91%, black 92%);
     }
     &[data-entry-zone='learn'] {
-        border-radius: 4px;
-        rotate: 45deg;
-        border-style: dashed;
+        border-color: #78bb9b;
         &::before {
-            border-style: solid;
+            border: 3px solid #ffce76;
         }
         &::after {
-            inset: -7px auto auto -7px;
-            width: 6px;
-            height: 6px;
-            background: #ffe5a1;
+            background: radial-gradient(circle, #fca688 4px, transparent 5px) center top/100% 14px
+                no-repeat;
             mask: none;
-            box-shadow:
-                70px 0 #a4dbab,
-                0 70px #ffc775,
-                70px 70px #ffe5a1;
+            border-radius: 50%;
         }
     }
     &[data-entry-zone='games'] {
@@ -194,10 +187,9 @@
         );
     }
     &[data-entry-zone='learn'] {
-        background: repeating-linear-gradient(90deg, #bb7e37 0 7px, transparent 7px 10px);
+        background: linear-gradient(90deg, #278371, #ffc667);
+        border-radius: 4px;
         &::before {
-            border-radius: 0;
-            rotate: 45deg;
             background: #fff1c9;
         }
     }

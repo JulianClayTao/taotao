@@ -1,22 +1,13 @@
 <template>
-    <!-- 学习馆保留像素目录，进入课程后使用绘本主题 -->
+    <!-- 学习馆和课堂共用居中边界，课堂保留各自的操作栏 -->
     <section class="school" :class="directory ? ['directory', layout] : 'activity'">
         <div class="sheet">
             <header class="lesson-heading">
                 <ReturnLink v-if="!directory" inline to="/learn" label="返回学习馆" />
 
-                <!-- 像素校景页眉与课程操作栏 -->
-                <div v-if="directory" class="campus">
-                    <h1 data-entry-receiver
-                        ><img
-                            src="@/assets/learning/academyTitle.png"
-                            :alt="title"
-                            width="249"
-                            height="87"
-                    /></h1>
-                </div>
+                <!-- 目录标题、搜索与布局选择 -->
+                <h1 v-if="directory" data-entry-receiver><LessonToy :index="11" />{{ title }}</h1>
                 <h1 v-else>{{ title }}</h1>
-                <h2 v-if="directory" class="chapter">启蒙学习</h2>
                 <div v-if="directory" class="directory-search"><slot name="settings" /></div>
                 <div v-if="directory" class="view-switch" role="group" aria-label="目录布局">
                     <button
@@ -50,6 +41,7 @@
     import { useRoute } from 'vue-router';
     import { Grid, List, Notebook } from '@element-plus/icons-vue';
 
+    import LessonToy from './LessonToy.vue';
     import ReturnLink from '@/components/ReturnLink.vue';
 
     import { rememberCourse } from '@/services/learning/studyLog';
@@ -134,200 +126,118 @@
             letter-spacing: 0.04em;
             line-height: 1.1;
         }
-        .view-switch {
-            display: inline-flex;
-            align-items: center;
-            padding: 3px;
-            gap: 2px;
-            margin-left: auto;
-            border: 1px solid #8ea080;
-            border-radius: 7px;
-            background: #ebe7cd;
-            button {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                gap: 5px;
-                padding: 7px 9px;
-                min-height: 36px;
-                font-size: 13px;
-                border: 0;
-                background: transparent;
-                &:is(:hover, :focus-visible, [aria-pressed='true']) {
-                    background: #315f4e;
-                    color: #fffbea;
-                }
-            }
-        }
         &.directory {
-            color: #fff4d6;
-            background:
-                radial-gradient(ellipse at 70% 0%, #35395877, transparent 68%),
-                repeating-conic-gradient(#8286a91a 0 25%, transparent 0 100%) 0 0 / 5px 5px,
-                #1b2036;
+            --ink: #1f4249;
+            --accent: #147466;
+            font-family: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
+            color: var(--ink);
+            background: linear-gradient(165deg, #eff9f6, #fff9ec 65%, #f5f8e9);
+            overflow: hidden;
             .sheet {
                 height: 100%;
-                display: flex;
-                flex-direction: column;
-                padding-block: clamp(8px, 1.3vh, 14px) 0;
+                display: grid;
+                grid-template-rows: auto minmax(0, 1fr);
+                padding-block: clamp(10px, 1.9vh, 22px) 0;
             }
             .lesson-heading {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) minmax(170px, 260px) auto;
-                gap: 12px 14px;
-                margin-bottom: 0;
-                .campus {
-                    position: relative;
-                    isolation: isolate;
-                    grid-column: 1 / -1;
-                    display: flex;
-                    align-items: center;
-                    overflow: hidden;
-                    min-height: clamp(66px, 10vh, 92px);
-                    padding: 4px clamp(14px, 2vw, 30px);
-                    border: 2px solid #615773;
-                    border-bottom-color: #ad9575;
-                    background: linear-gradient(95deg, #1d2846, #2d3b64);
-                    image-rendering: pixelated;
-                    box-shadow:
-                        inset 0 0 0 2px #e1ca9d42,
-                        0 4px #10172b;
-                    &::before,
-                    &::after {
-                        content: '';
-                        position: absolute;
-                        pointer-events: none;
-                        z-index: -1;
-                    }
-                    &::before {
-                        inset: 0 0 0 auto;
-                        width: min(82%, 830px);
-                        background: url('@/assets/learning/campus.webp') center 53% / cover
-                            no-repeat;
-                        mask-image: linear-gradient(90deg, transparent, black 24%);
-                    }
-                    &::after {
-                        left: 48%;
-                        top: 68%;
-                        width: 3px;
-                        height: 3px;
-                        background: #fff2a2;
-                        box-shadow:
-                            38px -23px #fff6bb,
-                            88px 12px #ffd459,
-                            130px -37px #fff2a2,
-                            -46px 18px #ffcd7b;
-                        @media (prefers-reduced-motion: no-preference) {
-                            animation: campus-lights 3.8s steps(5, end) infinite alternate;
-                        }
-                    }
-                    h1 {
-                        line-height: 1;
-                        img {
-                            display: block;
-                            width: clamp(116px, 12vw, 166px);
-                            height: auto;
-                            filter: drop-shadow(3px 4px #322b4e);
-                        }
-                    }
-                }
-                .chapter {
+                display: flex;
+                flex-wrap: nowrap;
+                gap: clamp(12px, 1.5vw, 24px);
+                margin-bottom: clamp(10px, 1.8vh, 20px);
+                h1 {
                     display: flex;
                     align-items: center;
                     gap: 12px;
-                    font-size: clamp(18px, 2vw, 26px);
-                    letter-spacing: 0.06em;
-                    &::before {
-                        content: '';
-                        width: 18px;
-                        height: 22px;
-                        background: linear-gradient(90deg, #c38f56 0 3px, #ffdd91 3px);
-                        clip-path: polygon(
-                            0 0,
-                            100% 0,
-                            100% 100%,
-                            75% 100%,
-                            75% 80%,
-                            50% 80%,
-                            50% 65%,
-                            30% 65%,
-                            30% 80%,
-                            0 80%
-                        );
+                    font-family: inherit;
+                    font-size: clamp(27px, 2.6vw, 40px);
+                    font-weight: 900;
+                    white-space: nowrap;
+                    svg {
+                        width: clamp(44px, 6.8vh, 65px);
+                        height: auto;
                     }
                 }
-                .view-switch {
-                    gap: 4px;
-                    padding: 4px;
-                    background: #10192c;
-                    border: 2px solid #55617a;
-                    border-radius: 0;
-                    box-shadow: 2px 3px #121528;
-                    button {
-                        color: #e1e2da;
-                        border-radius: 0;
-                        &:is(:hover, :focus-visible) {
-                            background: #37455c;
-                        }
-                        &:focus-visible {
-                            outline: 2px solid #ffdf8e;
-                        }
-                        &[aria-pressed='true'] {
-                            color: #30253b;
-                            background: #ffda90;
-                            box-shadow: inset 0 -3px #d6a367;
-                        }
-                    }
+                .directory-search {
+                    margin-left: auto;
+                    width: min(300px, 28vw);
                 }
-                @media (max-width: 620px) {
-                    grid-template-columns: minmax(0, 1fr) auto;
-                    gap: 8px 6px;
-                    .campus {
-                        grid-row: 1;
-                        min-height: 58px;
-                        padding-inline: 10px;
-                        h1 img {
-                            width: clamp(98px, 23vw, 130px);
-                        }
+            }
+            .view-switch {
+                display: flex;
+                padding: 4px;
+                gap: 3px;
+                border-radius: 32px;
+                background: #dfefea;
+                button {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 5px;
+                    padding: 6px clamp(12px, 1.2vw, 19px);
+                    min-height: 38px;
+                    color: #385f60;
+                    background: transparent;
+                    font-size: 15px;
+                    font-weight: 700;
+                    border: 0;
+                    border-radius: 30px;
+                    white-space: nowrap;
+                    &:is(:hover, :focus-visible) {
+                        background: #ffffffa8;
                     }
-                    .directory-search {
-                        grid-area: 1 / 2;
-                        justify-self: end;
-                        position: relative;
-                        width: clamp(138px, 32vw, 186px);
-                        margin-right: 8px;
-                    }
-                    .chapter {
-                        gap: 5px;
-                        font-size: 16px;
-                        letter-spacing: 0;
-                        &::before {
-                            width: 10px;
-                            height: 15px;
-                        }
-                    }
-                    .view-switch {
-                        gap: 0;
-                        padding: 2px;
-                        button {
-                            gap: 3px;
-                            padding: 6px;
-                        }
-                    }
-                }
-                @media (max-height: 520px) {
-                    .campus {
-                        min-height: 46px;
-                    }
-                    .campus h1 img {
-                        width: 105px;
+                    &[aria-pressed='true'] {
+                        background: #fff;
+                        color: var(--accent);
+                        box-shadow: 0 2px 6px #124d4321;
                     }
                 }
             }
-        }
-        @media (max-width: 620px) {
-            .lesson-heading .view-switch {
-                margin-left: 0;
+            @media (max-width: 760px) {
+                .lesson-heading {
+                    display: grid;
+                    grid-template-columns: auto minmax(0, 1fr);
+                    gap: 9px;
+                    h1 {
+                        gap: 6px;
+                        font-size: 25px;
+                        svg {
+                            width: 38px;
+                        }
+                    }
+                    .directory-search {
+                        width: min(100%, 320px);
+                    }
+                    .view-switch {
+                        grid-column: span 2;
+                        justify-self: stretch;
+                        padding: 3px;
+                        button {
+                            flex: 1;
+                            min-height: 32px;
+                            padding: 4px;
+                            font-size: 14px;
+                        }
+                    }
+                }
+            }
+            @media (max-height: 500px) and (min-width: 560px) {
+                .lesson-heading {
+                    display: flex;
+                    h1 {
+                        font-size: 21px;
+                        svg {
+                            width: 32px;
+                        }
+                    }
+                    .view-switch button {
+                        font-size: 13px;
+                        padding: 4px 9px;
+                        min-height: 32px;
+                    }
+                    .directory-search {
+                        width: 28vw;
+                    }
+                }
             }
         }
         :deep(button),
@@ -354,16 +264,6 @@
             min-height: 24px;
             margin-top: 12px;
             color: #385b48;
-        }
-    }
-    @keyframes campus-lights {
-        from {
-            opacity: 0.24;
-            transform: translate(0, 4px);
-        }
-        to {
-            opacity: 1;
-            transform: translate(7px, -5px);
         }
     }
 </style>

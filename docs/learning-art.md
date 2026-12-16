@@ -1,6 +1,16 @@
 # 启蒙绘本插画
 
-五组插画由内置 imagegen 生成，以 WebP 格式随应用本地加载。标题、注音、诗文和操作控件由页面单独渲染。
+课程插画由内置 imagegen 生成，以 WebP 格式随应用本地加载。标题、注音、诗文和操作控件由页面单独渲染。
+
+## 学习馆的黏土玩具
+
+[`src/assets/learning/gardenToys.webp`](../src/assets/learning/gardenToys.webp) 是四列三行的透明图集。前三排按课程目录顺序取图，最后两格用于读书小兔和校舍。由 `LessonToy.vue` 限制每个图案的可见范围，标题和说明用网页文字排版。大厅的蓝鸟单独由 Three.js 建模，[`public/exhibits/bird.webp`](../public/exhibits/bird.webp) 是拼好翅膀后的模型渲染。
+
+生成提示词
+
+```text
+A single production-ready transparent game sprite atlas, landscape 4:3, arranged as exactly 4 columns by 3 rows, twelve equally sized circular-footprint empty-background cells in a strict invisible grid. The center of every isolated object is exactly at its cell center. Each sprite occupies about 78% of the square cell, entirely visible with clear gutters. NO drawn grid, no shared scenery, no backplates, no stickers, no text, no lettering, no watermarks. Gorgeous, joyful children's learning world. All twelve are high-end soft 3D stop-motion clay and painted wood toys, warm bounce lighting from upper left, slight top-down three-quarter view, pillowy rounded edges, rich colors, tiny tactile details, soft ambient occlusion, adorable faces, extremely readable silhouettes when small. No pixel art. Each toy is a separate little sculptural scene. Row 1 left to right: (1) an open golden treasure chest with shining gold star and jewel on tiny grassy tuft, (2) a charming cream rabbit in teal overalls behind two chunky colorful programming blocks marked with white direction arrows, (3) three chunky interlocking playful orange blue and yellow jigsaw puzzle pieces, (4) tiny blue and cream rocket on puffy exhaust beside a peach ringed planet. Row 2 left to right: (1) a little orange kitten peeking out of a red open storybook, (2) Chinese poetry scene with traditional red Chinese pavilion, pale green mountains and pink blossom tree, (3) a colorful wooden abacus with red teal and yellow beads, (4) a honey-colored artist palette with bright blobs of paint and two paintbrushes. Row 3 left to right: (1) a bright red rounded mailbox with a white envelope and tiny mint computer keyboard in front, (2) a smiling sunflower sprouting on a grassy patch and a bright blue butterfly, (3) large happy white bunny with long ears and peach cheeks reading a teal picture book, (4) a small adorable golden yellow schoolhouse with red roof and a bell. Preserve the exact order. Genuine transparent RGBA background.
+```
 
 ## 山谷场景
 

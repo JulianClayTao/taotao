@@ -1,24 +1,8 @@
-import sky from '@/assets/learning/sky.svg';
-import post from '@/assets/learning/post.svg';
-import buddy from '@/assets/learning/buddy.svg';
-import logic from '@/assets/learning/logic.svg';
-import nature from '@/assets/learning/nature.svg';
-import natureIcon from '@/assets/learning/sprout.svg';
-import pinyin from '@/assets/learning/pinyin.webp';
-import poetry from '@/assets/learning/poetry.webp';
-import numbers from '@/assets/learning/numbers.webp';
-import painting from '@/assets/learning/painting.webp';
-import treasure from '@/assets/learning/treasure.webp';
-import pinyinIcon from '@/assets/learning/pinyinIcon.png';
-import playground from '@/assets/learning/playground.svg';
-import poetryIcon from '@/assets/learning/poetryIcon.png';
-import numbersIcon from '@/assets/learning/numbersIcon.png';
-import paintingIcon from '@/assets/learning/paintingIcon.png';
-
 export const lessons = [
     {
         id: 'adventure',
-        artwork: { cover: treasure, icon: buddy, paper: '#fff1b7', spine: '#d48642' },
+        artwork: { toy: 0, tint: '#fff0bf', ink: '#a95a15' },
+        focus: '96 关 · 综合挑战',
         name: '小兔闯关岛',
         path: '/learn/adventure',
         description: '挑战 96 关，收集探险勋章。还有随机挑战和错题加练。',
@@ -28,7 +12,8 @@ export const lessons = [
     },
     {
         id: 'coding',
-        artwork: { cover: playground, icon: buddy, paper: '#d9f0cd', spine: '#4b9787' },
+        artwork: { toy: 1, tint: '#c9f3e5', ink: '#157363' },
+        focus: '72 关 · 积木编程',
         name: '小兔编程',
         path: '/learn/coding',
         description: '看示范、猜落点，写积木程序挑战 72 关。还能自己设计机关花园。',
@@ -37,7 +22,8 @@ export const lessons = [
     },
     {
         id: 'playground',
-        artwork: { cover: logic, icon: logic, paper: '#fae3cc', spine: '#bc7750' },
+        artwork: { toy: 2, tint: '#ffdec7', ink: '#a64727' },
+        focus: '54 关 · 逻辑游戏',
         name: '思维游乐园',
         path: '/learn/playground',
         description: '配天平、补对称画、编小曲，动手玩 54 关。',
@@ -46,7 +32,8 @@ export const lessons = [
     },
     {
         id: 'science',
-        artwork: { cover: sky, icon: sky, paper: '#e6e1ff', spine: '#8066ab' },
+        artwork: { toy: 3, tint: '#e2e4ff', ink: '#5854a5' },
+        focus: '太空 · 动物 · 实验',
         name: '小小科普馆',
         path: '/learn/science',
         description: '看图听线索，猜动物和天体。调彩灯，放大影子，学看时钟。',
@@ -56,7 +43,8 @@ export const lessons = [
     },
     {
         id: 'pinyin',
-        artwork: { cover: pinyin, icon: pinyinIcon, paper: '#fae4bc', spine: '#ae6650' },
+        artwork: { toy: 4, tint: '#ffe1e8', ink: '#a63e65' },
+        focus: '听音 · 认读 · 拼词',
         name: '拼音启蒙',
         path: '/learn/pinyin',
         description: '选韵母、找声母、自己拼，开动拼读列车，听词练声调。',
@@ -64,7 +52,8 @@ export const lessons = [
     },
     {
         id: 'poetry',
-        artwork: { cover: poetry, icon: poetryIcon, paper: '#d4e5da', spine: '#548a85' },
+        artwork: { toy: 5, tint: '#e2efcd', ink: '#426934' },
+        focus: '16 首 · 诗意画卷',
         name: '古诗启蒙',
         path: '/learn/poetry',
         description: '走进 16 首古诗的画卷，补诗句、排顺序、听诗意找原句。',
@@ -72,7 +61,8 @@ export const lessons = [
     },
     {
         id: 'numbers',
-        artwork: { cover: numbers, icon: numbersIcon, paper: '#f7e2b6', spine: '#b77a46' },
+        artwork: { toy: 6, tint: '#d3ebff', ink: '#2368a2' },
+        focus: '数数 · 加减 · 规律',
         name: '数学启蒙',
         path: '/learn/numbers',
         description: '小鸭池塘学加减、猜变化，水果摊比多少、凑十，串珠找规律。',
@@ -80,15 +70,18 @@ export const lessons = [
     },
     {
         id: 'painting',
-        artwork: { cover: painting, icon: paintingIcon, paper: '#f5d5c7', spine: '#ae726e' },
+        artwork: { toy: 7, tint: '#f3defd', ink: '#8340a1' },
+        focus: '涂色 · 自由创作',
         name: '自由绘画',
+        keywords: '对称像素画 草稿 量化 上传',
         path: '/learn/painting',
-        description: '选画纸、涂颜色，体验对称像素画。打开草稿继续画，或上传自己的底图。',
+        description: '给小鱼和火箭涂色，玩对称画，或上传喜欢的图片当底图。',
         component: () => import('@/components/learning/PaintLesson.vue')
     },
     {
         id: 'typing',
-        artwork: { cover: post, icon: post, paper: '#ffecd2', spine: '#d37b4d' },
+        artwork: { toy: 8, tint: '#ffe2cc', ink: '#a14b24' },
+        focus: '74 封 · 指法练习',
         name: '键盘小邮局',
         platform: '仅电脑 Web',
         path: '/learn/typing',
@@ -98,7 +91,8 @@ export const lessons = [
     },
     {
         id: 'nature',
-        artwork: { cover: nature, icon: natureIcon, paper: '#e4edbb', spine: '#649963' },
+        artwork: { toy: 9, tint: '#dbf2cc', ink: '#386c37' },
+        focus: '观察 · 排序 · 猜图',
         name: '自然探秘',
         path: '/learn/nature',
         description: '种向日葵、看蝴蝶变身、跟小水滴去旅行。排一排故事，听 12 条线索找图。',

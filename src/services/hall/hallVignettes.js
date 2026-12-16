@@ -186,35 +186,37 @@ const colors = { tools: '#80bbb9', learn: '#cfb78a', games: '#b998d4' };
 export function benchProjection(ctx, kind, pulse) {
     ctx.save();
     const ink = colors[kind];
-    stroke(
-        ctx,
-        [
-            [-70, 55],
-            [-70, -116],
-            [-56, -130],
-            [38, -130]
-        ],
-        ink + '61'
-    );
-    stroke(
-        ctx,
-        [
-            [68, -97],
-            [68, 36],
-            [56, 48],
-            [37, 48]
-        ],
-        ink + '59'
-    );
-    for (let i = 0; i < 9; i++)
+    if (kind !== 'learn') {
         stroke(
             ctx,
             [
-                [-70, -87 + i * 9],
-                [-70 + (i % 4 === 0 ? 9 : 4), -87 + i * 9]
+                [-70, 55],
+                [-70, -116],
+                [-56, -130],
+                [38, -130]
             ],
-            ink + '78'
+            ink + '61'
         );
+        stroke(
+            ctx,
+            [
+                [68, -97],
+                [68, 36],
+                [56, 48],
+                [37, 48]
+            ],
+            ink + '59'
+        );
+        for (let i = 0; i < 9; i++)
+            stroke(
+                ctx,
+                [
+                    [-70, -87 + i * 9],
+                    [-70 + (i % 4 === 0 ? 9 : 4), -87 + i * 9]
+                ],
+                ink + '78'
+            );
+    }
     ctx.translate(0, -85);
     ctx.scale(1.19, 1.19);
     const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, 45);

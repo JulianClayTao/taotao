@@ -1,4 +1,4 @@
-import { face, stroke } from './canvasPaths.js';
+import { face, oval, flower, stroke } from './canvasPaths.js';
 
 function scanner(ctx, index, light) {
     const rim = [
@@ -84,49 +84,19 @@ function scanner(ctx, index, light) {
 }
 
 function blossom(ctx, index, light) {
-    const shades = ['#d89cb2', '#deb875', '#91adb9'];
+    const shades = ['#f8acb3', '#ffc86c', '#9dd6f3'];
+    oval(ctx, 0, 26, 24, 8, '#4a755d');
     for (const [x, y, size] of [
-        [-12, 2, 0.8],
-        [8, -12, 1],
-        [17, 6, 0.62]
+        [-11, 3, 0.7],
+        [5, -10, 1],
+        [17, 7, 0.58]
     ]) {
-        ctx.save();
-        ctx.translate(x, y - 4 * light);
-        ctx.scale(size, size);
-        ctx.fillStyle = '#759379';
-        ctx.fillRect(-1, 3, 3, 24);
-        ctx.fillStyle = '#99ac74';
-        ctx.fillRect(-7, 13, 7, 4);
-        ctx.fillRect(2, 9, 6, 4);
-        ctx.fillStyle = shades[index];
-        ctx.fillRect(-10, -3, 20, 7);
-        ctx.fillRect(-4, -9, 8, 18);
-        ctx.fillStyle = light > 0.2 ? '#fff6ad' : '#f5d28b';
-        ctx.fillRect(-3, -3, 6, 6);
-        ctx.restore();
+        const top = y - 4 * light;
+        oval(ctx, x, (25 + top) / 2, 1.6, (25 - top) / 2, '#86b17a');
+        oval(ctx, x - 4, top + 12, 6, 3, '#a5ca84', 0.6);
+        oval(ctx, x + 5, top + 16, 6, 3, '#78aa76', -0.6);
+        flower(ctx, x, top, size * 10, shades[index], light > 0.2 ? '#fff8bf' : '#ffd582');
     }
-    face(
-        ctx,
-        [
-            [-24, 24],
-            [0, 18],
-            [25, 24],
-            [0, 32]
-        ],
-        '#81986a'
-    );
-    face(
-        ctx,
-        [
-            [-24, 24],
-            [0, 32],
-            [25, 24],
-            [19, 32],
-            [0, 40],
-            [-18, 33]
-        ],
-        '#4a6355'
-    );
 }
 
 function arcadePanel(ctx, index, light) {

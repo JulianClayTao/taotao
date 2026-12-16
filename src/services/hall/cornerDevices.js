@@ -1,4 +1,4 @@
-import { face, stroke } from './canvasPaths.js';
+import { face, oval, flower, stroke } from './canvasPaths.js';
 
 function prism(ctx, travel, energy) {
     const housing = [
@@ -68,56 +68,14 @@ function prism(ctx, travel, energy) {
 function bud(ctx, work, release, energy) {
     const spring = Math.sin(Math.PI * work);
     const spread = Math.max(0, (work - 0.32) / 0.68) * (1 - release);
-    ctx.fillStyle = '#283c3a';
-    ctx.fillRect(-9, 8, 18, 4);
-    ctx.fillRect(-6, 12, 12, 2);
-    ctx.fillStyle = '#789a69';
-    ctx.fillRect(-2, 1, 4, 9);
+    oval(ctx, 0, 8, 8, 3, '#385d49');
+    oval(ctx, 0, 4, 1.5, 6, '#729d69');
     for (const dir of [-1, 1]) {
-        ctx.save();
-        ctx.scale(dir, 1);
-        ctx.translate(0, 1 + spring * 3);
-        ctx.rotate(spread * 0.74);
-        face(
-            ctx,
-            [
-                [0, 4],
-                [5, 4],
-                [5, 1],
-                [9, 1],
-                [9, -4],
-                [6, -4],
-                [6, -1],
-                [0, -1]
-            ],
-            '#8db184'
-        );
-        face(
-            ctx,
-            [
-                [0, 1],
-                [4, 1],
-                [4, -2],
-                [7, -2],
-                [7, -8],
-                [4, -8],
-                [4, -10],
-                [1, -10],
-                [1, -5],
-                [-2, -5],
-                [-2, -1]
-            ],
-            '#e29b96'
-        );
-        ctx.fillStyle = '#ffe1b2';
-        ctx.fillRect(2, -8, 3, 3);
-        ctx.restore();
+        oval(ctx, dir * 5, 4, 5, 2.6, '#98c28e', dir * -0.5);
     }
-    const seedY = -7 + spring * 6 + release * 19;
+    flower(ctx, 0, -3 + spring * 3, 6 + spread * 4, '#f5a397');
     ctx.globalAlpha = 1 - release;
-    ctx.fillStyle = energy > 0.15 ? '#ffdf88' : '#eab16d';
-    ctx.fillRect(-3, seedY, 6, 4);
-    ctx.fillRect(-2, seedY - 2, 4, 7);
+    oval(ctx, 0, -6 + spring * 6 + release * 18, 3, 4, energy > 0.15 ? '#ffdf88' : '#eab16d');
 }
 
 function flipper(ctx, work, release, energy) {

@@ -2,30 +2,33 @@
     <!-- 和书架共用目录，练习入口在切换书架视图后仍可用 -->
     <nav class="study-desk" aria-label="学习计划">
         <RouterLink class="daily" to="/learn/adventure?practice=daily">
-            <img src="@/assets/learning/buddy.svg" alt="" />
-            <span
-                ><b>{{ complete ? '今日完成' : '每日五题' }}</b
-                ><small>{{ recommendation }}</small></span
-            >
+            <b>{{ complete ? '今日完成' : '每日五题' }}</b>
             <em>{{ plan.done }} / {{ plan.tasks.length }}</em>
+            <small>{{ recommendation }}</small>
+            <span class="start"
+                >{{ challengeLabel }}<el-icon><Right /></el-icon
+            ></span>
         </RouterLink>
-        <RouterLink
-            class="resume"
-            v-if="previous"
-            :to="previous.path"
-            :aria-label="'继续学习 · ' + previous.name + (previous.platform || '')"
-        >
-            <el-icon><VideoPlay /></el-icon>
-            <span
-                ><b>继续学习</b>
-                <small>{{ previous.name }}</small>
-                <em v-if="previous.platform" class="platform">{{ previous.platform }}</em></span
+        <LessonToy class="reader" :index="10" />
+        <div class="quick">
+            <RouterLink
+                class="resume"
+                v-if="previous"
+                :to="previous.path"
+                :aria-label="'继续学习 · ' + previous.name + (previous.platform || '')"
             >
-        </RouterLink>
-        <button class="report" aria-haspopup="dialog" @click="open = true">
-            <el-icon><Notebook /></el-icon>
-            <span><b>成长手册</b><small>近七天 · 家长报告</small></span>
-        </button>
+                <el-icon><VideoPlay /></el-icon>
+                <span
+                    ><b>继续学习</b>
+                    <small>{{ previous.name }}</small>
+                    <em v-if="previous.platform" class="platform">{{ previous.platform }}</em></span
+                >
+            </RouterLink>
+            <button class="report" aria-haspopup="dialog" @click="open = true">
+                <el-icon><Notebook /></el-icon>
+                <span><b>成长手册</b><small>近七天 · 家长报告</small></span>
+            </button>
+        </div>
     </nav>
 
     <!-- 使用当前浏览器中的完成记录，点击科目能回到课堂 -->
@@ -122,8 +125,9 @@
 </template>
 <script setup>
     import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-    import { Notebook, VideoPlay } from '@element-plus/icons-vue';
+    import { Right, Notebook, VideoPlay } from '@element-plus/icons-vue';
 
+    import LessonToy from './LessonToy.vue';
     import QuestToken from './QuestToken.vue';
     import CodeDialog from './coding/CodeDialog.vue';
 
@@ -164,8 +168,12 @@
         subjects.value.some((item) => ['adventure', 'coding'].includes(item.course))
     );
     const complete = computed(() => plan.value.done === plan.value.tasks.length);
+    const challengeLabel = computed(() => {
+        if (complete.value) return '再练一次';
+        return plan.value.done ? '接着挑战' : '开始挑战';
+    });
     const recommendation = computed(() => {
-        if (complete.value) return '五题都完成啦，再玩一次';
+        if (complete.value) return '五题都完成啦，明天再来！';
         const task = plan.value.tasks[plan.value.done];
         const next = deskAction.island(task.id);
         return (
@@ -229,128 +237,267 @@
     }
     .study-desk {
         display: flex;
-        gap: 12px;
-        padding: 4px 0 6px;
-        color: #fff3ce;
-        > a,
+        align-items: center;
+        position: relative;
+        isolation: isolate;
+        gap: clamp(12px, 2vw, 32px);
+        padding: clamp(12px, 2.1vh, 32px) clamp(18px, 2.4vw, 36px);
+        min-height: clamp(133px, 18.5vh, 210px);
+        border-radius: 30px;
+        overflow: hidden;
+        box-shadow: 0 5px 14px #3669540c;
+        background: #def4fc;
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: -2;
+            background:
+                linear-gradient(95deg, #fff0c5 0%, #fffae4 30%, #fffcdf99 51%, transparent 72%),
+                url('@/assets/learning/hills.webp') right 43% / 70% auto no-repeat;
+        }
+        .reader {
+            position: absolute;
+            z-index: -1;
+            width: 27%;
+            height: 94%;
+            bottom: 2%;
+            right: 11%;
+            filter: drop-shadow(0 6px 3px #744f2721);
+        }
+        a,
         button.report {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-width: 0;
-            padding: 7px 14px;
-            background: #303957;
-            border: 2px solid #676581;
-            box-shadow: 2px 3px #10172b;
-            color: inherit;
-            text-decoration: none;
+            font: inherit;
             text-align: left;
-            border-radius: 0;
-            &:is(:hover, :focus-visible) {
-                background: #424b70;
-                border-color: #ffdb94;
-            }
-            b,
-            small {
-                display: block;
-            }
-            b {
-                font:
-                    400 20px/1.2 'Fusion Pixel',
-                    sans-serif;
-            }
-            small {
-                font:
-                    14px/1.4 'Microsoft YaHei',
-                    sans-serif;
-                color: #d3deee;
-            }
-            .el-icon {
-                font-size: 24px;
-                color: #ffcf82;
+            cursor: pointer;
+            &:focus-visible {
+                outline: 3px solid #266699;
+                outline-offset: 3px;
             }
         }
         .daily {
-            flex: 1.5;
-            background: linear-gradient(105deg, #265451, #2d4756);
-            border-color: #78a89e;
-            img {
-                width: 43px;
-                filter: drop-shadow(0 3px #172d3f);
-            }
-            em {
-                margin-left: auto;
-                font: 700 17px monospace;
-                white-space: nowrap;
-                color: #ffe292;
-            }
-        }
-        .resume > span {
             display: grid;
             grid-template-columns: auto auto;
             align-items: center;
-            gap: 0 7px;
+            gap: 6px 15px;
+            justify-content: start;
+            b {
+                font-size: clamp(24px, 2.1vw, 32px);
+                line-height: 1.16;
+                color: #613f27;
+            }
             small {
-                grid-row: 2;
+                grid-column: span 2;
+                font-size: clamp(14px, 1.15vw, 17px);
+                color: #775934;
             }
-            .platform {
-                grid-area: 1 / 2 / 3 / 3;
+            em {
+                justify-self: start;
+                background: #fffdf1;
+                color: #8a551c;
+                padding: 4px 12px;
+                border-radius: 22px;
+                font: 800 15px/1.4 system-ui;
+            }
+            .start {
+                display: inline-flex;
+                width: fit-content;
+                align-items: center;
+                gap: 12px;
+                margin-top: 6px;
+                border-radius: 32px;
+                background: #16796a;
+                color: #fff;
+                padding: 10px 21px;
+                box-shadow: 0 3px #0a594f;
+                font-size: clamp(15px, 1.2vw, 18px);
+                font-weight: 800;
+                grid-column: span 2;
+            }
+            &:is(:hover, :focus-visible) .start {
+                background: #0b6054;
             }
         }
-        .resume,
-        .report {
-            flex: 1;
-        }
-        @media (max-width: 990px) {
-            .resume > span {
-                display: block;
-                text-align: center;
-                .platform {
-                    margin-inline: auto;
-                }
-            }
-        }
-        @media (max-width: 760px) {
-            gap: 5px;
+        .quick {
+            display: flex;
+            gap: 12px;
+            margin-left: clamp(8px, 2vw, 36px);
             > a,
             button.report {
-                padding: 7px;
-                gap: 4px;
-                b {
-                    font-size: 16px;
-                }
-                small,
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                padding: clamp(10px, 1.4vw, 20px);
+                background: #ffffffeb;
+                color: #284753;
+                border: 1px solid #fff;
+                border-radius: 20px;
+                box-shadow: 0 4px 10px #64442012;
+                min-height: 80px;
                 .el-icon {
-                    display: none;
+                    border-radius: 50%;
+                    padding: 8px;
+                    font-size: 23px;
+                    width: auto;
+                    height: auto;
+                    background: #ece9ff;
+                    color: #6952ae;
+                }
+                b,
+                small {
+                    display: block;
+                }
+                b {
+                    font-size: clamp(16px, 1.35vw, 20px);
+                }
+                small {
+                    color: #576771;
+                    font-size: 13px;
+                    margin-top: 3px;
+                }
+                &:is(:hover, :focus-visible) {
+                    background: #fff;
+                    box-shadow: 0 4px 14px #2c4e4228;
                 }
             }
+            .resume .el-icon {
+                background: #dcf4ea;
+                color: #197969;
+            }
+        }
+        @media (max-width: 1100px) {
+            gap: 13px;
+            .quick {
+                margin-left: 0;
+                gap: 8px;
+                > a,
+                button.report {
+                    gap: 6px;
+                    padding: 12px;
+                }
+            }
+            .reader {
+                right: 3%;
+            }
+        }
+        @media (max-width: 930px) {
+            .quick {
+                flex-direction: column;
+                > a,
+                button.report {
+                    padding: 6px 13px;
+                    border-radius: 18px;
+                    min-height: 48px;
+                    .el-icon {
+                        font-size: 18px;
+                        padding: 5px;
+                    }
+                    small {
+                        font-size: 12px;
+                        margin-top: 0;
+                    }
+                }
+            }
+            .reader {
+                right: 4%;
+                width: 32%;
+            }
+        }
+        @media (max-width: 650px) {
+            padding: 14px;
+            min-height: 0;
+            display: grid;
+            border-radius: 22px;
+            &::before {
+                background:
+                    linear-gradient(95deg, #fff2c8 4%, #fff6d7 37%, transparent 83%),
+                    url('@/assets/learning/hills.webp') 72% center / auto 100%;
+            }
+            .reader {
+                grid-row: 1 / 2;
+                top: 0;
+                right: 1%;
+                height: 100%;
+                width: 38%;
+            }
             .daily {
-                flex: 1;
-                img {
-                    width: 30px;
+                gap: 5px 8px;
+                b {
+                    font-size: 22px;
                 }
                 em {
                     font-size: 13px;
+                    padding: 3px 8px;
+                }
+                small {
+                    font-size: 13px;
+                    max-width: 60vw;
+                }
+                .start {
+                    margin-top: 2px;
+                    padding: 8px 16px;
+                }
+            }
+            .quick {
+                flex-direction: row;
+                width: 100%;
+                > a,
+                button.report {
+                    flex: 1;
+                    gap: 7px;
+                    justify-content: center;
+                    padding: 5px;
+                    min-height: 41px;
+                    b {
+                        font-size: 14px;
+                    }
+                    small {
+                        font-size: 12px;
+                    }
+                }
+                button.report small {
+                    display: none;
                 }
             }
         }
-        @media (max-width: 460px) {
-            > a,
-            button.report {
-                padding-inline: 3px;
-                justify-content: center;
-                b {
-                    font-size: 14px;
-                }
-            }
+        @media (max-height: 500px) and (min-width: 560px) {
+            min-height: 0;
+            display: flex;
+            padding: 10px 14px;
             .daily {
-                flex: 1.35;
-                img {
+                b {
+                    font-size: 18px;
+                }
+                small {
                     display: none;
                 }
-                em {
-                    margin-left: 0;
-                    letter-spacing: -1px;
+                .start {
+                    margin-top: 0;
+                    padding: 6px 12px;
+                }
+            }
+            .reader {
+                top: auto;
+                right: 0;
+                height: 86%;
+                width: 24%;
+                bottom: 6%;
+            }
+            .quick {
+                width: auto;
+                flex-direction: row;
+                > a,
+                button.report {
+                    padding: 6px;
+                    min-height: 38px;
+                    flex: none;
+                    b {
+                        font-size: 14px;
+                    }
+                    small,
+                    .el-icon {
+                        display: none;
+                    }
                 }
             }
         }
@@ -391,6 +538,7 @@
             gap: 7px;
             button {
                 flex: 1;
+                font-weight: 700;
             }
         }
         section {

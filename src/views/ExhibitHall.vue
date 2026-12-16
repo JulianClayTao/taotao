@@ -141,7 +141,11 @@
                                 :cue="benchCue"
                                 @activate="hallAction.illuminate('title')"
                             />
-                            <p>{{ section.hint }}</p>
+                            <p>{{
+                                failed && section.kind === 'learn'
+                                    ? '跟着小兔读古诗、做实验，一起去闯关。'
+                                    : section.hint
+                            }}</p>
                             <ExhibitEntrance
                                 :to="section.path"
                                 :label="section.enter"
@@ -218,11 +222,11 @@
             kind: 'learn',
             name: '学习',
             path: '/learn',
-            title: '像素学园',
+            title: '绘本学园',
             enter: '进入学习馆',
-            hue: '#ffce86',
-            description: '古诗启蒙 · 趣味数学 · 像素绘画',
-            hint: '翻开字卡认一认「鸟」，再点燕子，帮它拼好像素翅膀。',
+            hue: '#ffbf52',
+            description: '小兔编程 · 趣味数学 · 自由绘画',
+            hint: '翻开字卡，认一认「鸟」。点蓝鸟，帮它拼好翅膀。',
             fallback: '/exhibits/bird.webp',
             actions: [
                 ['word', '翻字卡'],
@@ -408,6 +412,8 @@
     };
 </script>
 <style scoped lang="scss">
+    @use '@/styles/gardenExhibit';
+
     .museum {
         display: flex;
         flex-direction: column;
@@ -573,11 +579,6 @@
                 0 / 16px 16px;
             mask-image: linear-gradient(120deg, #000, transparent 43%, #000 96%);
         }
-        &.learn::before {
-            background:
-                repeating-linear-gradient(0deg, transparent 0 21px, var(--grain) 21px 22px),
-                repeating-linear-gradient(90deg, transparent 0 21px, var(--grain) 21px 22px);
-        }
         &.games::before {
             background: repeating-linear-gradient(
                 -48deg,
@@ -714,19 +715,6 @@
                 height: 100%;
                 object-fit: contain;
             }
-        }
-    }
-    .learn .chamber .orbit-rings {
-        border-radius: 3%;
-        transform: translate(-50%, -50%) rotate(-8deg) scale(0.85);
-        &::before,
-        &::after,
-        i {
-            border-radius: 3%;
-        }
-        &::before {
-            border-style: dashed;
-            border-width: 2px;
         }
     }
     .games .chamber .orbit-rings {

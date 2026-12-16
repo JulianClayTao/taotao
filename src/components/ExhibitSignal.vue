@@ -87,7 +87,7 @@
             }
             if (elapsed < TRAVEL_MS) {
                 if (props.kind === 'tools') effectAction.circuit(start, end, t);
-                else if (props.kind === 'learn') effectAction.pixels(start, end, t);
+                else if (props.kind === 'learn') effectAction.petals(start, end, t);
                 else effectAction.coin(start, end, t);
             } else {
                 if (!arrived) {
@@ -135,19 +135,19 @@
             ctx.fillStyle = '#f3fffc';
             ctx.fillRect(tip.x - 4, tip.y - 4, 8, 8);
         },
-        pixels(a, b, t) {
-            const hops = 6;
-            for (let i = 3; i >= 0; i--) {
-                const u = Math.max(0, t - i * 0.044),
-                    step = u * hops;
-                const x = a.x + (b.x - a.x) * u;
-                const y = a.y + (b.y - a.y) * u - Math.sin(Math.PI * (step % 1)) * 26;
-                const size = 13 - i * 2;
-                ctx.globalAlpha = 1 - i * 0.18;
-                ctx.fillStyle = i % 2 ? '#fc9b67' : '#ffe4a6';
-                ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+        petals(a, b, t) {
+            for (let i = 4; i >= 0; i--) {
+                const u = Math.max(0, t - i * 0.044);
+                const x = a.x + (b.x - a.x) * u + Math.sin(u * Math.PI * 4) * 22;
+                const y = a.y + (b.y - a.y) * u - Math.sin(Math.PI * u) * 58;
+                ctx.globalAlpha = 1 - i * 0.16;
+                ctx.fillStyle = i % 2 ? '#f4997e' : '#ffca63';
+                ctx.beginPath();
+                ctx.ellipse(x, y, 10 - i, 5 - i * 0.5, u * 8 + i, 0, Math.PI * 2);
+                ctx.fill();
             }
         },
+
         coin(a, b, t) {
             const x = a.x + (b.x - a.x) * t,
                 y =
@@ -204,12 +204,17 @@
             if (props.kind === 'learn') {
                 for (let i = 0; i < 8; i++) {
                     const angle = (i * Math.PI) / 4;
-                    ctx.fillRect(
-                        p.x + Math.cos(angle) * r - 3,
-                        p.y + Math.sin(angle) * r - 3,
+                    ctx.beginPath();
+                    ctx.ellipse(
+                        p.x + Math.cos(angle) * r,
+                        p.y + Math.sin(angle) * r,
                         6,
-                        6
+                        3,
+                        angle,
+                        0,
+                        Math.PI * 2
                     );
+                    ctx.fill();
                 }
             } else {
                 ctx.beginPath();

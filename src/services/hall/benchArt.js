@@ -1,9 +1,9 @@
-import { face, stroke } from './canvasPaths.js';
+import { face, oval, cloud, flower, stroke } from './canvasPaths.js';
 import { benchProjection } from './hallVignettes.js';
 import { drawBenchLink, drawInstruments } from './projectionArt.js';
 import { lamps, flowers, finishes } from '../../config/exhibitBench.js';
 
-// 等角投影的薄片同时用于爆炸视图和花园的草皮、土层。
+// 等角投影的薄片展示工坊的分层结构。
 function slab(ctx, x, y, width, height, colors) {
     const side = width * 0.42;
     face(
@@ -90,15 +90,11 @@ function drawSpecimen(ctx, finish, pulse) {
         );
 }
 
-const petals = [
-    ['.pp.p.', 'pppppp', '.pyyp.', 'ppyypp', '.pppp.', '..p.p.'],
-    ['..pp..', '.pppp.', 'ppyypp', 'ppyypp', '.pppp.', '..pp..'],
-    ['..pp..', '.pppp.', '.pppp.', 'pppppp', 'ppyypp', '.p..p.']
-];
-
 function garden(ctx, planted, selected, pulse) {
-    slab(ctx, 0, 24, 52, 11, ['#60895c', '#78573c', '#513e34']);
-    slab(ctx, 0, 22, 52, 4, ['#93aa68', '#688b58', '#4e7951']);
+    oval(ctx, 0, 33, 50, 15, '#995b36');
+    oval(ctx, 0, 27, 52, 16, '#bc7a4a');
+    oval(ctx, 0, 23, 53, 15, '#41895c');
+    oval(ctx, 0, 20, 52, 15, '#88c565');
     const slots = [
         [-22, 20, 24],
         [8, 11, 36],
@@ -107,20 +103,10 @@ function garden(ctx, planted, selected, pulse) {
     slots.forEach(([x, y, height], i) => {
         const open = planted.includes(i);
         const top = y - (open ? height : 7) - pulse * (i === selected ? 9 : 4);
-        ctx.fillStyle = '#4d8761';
-        ctx.fillRect(x, top, 3, y - top);
-        ctx.fillStyle = '#a6ca77';
-        ctx.fillRect(x - 6, top + 4, 6, 3);
-        ctx.fillStyle = '#77a965';
-        ctx.fillRect(x + 3, top + 1, 5, 4);
-        if (!open) return;
-        petals[i].forEach((row, r) =>
-            Array.from(row).forEach((cell, c) => {
-                if (cell === '.') return;
-                ctx.fillStyle = cell === 'y' ? '#704a3c' : flowers[i].color;
-                ctx.fillRect(x - 8 + c * 3, top - 14 + r * 3, 3, 3);
-            })
-        );
+        oval(ctx, x, (top + y) / 2, 2, (y - top) / 2, '#397d52');
+        oval(ctx, x - 5, top + 6, 7, 3.3, '#39885a', 0.65);
+        oval(ctx, x + 5, top + 4, 7, 3.4, '#5ca447', -0.65);
+        if (open) flower(ctx, x, top - 4, 12, flowers[i].color, '#9b5e33');
     });
 }
 
@@ -203,12 +189,8 @@ function corner(ctx, kind, pulse) {
             ctx.save();
             ctx.translate(x + pulse * 25 * s, y - pulse * 4);
             ctx.scale(s, s);
-            ctx.fillStyle = '#708d92';
-            ctx.fillRect(0, 11, 42, 4);
-            ctx.fillStyle = '#c4d7c8';
-            ctx.fillRect(0, 6, 42, 6);
-            ctx.fillRect(7, 1, 28, 8);
-            ctx.fillRect(14, -4, 14, 9);
+            cloud(ctx, 21, 9, 22, '#85bda8');
+            cloud(ctx, 21, 6, 22, '#fffcf4');
             ctx.restore();
         }
     } else {
@@ -247,7 +229,7 @@ function corner(ctx, kind, pulse) {
 function drawBridge(ctx, kind, accent, progress, planted) {
     // 左侧操作台到主展品之间留一层低对比度中景，动作经过时才提亮。
     const pulse = Math.sin(progress * Math.PI);
-    ctx.globalAlpha = 0.43 + pulse * 0.27;
+    ctx.globalAlpha = (kind === 'learn' ? 0.68 : 0.43) + pulse * 0.27;
     if (kind === 'tools') {
         ctx.setLineDash([3, 5]);
         stroke(
@@ -307,7 +289,7 @@ function drawBridge(ctx, kind, accent, progress, planted) {
         ctx.fillStyle = accent;
         ctx.fillRect(70, -55, 4, 4);
     } else if (kind === 'learn') {
-        // 翻开的方格本，已种下的花在右页留下对应的像素印记。
+        // 翻开的绘本，右页记录种下的花。
         const left = [
             [-52, -20],
             [-14, -29],
@@ -325,8 +307,8 @@ function drawBridge(ctx, kind, accent, progress, planted) {
             [0, 22]
         ];
         for (const page of [left, right]) {
-            face(ctx, page, '#dfc18a30');
-            stroke(ctx, [...page, page[0]], '#f1d6a3', 2);
+            face(ctx, page, '#fff9deea');
+            stroke(ctx, [...page, page[0]], '#388a77', 2);
         }
         for (let i = 0; i < 4; i++)
             stroke(
@@ -338,8 +320,13 @@ function drawBridge(ctx, kind, accent, progress, planted) {
                 '#debb7c'
             );
         for (let i = 0; i < 3; i++) {
-            ctx.fillStyle = planted.includes(i) ? flowers[i].color : '#b8a991';
-            ctx.fillRect(11 + i * 10, -10 + i * 3, 6, 6);
+            flower(
+                ctx,
+                14 + i * 12,
+                -7 + i * 3,
+                5,
+                planted.includes(i) ? flowers[i].color : '#689872'
+            );
         }
         for (const [x, y] of [
             [-68, 26],
@@ -443,7 +430,7 @@ export function paintBench(ctx, w, h, kind, selected, planted, progress, project
         drawInstruments(ctx, kind, local);
         ctx.restore();
     }
-    if (!mobile) {
+    if (!mobile && kind !== 'learn') {
         // 从铭牌下方沿展台底缘接到右侧装置，给展品和主入口留出轮廓空间。
         const floor = h - 17;
         const line = [

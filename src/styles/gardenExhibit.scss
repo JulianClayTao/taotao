@@ -1,0 +1,107 @@
+// 只有学习区切到绘本山谷，其他展区继续使用各自的展柜和铭牌。
+.museum[data-kind='learn'] {
+    background: linear-gradient(160deg, #163f40, #142d32 55%, #203831);
+    .mast {
+        border-color: #87b3a338;
+        .search label {
+            border-radius: 28px;
+            background: #142e31;
+            box-shadow: none;
+        }
+    }
+    .gallery {
+        background: #eff7dc;
+        border: 2px solid #fff8df;
+        border-radius: 32px;
+        &::before {
+            background:
+                linear-gradient(100deg, #fff4d3 0%, #fff9e8 29%, #fff8ddbd 40%, transparent 70%),
+                url('@/assets/learning/hills.webp') right 45% / cover no-repeat;
+        }
+    }
+    .bay.learn {
+        &::before,
+        .chamber::before,
+        .light-floor,
+        .orbit-rings {
+            display: none;
+        }
+        .legend:not(.modeled) {
+            h2 {
+                color: #1f655d;
+            }
+            p {
+                color: #244e50;
+            }
+        }
+        .legend .controls button {
+            border-radius: 30px;
+            padding-inline: 17px;
+        }
+        .close-view {
+            color: #2e5b57;
+            background: #ffffffed;
+            border: 1px solid #fff;
+            font-weight: 700;
+            &:hover,
+            &[aria-pressed='true'] {
+                background: #176e5e;
+                color: white;
+            }
+        }
+        .chamber::after {
+            content: '';
+            position: absolute;
+            left: 10%;
+            bottom: 8%;
+            width: 76%;
+            height: 15%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, #54492470, transparent 69%);
+            pointer-events: none;
+        }
+        :is(a, button):focus-visible {
+            outline-color: #156864;
+        }
+    }
+    .dock button {
+        border-radius: 22px;
+        background: #224246;
+        border-color: #547570;
+        &:hover {
+            background: #34565a;
+        }
+        &[aria-selected='true'] {
+            background: #fff9e8;
+            color: #20574e;
+            border-color: #ffe5ad;
+            small {
+                color: #425c59;
+            }
+            i {
+                background: #248573;
+                box-shadow: none;
+            }
+        }
+    }
+    @media (max-width: 760px) {
+        .gallery {
+            border-radius: 22px;
+            background: #fdf6db;
+            &::before {
+                background:
+                    linear-gradient(0deg, #fff7df 0%, #fff7df 46%, transparent 64%),
+                    url('@/assets/learning/hills.webp') center top / 100% 59% no-repeat;
+            }
+        }
+        .workbench .legend {
+            padding-block: 0 10px;
+        }
+        .dock button {
+            border-radius: 14px;
+        }
+        .bay.learn .legend .controls button {
+            padding-inline: 11px;
+        }
+    }
+}

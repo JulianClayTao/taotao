@@ -1,9 +1,8 @@
-import { face, stroke } from './canvasPaths.js';
+import { face, oval, cloud, flower, stroke } from './canvasPaths.js';
 import { railPort, portHeight } from './friezePorts.js';
 import { drawRailModules } from './railModules.js';
 import { lintelDetails, horizonDetails } from './hallVignettes.js';
 
-const BIRD = ['11......11', '211....112', '..21..12..', '...22213..', '..11223...', '.11.......'];
 const SHIP = [
     '....1....',
     '...121...',
@@ -173,67 +172,60 @@ function flight(ctx, w, t, origin, arrival, relay) {
             ctx.scale(1, 1 - Math.sin(t * Math.PI * 8) * 0.52 * lift);
             ctx.translate(0, -5);
         }
-        sprite(ctx, BIRD, ['#637e8c', '#aac6ba', '#ffcd88'], 0, 0, size);
+        ctx.scale(size, size);
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#acd9d2';
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(3, 1, 5, 5);
+        ctx.quadraticCurveTo(7, 1, 11, 0);
+        ctx.stroke();
         ctx.restore();
     }
     for (const f of [0.08, 0.71, 0.9]) {
         const x = w * f;
-        ctx.fillStyle = '#7e9188';
-        ctx.fillRect(x, 15, 19, 3);
-        ctx.fillRect(x + 5, 11, 9, 4);
+        cloud(ctx, x, 15, 12, '#b1d5c6');
     }
     if (relay && t > 0.1 && t < 0.56) {
         const u = (t - 0.1) / 0.46;
         for (const edge of [0, 1]) {
             const x = w * (0.41 + (edge - 0.41) * u);
             const y = 12 + 16 * u - Math.sin(u * Math.PI) * 8;
-            ctx.fillStyle = '#ffda92';
-            ctx.fillRect(x - 2, y, 5, 5);
-            ctx.fillStyle = '#b0dc97';
-            ctx.fillRect(x + 1, y - 3, 5, 3);
+            oval(ctx, x, y, 3, 4, '#ffda92');
+            oval(ctx, x + 3, y - 3, 4, 2, '#b0dc97', -0.55);
         }
     }
 }
 
 function meadow(ctx, w, t, origin, arrival) {
-    const tile = 5,
-        base = 54;
-    let ground = 0;
-    for (let x = 0; x < w; x += tile) {
-        const u = x / w;
-        const skyline = tile * Math.round(5 + Math.sin(u * 13) * 1.8 + Math.cos(u * 24));
-        ctx.fillStyle = '#253c40';
-        ctx.fillRect(x, skyline, tile, base - skyline);
-        ground = tile * Math.round(8 + Math.sin(u * 17 + 1) * 0.95 + Math.cos(u * 8));
-        ctx.fillStyle = '#425a4c';
-        ctx.fillRect(x, ground, tile, base - ground + 4);
-        ctx.fillStyle = '#849365';
-        ctx.fillRect(x, ground, tile, 2);
-        if ((x / tile) % 19 === 7) {
-            ctx.fillStyle = '#958469';
-            ctx.fillRect(x, ground - 6, 3, 6);
-            ctx.fillStyle = '#547b67';
-            ctx.fillRect(x - 4, ground - 13, 11, 8);
-            ctx.fillRect(x - 1, ground - 16, 5, 4);
+    for (const [base, ink, frequency] of [
+        [27, '#375c54', 13],
+        [43, '#548268', 17]
+    ]) {
+        ctx.beginPath();
+        ctx.moveTo(0, 59);
+        for (let x = 0; x <= w + 3; x += 3) {
+            ctx.lineTo(x, base + 7 * Math.sin((x / w) * frequency) + 4 * Math.cos((x / w) * 24));
         }
-        if ((x / tile) % 13 === 1) {
-            const bloom = arrivalAt(x, w, arrival);
-            const lift = gleam(x, w, t, origin) * 9 + bloom * 9;
-            ctx.fillStyle = '#849966';
-            ctx.fillRect(x, ground - 5 - lift, 2, 5 + lift);
-            ctx.fillStyle = (x / tile) % 2 ? '#ecb77a' : '#c79ab4';
-            ctx.fillRect(x - 1, ground - 6 - lift, 4, 3);
-            if (bloom > 0) {
-                ctx.globalAlpha = bloom;
-                ctx.fillRect(x - 4, ground - 7 - lift, 10, 4);
-                ctx.fillRect(x - 1, ground - 10 - lift, 4, 10);
-                ctx.fillStyle = '#ffe9a8';
-                ctx.fillRect(x, ground - 6 - lift, 2, 2);
-                ctx.fillStyle = '#a6c785';
-                ctx.fillRect(x + 2, ground - 5, 4, 3);
-                ctx.globalAlpha = 1;
-            }
-        }
+        ctx.lineTo(w, 59);
+        ctx.closePath();
+        ctx.fillStyle = ink;
+        ctx.fill();
+    }
+    for (let x = 20; x < w; x += 92) {
+        const y = 32 + 6 * Math.sin((x / w) * 13);
+        oval(ctx, x, y, 2, 10, '#946e50');
+        oval(ctx, x, y - 10, 8, 10, '#7ab47a');
+        oval(ctx, x - 2, y - 13, 5, 5, '#9bcc7f');
+    }
+    for (let x = 8, i = 0; x < w; x += 49, i++) {
+        const bloom = arrivalAt(x, w, arrival);
+        const lift = gleam(x, w, t, origin) * 9 + bloom * 8;
+        const y = 49 + Math.sin((x / w) * 17) * 4;
+        oval(ctx, x, y - lift * 0.5, 1.3, 5 + lift * 0.5, '#89ba75');
+        oval(ctx, x + 3, y, 4, 2, '#a6c785', -0.5);
+        flower(ctx, x, y - 5 - lift, 3 + bloom * 3, i % 2 ? '#ffce78' : '#f3acb6');
     }
 }
 
@@ -374,8 +366,7 @@ function sideRail(ctx, w, h, kind, side, t, origin, relay) {
     }
     if (kind === 'learn') {
         const vine = [[port, 0]];
-        for (let y = 5; y < h - 5; y += 5)
-            vine.push([mid + Math.round(Math.sin(y / 23) * 2) * 3, y]);
+        for (let y = 5; y < h - 5; y += 5) vine.push([mid + Math.sin(y / 23) * 6, y]);
         vine.push([port, h]);
         stroke(ctx, vine, '#53795d', 2);
     } else {
@@ -398,16 +389,10 @@ function sideRail(ctx, w, h, kind, side, t, origin, relay) {
             ctx.fillRect(mid - 8, y, i % 3 === 0 ? 16 : 8, lit ? 3 : 1);
             if (i % 3 === 0) ctx.fillRect(mid + 10, y - 1, 3, 3);
         } else if (kind === 'learn') {
-            const x = mid + Math.round(Math.sin(y / 23) * 2) * 3;
-            const dx = i % 2 === 0 ? -7 : 3;
-            ctx.fillStyle = lit ? '#c2e69c' : '#759478';
-            ctx.fillRect(x + dx, y, 6, 3);
-            if (i % 3 === 0 || lit) {
-                const p = lit ? 4 : 2;
-                ctx.fillStyle = lit ? '#fbd099' : '#ba9b84';
-                ctx.fillRect(x + dx - p, y - p, p * 3, p);
-                ctx.fillRect(x + dx, y - p * 2, p, p * 3);
-            }
+            const x = mid + Math.sin(y / 23) * 6;
+            const dir = i % 2 === 0 ? -1 : 1;
+            oval(ctx, x + dir * 5, y, 6, 2.6, lit ? '#c2e69c' : '#759f7d', -dir * 0.65);
+            if (i % 3 === 0 || lit) flower(ctx, x, y - 4, lit ? 5 : 3, lit ? '#ffd39e' : '#f3b79e');
         } else {
             ctx.fillStyle = lit ? '#ffd29c' : i % 3 === 0 ? '#ba8fbf' : '#757799';
             ctx.save();
@@ -421,10 +406,8 @@ function sideRail(ctx, w, h, kind, side, t, origin, relay) {
         const head = Math.max(3, Math.min(h - 4, t * h));
         if (kind === 'learn') {
             const x = mid + Math.sin(head / 23) * 6;
-            ctx.fillStyle = '#ffcf82';
-            ctx.fillRect(x - 4, head - 3, 8, 7);
-            ctx.fillStyle = '#d5ed9e';
-            ctx.fillRect(x + 2, head - 7, 6, 4);
+            oval(ctx, x, head, 4, 5, '#ffcf82');
+            oval(ctx, x + 4, head - 4, 5, 2.5, '#d5ed9e', -0.5);
         } else {
             const ink = kind === 'tools' ? '#76fff0' : '#ffcd81';
             ctx.shadowBlur = 8;
@@ -463,7 +446,7 @@ export function paintFrieze(
     borders[kind][Number(footer)](ctx, width / scale, t, origin, arrival, relay);
     if (footer) horizonDetails(ctx, width / scale, kind, arrival, activations);
     else lintelDetails(ctx, width / scale, kind, t);
-    // 小接点跨过图案边缘，斜线和像素地景在缩放后也能对准外侧转角。
+    // 小接点跨过图案边缘，斜线和地景在缩放后也能对准外侧转角。
     for (const right of [false, true]) {
         const x = right ? width / scale : 0;
         const y = (portHeight(kind, footer, right) * height) / scale;

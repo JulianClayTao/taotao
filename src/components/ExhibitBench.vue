@@ -82,14 +82,14 @@
     );
     const items = computed(() => ({ tools: finishes, learn: flowers, games: lamps })[props.kind]);
     const title = computed(
-        () => ({ tools: '材质试样', learn: '种一座像素花园', games: '街机打灯台' })[props.kind]
+        () => ({ tools: '材质试样', learn: '种一座小花园', games: '街机打灯台' })[props.kind]
     );
     const sideLabel = computed(
         () =>
             ({ tools: '切换试样球材质', learn: '照料下一株花', games: '切换灯阵颜色' })[props.kind]
     );
     const cornerLabel = computed(
-        () => ({ tools: '展开分层图', learn: '吹动像素云', games: '点亮霓虹箭头' })[props.kind]
+        () => ({ tools: '展开分层图', learn: '吹动小白云', games: '点亮霓虹箭头' })[props.kind]
     );
 
     watch(
@@ -368,28 +368,47 @@
             background: radial-gradient(circle at 32% 25%, #f1b997, #b27359 70%, #84574a);
         }
         &.learn {
-            border-radius: 2px;
-            background: linear-gradient(110deg, #353023ed, #1b2326);
+            border-radius: 20px;
+            background: #ffffffdc;
+            border: 1px solid white;
+            box-shadow: 0 5px 18px #47694920;
+            header {
+                color: #38615c;
+                font-size: 14px;
+                i {
+                    background: #87b4a3;
+                    height: 1px;
+                }
+                output {
+                    font: bold 13px system-ui;
+                }
+            }
+            button {
+                border-radius: 24px;
+                border: 1px solid #dae9e0;
+                background: white;
+                color: #2e5155;
+                &:hover,
+                &:focus-visible,
+                &[aria-pressed='true'] {
+                    background: #e0f4df;
+                    color: #215e4c;
+                    border-color: #5b9e7d;
+                }
+            }
             .token {
-                background: var(--sample);
-                clip-path: polygon(
-                    32% 0,
-                    68% 0,
-                    68% 20%,
-                    100% 20%,
-                    100% 65%,
-                    70% 65%,
-                    70% 85%,
-                    55% 85%,
-                    55% 100%,
-                    40% 100%,
-                    40% 75%,
-                    16% 75%,
-                    16% 55%,
-                    0 55%,
-                    0 24%,
-                    32% 24%
-                );
+                position: relative;
+                width: 9px;
+                height: 9px;
+                margin-inline: 5px;
+                border-radius: 100%;
+                background: #fbb945;
+                box-shadow:
+                    0 -5px var(--sample),
+                    5px -1px var(--sample),
+                    3px 5px var(--sample),
+                    -3px 5px var(--sample),
+                    -5px -1px var(--sample);
             }
         }
         &.games {

@@ -74,9 +74,12 @@ export function createHall(host, exhibits, games, lost) {
         if (index === 0) model = buildFox(target);
         if (index === 1) model = buildBird(target);
         if (index === 2) model = buildArcade(target, games, wake);
-        const plinth = material(['#202d47', '#574b40', '#392f49'][index], 0.52);
-        block(display, 0, -0.1, 0, 3.69, 0.2, 2.38, plinth, 0.08);
-        block(display, 0, -0.14, 0, 3.53, 0.05, 2.4, material(hue, 0.44), 0.02);
+        // 学习展台的书封直接承托立体场景。
+        if (index !== 1) {
+            const plinth = material(index === 0 ? '#202d47' : '#392f49', 0.52);
+            block(display, 0, -0.1, 0, 3.69, 0.2, 2.38, plinth, 0.08);
+            block(display, 0, -0.14, 0, 3.53, 0.05, 2.4, material(hue, 0.44), 0.02);
+        }
         scene.add(new THREE.HemisphereLight('#f0f4ff', '#627181', 1));
         const key = new THREE.DirectionalLight('#fff1dc', 2.4);
         key.position.set(-3, 6, 4);

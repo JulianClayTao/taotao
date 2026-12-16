@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { block, object, material } from './primitives.js';
 
-const keyColors = { tools: '#1a353d', learn: '#3c3026', games: '#352a40' };
+const keyColors = { tools: '#1a353d', learn: '#207966', games: '#352a40' };
 
 function legendType(node, width, height, ink) {
     const canvas = document.createElement('canvas');
@@ -125,6 +125,7 @@ export function createPlaque(legend, environment, hue) {
     root.matrixAutoUpdate = false;
     root.matrix.makeShear(0, 0, 0, 0, -0.26, 0.48);
     scene.add(root);
+    const learning = legend.dataset.finish === 'learn';
     const keyColor = keyColors[legend.dataset.finish];
     const keys = [];
     let layoutKey = '';
@@ -143,13 +144,31 @@ export function createPlaque(legend, environment, hue) {
         root.clear();
         keys.length = 0;
     }
+    // 学习区使用圆形端头，正面仍与链接的点击范围对齐。
+    function keyPlate(parent, x, y, z, w, h, d, paint, radius) {
+        if (!learning) return block(parent, x, y, z, w, h, d, paint, radius);
+        const r = h / 2;
+        const edge = w / 2 - r;
+        const shape = new THREE.Shape();
+        shape.absarc(edge, 0, r, -Math.PI / 2, Math.PI / 2, false);
+        shape.absarc(-edge, 0, r, Math.PI / 2, Math.PI * 1.5, false);
+        shape.closePath();
+        const geometry = new THREE.ExtrudeGeometry(shape, {
+            depth: d,
+            bevelEnabled: false,
+            curveSegments: 16
+        });
+        return object(parent, geometry, paint, x, y, z - d / 2);
+    }
+
     function makeKey(node, box, isArrow) {
         const group = new THREE.Group();
         group.position.set(box.x, box.y, 2);
         root.add(group);
         const cap = material(isArrow ? hue : keyColor, 0.12);
-        block(root, box.x, box.y - 1, -1, box.w, box.h, 4, material('#101a25'), 4);
-        block(group, 0, 0, 0, box.w - 2, box.h - 3, 6, cap, 3);
+        const base = learning ? '#427768' : '#101a25';
+        keyPlate(root, box.x, box.y - 1, -1, box.w, box.h, 4, material(base), 4);
+        keyPlate(group, 0, 0, 0, box.w - 2, box.h - 3, 6, cap, 3);
         // 键帽和箭头使用实体模型，键面文字由同一热区的浏览器字体排版。
         let marker;
         if (isArrow) {
@@ -186,24 +205,27 @@ export function createPlaque(legend, environment, hue) {
             clear();
             Object.assign(camera, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 });
             camera.updateProjectionMatrix();
-            // 一条分段金属灯带与凸字共面，给展品留出完整的暗色背景。
-            const rail = material(hue);
-            const left = boxes[0].x - boxes[0].w / 2;
-            for (let i = 0; i < 3; i++)
-                block(
-                    root,
-                    left + 5 + i * 12,
-                    boxes[0].y + boxes[0].h / 2 + 9,
-                    1,
-                    i === 2 ? 5 : 10,
-                    2.3,
-                    2,
-                    rail,
-                    0.5
-                );
-            print(root, title, boxes[0], ['#f2f5ed', hue], 3.5);
+            if (!learning) {
+                // 一条分段金属灯带与凸字共面，给展品留出完整的暗色背景。
+                const rail = material(hue);
+                const left = boxes[0].x - boxes[0].w / 2;
+                for (let i = 0; i < 3; i++)
+                    block(
+                        root,
+                        left + 5 + i * 12,
+                        boxes[0].y + boxes[0].h / 2 + 9,
+                        1,
+                        i === 2 ? 5 : 10,
+                        2.3,
+                        2,
+                        rail,
+                        0.5
+                    );
+            }
+            const colors = learning ? ['#214a52', '#167465'] : ['#f2f5ed', hue];
+            print(root, title, boxes[0], colors, learning ? 1.6 : 3.5);
             makeKey(marker, boxes[1], true);
-            print(root, description, boxes[2], '#d3dbe1');
+            print(root, description, boxes[2], learning ? '#345653' : '#d3dbe1');
             buttons.forEach((node, index) => makeKey(node, boxes[index + 3], false));
         },
         frame(blend) {

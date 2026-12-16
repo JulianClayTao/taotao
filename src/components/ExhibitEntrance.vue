@@ -102,9 +102,15 @@
         &.tools::before {
             mask-image: linear-gradient(90deg, black 0 20%, transparent 20% 80%, black 80%);
         }
-        &.learn::before {
-            border: 3px dashed #ffda8e;
-            border-radius: 2px;
+        &.learn {
+            border-radius: 36px;
+            padding-inline: 22px;
+            color: #273c36;
+            font-size: 18px;
+            &::before {
+                border: 2px solid #26806a;
+                border-radius: inherit;
+            }
         }
         &.games::before {
             border-color: #e3aafa;
@@ -150,11 +156,9 @@
             }
         }
         &.learn .track {
-            border-radius: 0;
-            mask-image: repeating-linear-gradient(90deg, black 0 7px, transparent 7px 10px);
+            inset-inline: 23px;
             &::after {
-                background: linear-gradient(90deg, #906423, #fff4bd);
-                transition-timing-function: steps(8, end);
+                background: linear-gradient(90deg, #ca802f, #fff5bf);
             }
         }
         &.games .track {

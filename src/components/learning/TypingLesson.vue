@@ -11,7 +11,7 @@
             ><div class="routes"><strong>仅电脑 Web · 需实体键盘</strong></div></template
         >
         <div class="notice">
-            <img src="@/assets/learning/post.svg" alt="" />
+            <LessonToy :index="8" />
             <h2>请用电脑键盘来投信</h2>
             <p>在电脑浏览器打开本课，把手放到 F 和 J 键上，跟小兔练指法。</p>
             <p v-if="!wide">已在电脑上？请放大窗口，至少需要 900 × 520。</p>
@@ -73,7 +73,7 @@
                             >
                         </div>
                     </div>
-                    <img class="office" src="@/assets/learning/post.svg" alt="" />
+                    <LessonToy class="office" :index="8" />
                 </div>
 
                 <!-- 只画出键位，不提供会绕开实体键盘的点击输入 -->
@@ -138,6 +138,7 @@
 <script setup>
     import { ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 
+    import LessonToy from './LessonToy.vue';
     import LessonFrame from './LessonFrame.vue';
     import WordPicture from './WordPicture.vue';
 
@@ -322,8 +323,8 @@
             background: linear-gradient(#ddf6ff, #fff2c9);
             border-radius: var(--curve);
             padding: 8px;
-            img {
-                width: min(70%, 48vh, 450px);
+            svg {
+                width: min(70%, 38vh, 350px);
                 min-height: 0;
                 object-fit: contain;
             }
@@ -383,7 +384,8 @@
             border-radius: 18px;
             container-type: size;
             overflow: hidden;
-            > img {
+            > img,
+            .office {
                 position: absolute;
                 bottom: 4%;
                 width: 16%;
@@ -392,11 +394,7 @@
             }
             .office {
                 right: 2%;
-                height: auto;
-                border: 3px solid #fff6ce;
-                border-radius: 10%;
-                transform: rotate(6deg);
-                box-shadow: 0 4px 8px #53271233;
+                filter: drop-shadow(0 4px 6px #74422040);
             }
             .rabbit {
                 left: 2%;
