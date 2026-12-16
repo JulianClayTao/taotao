@@ -35,6 +35,7 @@ function buildIndex() {
                     ...(unit.cards || []).map((card) => card.join('  ')),
                     ...(unit.lines || []),
                     unit.question,
+                    unit.writing,
                     unit.project,
                     unit.domain,
                     ...(unit.steps || [])

@@ -195,3 +195,34 @@ test('排序题空数据和单项不添加空白块，也不修改原题', () =>
     const pair = Object.freeze(['先', '后']);
     assert.deepEqual(arrange(pair), ['后', '先']);
 });
+
+test('阅读的两次提示对应本篇原文，三排仿写词句能组成八种不同的短文', () => {
+    const cards = new Set();
+    for (const chapter of routeYears('reading')) {
+        for (const item of chapter.units) {
+            assert.ok(item.nudge && item.cue && item.proof && item.writing);
+            assert.ok(
+                item.lines.some((s) => s.includes(item.cue)),
+                item.title
+            );
+            assert.ok(item.lines[item.evidence].includes(item.proof), item.title);
+            assert.equal(item.phrases.length, 3);
+            let versions = [''];
+            for (const pair of item.phrases) {
+                assert.equal(pair.length, 2);
+                assert.ok(pair.every((piece) => piece.trim()));
+                const next = [];
+                for (const version of versions)
+                    for (const piece of pair) next.push(version + piece);
+                versions = next;
+            }
+            assert.equal(new Set(versions).size, 8);
+            assert.ok(
+                versions.every((text) => /[。！？]”?$/.test(text)),
+                item.title
+            );
+            cards.add(item.writing);
+        }
+    }
+    assert.equal(cards.size, 42);
+});

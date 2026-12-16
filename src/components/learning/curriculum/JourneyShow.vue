@@ -33,6 +33,7 @@
             <!-- 学生的原始证据和作品只在本机读取 -->
             <div class="stage">
                 <WorkPreview v-if="preview" :record="preview" :beat="beat" />
+                <p v-if="work?.writing" class="note">{{ work.writing }}</p>
                 <p v-if="work?.note" class="note">{{ work.note }}</p>
                 <p v-for="(line, i) in work?.evidence" :key="i" class="evidence">{{ line }}</p>
                 <button v-if="preview?.tune" class="sound" @click="showAction.play">

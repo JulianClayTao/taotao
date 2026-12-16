@@ -20,6 +20,9 @@ function restore(keys, saved, units, grade) {
         if (!row || typeof row !== 'object') continue;
         const item = {};
         const unit = units[index];
+        if (unit.phrases && typeof row.writing === 'string' && row.writing.trim()) {
+            item.writing = row.writing.slice(0, 360);
+        }
         const garden = restoreGarden(unit.park, row.garden);
         if (garden) item.garden = garden;
         // 未收录的自由创作单独保留，不能覆盖作品展里的版本。

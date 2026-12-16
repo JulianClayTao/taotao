@@ -1,13 +1,22 @@
 <template>
     <!-- 先跟读三张双语卡，或翻页读一个小故事 -->
     <div class="story" :class="{ english }">
-        <p class="guide">{{
+        <p v-if="excerpt" class="guide clue">
+            <span>原文</span>{{ excerpt.before }}<mark>{{ excerpt.word }}</mark
+            >{{ excerpt.after }}
+        </p>
+        <p v-else class="guide">{{
             challenge && !english && phase === 'show'
                 ? '读完三段，记下能回答问题的关键词。'
                 : unit.guide
         }}</p>
         <section class="theatre">
-            <LessonToy :index="actor" class="actor" :key="cursor" />
+            <WordPicture
+                v-if="unit.picture !== undefined"
+                :index="unit.picture"
+                class="actor picture"
+            />
+            <LessonToy v-else :index="actor" class="actor" :key="cursor" />
             <div class="bubble" :key="phase + '-' + cursor">
                 <small>{{ label }}</small>
                 <strong :lang="english ? 'en' : 'zh'">{{ display }}</strong>
@@ -60,7 +69,7 @@
             <button v-else-if="phase === 'done'" class="sunny" @click="emit('solve')"
                 >去表达 ›</button
             >
-            <button v-else @click="storyAction.hint">提示</button></footer
+            <button v-else @click="storyAction.hint">{{ helpLabel }}</button></footer
         >
     </div>
 </template>
@@ -68,6 +77,7 @@
     import { ref, computed } from 'vue';
 
     import LessonToy from '../LessonToy.vue';
+    import WordPicture from '../WordPicture.vue';
 
     import { shuffled } from '@/utils/games/session';
     import { arrange, sentencePieces } from '@/utils/learning/curriculum';
@@ -90,6 +100,7 @@
     const wrong = ref('');
     const used = ref([]);
     const suggested = ref(false);
+    const guided = ref(false);
     const choices = shuffled(english ? unit.cards.map((pair) => pair[1]) : unit.choices);
     const emit = defineEmits(['read', 'assist', 'solve']);
     const actor = computed(() => (english ? [10, 4, 1][cursor.value] : [4, 5, 11][cursor.value]));
@@ -130,6 +141,26 @@
         if (!english) return '';
         return phase.value === 'quiz' ? '' : target.value;
     });
+    const excerpt = computed(() => {
+        if (english || !guided.value || phase.value === 'sort') return;
+        const word = phase.value === 'clue' ? unit.proof : unit.cue;
+        const line =
+            phase.value === 'clue'
+                ? unit.lines[unit.evidence]
+                : unit.lines.find((line) => line.includes(word));
+        const offset = line.indexOf(word);
+        return {
+            word,
+            before: line.slice(0, offset),
+            after: line.slice(offset + word.length),
+            line
+        };
+    });
+    const helpLabel = computed(() => {
+        if (english) return '提示';
+        if (suggested.value) return '收起答案';
+        return guided.value ? '看答案' : '找线索';
+    });
     const message = computed(() => {
         if (phase.value === 'done') return english ? '换一个角色再说说看。' : unit.project;
         if (phase.value === 'show')
@@ -140,11 +171,30 @@
                 (phase.value === 'sort' ? original.value[used.value.length] : target.value) +
                 '」'
             );
+        if (!english && guided.value) {
+            if (phase.value === 'quiz') return unit.nudge;
+            if (phase.value === 'clue') return '找出带有标记词的那一段。';
+            const next = original.value[used.value.length];
+            return '第 ' + (used.value.length + 1) + ' 段以“' + next.slice(0, 2) + '”开头。';
+        }
         if (wrong.value) return '再想想。' + unit.guide;
         if (phase.value === 'sort')
             return '已排好 ' + used.value.length + ' / ' + original.value.length;
         if (phase.value === 'clue') return '选一句最符合要求的原文。';
         return english ? '选出对应的中文意思。' : '想想文中的细节，选出你的判断。';
+    });
+    const speech = computed(() => {
+        if (english) return '';
+        if (phase.value === 'show') return display.value;
+        if (phase.value === 'done') return [display.value, unit.reason, unit.project].join('。');
+        const words = [display.value];
+        if (excerpt.value) words.push(excerpt.value.line);
+        if (guided.value) words.push(message.value);
+        if (phase.value === 'quiz') words.push(...choices);
+        if (phase.value === 'clue') words.push(...clues);
+        if (phase.value === 'sort')
+            words.push(...pieces.value.filter((_, i) => !used.value.includes(i)));
+        return words.join('。');
     });
     const storyAction = {
         listen(slow) {
@@ -160,13 +210,18 @@
             phase.value = 'quiz';
         },
         hint() {
-            suggested.value = true;
+            if (!english && !guided.value) guided.value = true;
+            else suggested.value = english || !suggested.value;
             emit('assist');
         },
         accept(choice, expected) {
             wrong.value = '';
             suggested.value = false;
-            if (choice === expected) return true;
+            if (choice === expected) {
+                guided.value = false;
+                return true;
+            }
+            guided.value = !english;
             wrong.value = choice;
             emit('assist');
             return false;
@@ -202,6 +257,8 @@
             phase.value = 'done';
         }
     };
+
+    defineExpose({ speech });
 </script>
 <style scoped lang="scss">
     .story {
@@ -215,6 +272,20 @@
         .insight {
             font-size: clamp(15px, 2.6cqw, 23px);
             line-height: 1.42;
+        }
+        .guide.clue {
+            color: #28454a;
+            span {
+                color: #994622;
+                font-weight: 700;
+                margin-right: 0.4em;
+            }
+            mark {
+                color: #713d10;
+                background: #ffe28c;
+                border-radius: 5px;
+                padding-inline: 2px;
+            }
         }
         .theatre {
             display: flex;
@@ -230,6 +301,12 @@
             .actor {
                 width: min(32%, 35cqh);
                 max-height: 95%;
+                &.picture {
+                    aspect-ratio: 1;
+                    border-radius: 50%;
+                    box-shadow: 0 5px 0 #686f4722;
+                    background: white;
+                }
             }
             .bubble {
                 background: #fffffff2;

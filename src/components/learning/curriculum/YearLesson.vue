@@ -41,6 +41,7 @@
                 <template v-if="!finished">
                     <StoryClass
                         v-if="id === 'english' || id === 'reading'"
+                        ref="storyPanel"
                         :key="turn"
                         :unit="unit"
                         :grade="grade"
@@ -159,7 +160,8 @@
                     <h3>{{ praise }}</h3>
                     <p>{{ activity }}</p>
                     <div
-                        ><button v-if="!plan || !gardenLink" @click="notebook = true"
+                        ><button v-if="unit.phrases" @click="deskAction.write">小作家</button>
+                        <button v-else-if="!plan || !gardenLink" @click="notebook = true"
                             >记下发现</button
                         ><button v-if="plan && gardenLink" @click="router.push(gardenLink)"
                             >设计花园</button
@@ -232,6 +234,7 @@
                 >{{ key }}
                 {{
                     section.records[key]?.note ||
+                    section.records[key]?.writing ||
                     section.records[key]?.lines?.length ||
                     section.records[key]?.garden ||
                     section.records[key]?.draft ||
@@ -242,30 +245,47 @@
                 }}</option
             ></select
         >
-        <CraftPreview
-            v-if="section.records[workTitle]?.draft"
-            v-bind="section.records[workTitle].draft"
-            class="sketch"
-        />
-        <div class="observations" v-if="section.records[workTitle]?.evidence"
-            ><strong>我的实验记录</strong
-            ><p v-for="(line, i) in section.records[workTitle].evidence" :key="i">{{
-                line
-            }}</p></div
-        >
-        <p>{{ chapter.units[chapter.keys.indexOf(workTitle)].project || transfer[grade] }}</p>
-        <StudioSheet
-            :start-writing="
-                !!section.records[workTitle]?.note && !section.records[workTitle]?.lines?.length
-            "
+        <!-- 写作和画纸独立存放，换课后从已收录的文本继续 -->
+        <nav v-if="workUnit.phrases" aria-label="选择作品类型">
+            <button :aria-pressed="writing" @click="writing = true">小作家</button>
+            <button :aria-pressed="!writing" @click="writing = false">画纸和笔记</button>
+        </nav>
+        <StoryWriter
+            v-if="workUnit.phrases"
+            v-show="writing"
+            :visible="writing"
             :key="workTitle"
-            :title="workTitle"
-            :record="section.records[workTitle] || {}"
-            @edit="deskAction.changeWork($event, workTitle)"
+            :unit="workUnit"
+            :text="section.records[workTitle]?.writing || ''"
+            :saved="saved"
+            @collect="deskAction.changeWork({ writing: $event }, workTitle)"
         />
-        <small>{{
-            saved ? '随时保存在本机 · 可以画下来或写下来' : '未能保存，仅在本页保留'
-        }}</small>
+        <template v-if="!writing || !workUnit.phrases">
+            <CraftPreview
+                v-if="section.records[workTitle]?.draft"
+                v-bind="section.records[workTitle].draft"
+                class="sketch"
+            />
+            <div class="observations" v-if="section.records[workTitle]?.evidence"
+                ><strong>我的实验记录</strong
+                ><p v-for="(line, i) in section.records[workTitle].evidence" :key="i">{{
+                    line
+                }}</p></div
+            >
+            <p>{{ workUnit.project || transfer[grade] }}</p>
+            <StudioSheet
+                :start-writing="
+                    !!section.records[workTitle]?.note && !section.records[workTitle]?.lines?.length
+                "
+                :key="workTitle"
+                :title="workTitle"
+                :record="section.records[workTitle] || {}"
+                @edit="deskAction.changeWork($event, workTitle)"
+            />
+            <small>{{
+                saved ? '随时保存在本机 · 可以画下来或写下来' : '未能保存，仅在本页保留'
+            }}</small>
+        </template>
     </CodeDialog>
 </template>
 <script setup>
@@ -281,6 +301,7 @@
     import LetterPlay from './LetterPlay.vue';
     import MusicClass from './MusicClass.vue';
     import StoryClass from './StoryClass.vue';
+    import StoryWriter from './StoryWriter.vue';
     import StudioSheet from './StudioSheet.vue';
     import LessonFrame from '../LessonFrame.vue';
     import CraftPreview from './CraftPreview.vue';
@@ -308,6 +329,8 @@
     const { section, position, chapter, saved, progressAction } = useLessonProgress(id, chapters);
     const { canSpeak, speechError, voiceAction } = useLessonVoice();
     const activityPanel = ref(null);
+    const storyPanel = ref(null);
+    const writing = ref(false);
     const turn = ref(0);
     const challenge = ref(false);
     const helped = ref(false);
@@ -347,6 +370,9 @@
         '--wash': '#fffae7'
     }));
     const unit = computed(() => chapter.value.units[position.value]);
+    const workUnit = computed(
+        () => chapter.value.units[chapter.value.keys.indexOf(workTitle.value)]
+    );
     const record = computed(() => section.value.records[section.value.at] || {});
     const due = computed(() => dueTitles(section.value, today.value));
     const activity = computed(() =>
@@ -401,6 +427,7 @@
             const hasDraft = record.value.draft || record.value.scratch;
             creating.value = !!unit.value.pattern && (resume || (showWork && !!hasDraft));
             notebook.value = showWork && !unit.value.park && !compose.value && !creating.value;
+            writing.value = notebook.value && !!record.value.writing;
             letters.value = id === 'english' && mode === 'abc';
             talking.value = id === 'english' && mode === 'talk';
             today.value = calendarDay();
@@ -413,9 +440,16 @@
         { immediate: true }
     );
     watch(notebook, (value) => {
-        if (value) workTitle.value = section.value.at;
+        if (value) {
+            workTitle.value = section.value.at;
+            voiceAction.stop();
+        } else writing.value = false;
     });
     const deskAction = {
+        write() {
+            writing.value = true;
+            notebook.value = true;
+        },
         talk() {
             voiceAction.stop();
             talking.value = true;
@@ -460,6 +494,10 @@
             voiceAction.play(text, false, 'en-US', slow ? 0.62 : 0.88);
         },
         listen() {
+            if (storyPanel.value?.speech) {
+                voiceAction.play(storyPanel.value.speech);
+                return;
+            }
             if (!finished.value && activityPanel.value) {
                 voiceAction.play(activityPanel.value.speech);
                 return;
@@ -842,6 +880,33 @@
         --ink: #23434b;
         --accent: #246e66;
         --tint: #d2f2ec;
+        nav {
+            display: flex;
+            gap: 8px;
+            button {
+                flex: 1;
+                background: #fff7e6;
+                border: 1px solid #dfd2b6;
+                color: #714828;
+                cursor: pointer;
+                &[aria-pressed='true'] {
+                    background: var(--accent);
+                    color: white;
+                    border-color: var(--accent);
+                }
+            }
+        }
+        @media (max-height: 660px) {
+            --gap: 6px;
+            select,
+            nav button {
+                min-height: 32px;
+                font-size: 14px;
+            }
+            :deep(.inside) {
+                padding: 9px;
+            }
+        }
         .sketch {
             height: 140px;
             width: 100%;

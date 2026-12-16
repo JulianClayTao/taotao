@@ -67,6 +67,7 @@ function courseGroup(path, year, day) {
         }
         const work =
             record.note?.trim() ||
+            record.writing ||
             record.lines?.length ||
             record.garden ||
             record.tune ||

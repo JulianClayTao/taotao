@@ -123,6 +123,7 @@
                         >
                         <b>{{ item.title }}</b>
                         <WorkPreview :record="item.record" />
+                        <p v-if="item.record.writing">{{ item.record.writing }}</p>
                         <p v-if="item.record.note">{{ item.record.note }}</p>
                         <p v-if="item.record.evidence?.length">{{ item.record.evidence.at(-1) }}</p>
                     </RouterLink>

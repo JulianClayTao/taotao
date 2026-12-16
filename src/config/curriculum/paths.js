@@ -18,8 +18,8 @@ export const paths = [
         tint: '#ffe1cb',
         ink: '#954b25',
         focus: '阅读 · 推理与表达',
-        keywords: '语文 故事 阅读 部首 识字 写作 证据 说明文 记叙文',
-        description: '读短篇，找线索，重排故事。从讲一个动作到用证据支持观点。'
+        keywords: '语文 故事 阅读 部首 识字 写作 证据 说明文 记叙文 仿写 小作家 改写 线索',
+        description: '读短篇，圈出线索，重排故事。用词句卡改写自己的小短文。'
     },
     {
         id: 'laboratory',

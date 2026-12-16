@@ -262,3 +262,34 @@ test('草稿收录后点亮本次创作，原来的课程星星不能代替收�
     record(undefined);
     assert.equal(craft().done, true);
 });
+
+test('小作家短文与笔记分开恢复，只有短文的作品也能从作品展和分享会找到', (t) => {
+    localBook(t);
+    const station = yearMap(1, 10).stations.find((item) => item.link.name === 'reading');
+    const [other, invalid, blank] = routeYears('reading')[1].keys.filter(
+        (key) => key !== station.title
+    );
+    saveLesson('reading', {
+        sections: {
+            1: {
+                records: {
+                    [station.title]: { writing: '我也来讲故事。' },
+                    [other]: { writing: '木'.repeat(400), note: '我的画' },
+                    [invalid]: { writing: [1] },
+                    [blank]: { writing: '  ' }
+                }
+            }
+        }
+    });
+    const map = yearMap(1, 10);
+    assert.equal(map.works.length, 2);
+    const draft = map.works.find((item) => item.title === other);
+    assert.equal(draft.record.writing.length, 360);
+    assert.equal(draft.record.note, '我的画');
+    assert.equal(
+        map.stations.find((item) => item.title === station.title).work.writing,
+        '我也来讲故事。'
+    );
+    assert.equal(yearMap(2, 10).works.length, 0);
+    assert.equal(map.done, 0);
+});
