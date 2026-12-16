@@ -23,8 +23,11 @@
             <div class="station" :class="{ go: solved }">
                 <div class="sign"
                     ><span>{{ sectionName }}　{{ position + 1 }} / {{ cards.length }}</span>
-                    <button v-if="canSpeak" @click="voiceAction.play(card.word)"
-                        ><el-icon><Headset /></el-icon> 听例词</button
+                    <button
+                        v-if="canSpeak"
+                        @click="voiceAction.play(blending && solved ? card.sentence : card.word)"
+                        ><el-icon><Headset /></el-icon>
+                        {{ blending && solved ? '听例句' : '听例词' }}</button
                     ></div
                 >
                 <div class="word">
@@ -100,15 +103,20 @@
                 <h2 v-else>{{ topic.name }}表</h2
                 ><span>★ {{ section.stars.length }} / {{ cards.length }}</span></div
             >
+            <WordBooks
+                v-if="blending"
+                :index="position"
+                @select="cardAction.select(blends[$event])"
+            />
             <div class="chart" :class="{ wide: isTone }">
                 <button
-                    v-for="(entry, i) in cards"
+                    v-for="entry in visibleCards"
                     :key="entry.symbol"
                     :aria-label="entry.symbol"
                     :aria-pressed="card === entry && (!quiz || blending)"
                     :class="{ earned: section.stars.includes(entry.symbol) }"
                     @click="cardAction.select(entry)"
-                    ><WordPicture v-if="blending" :index="i" />{{ entry.symbol
+                    ><WordPicture v-if="blending" :index="entry.index" />{{ entry.symbol
                     }}<small v-if="isTone">{{ entry.reading }}</small></button
                 >
             </div>
@@ -122,10 +130,11 @@
     import { ref, computed, shallowRef } from 'vue';
     import { Headset } from '@element-plus/icons-vue';
 
+    import WordBooks from './WordBooks.vue';
     import LessonFrame from './LessonFrame.vue';
     import WordPicture from './WordPicture.vue';
 
-    import { blends, pinyinTopics } from '@/config/pinyin';
+    import { blends, wordPage, pinyinTopics } from '@/config/pinyin';
     import { shuffled } from '@/utils/games/session';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
@@ -162,6 +171,7 @@
     );
     const cards = computed(() => topic.value.sections.flatMap((section) => section.cards));
     const card = computed(() => cards.value[position.value]);
+    const visibleCards = computed(() => (blending.value ? wordPage(position.value) : cards.value));
     const sectionName = computed(() => {
         const group = topic.value.sections.find((entry) => entry.cards.includes(card.value));
         return group.name || topic.value.name;
@@ -190,8 +200,7 @@
     const feedback = computed(() => {
         const entry = card.value;
         if (solved.value) {
-            if (blending.value)
-                return `开车啦！${entry.initial} + ${entry.final} = ${entry.reading}，${entry.symbol}，${entry.word}。`;
+            if (blending.value) return `开车啦！${entry.reading}，${entry.word}。${entry.sentence}`;
             return '答对了！' + entry.symbol + '，跟着读一遍“' + entry.word + '”。';
         }
         if (!quiz.value)
@@ -253,7 +262,9 @@
             answer.value = choice;
             if (!solved.value) return progressAction.retry();
             progressAction.earn();
-            voiceAction.play(card.value.word);
+            voiceAction.play(
+                blending.value ? card.value.word + '。' + card.value.sentence : card.value.word
+            );
         },
 
         next() {
@@ -542,6 +553,18 @@
                     font-size: 18px;
                     small {
                         margin-left: 4px;
+                    }
+                }
+            }
+        }
+        .word-books + .chart {
+            @media (min-width: 761px) and (min-height: 621px) {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                button {
+                    min-height: clamp(66px, 13vh, 122px);
+                    svg {
+                        width: clamp(32px, 7.6vh, 75px);
+                        height: clamp(32px, 7.6vh, 75px);
                     }
                 }
             }

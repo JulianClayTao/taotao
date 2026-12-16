@@ -15,7 +15,20 @@
 
         <!-- 左侧是随诗切换的景色，右侧诗句可逐行点读 -->
         <article class="workshop">
-            <div class="scroll">
+            <!-- 读句找画，错选时可以听提示，答对再展开整首诗 -->
+            <div v-if="finding && !done" class="picture-quiz">
+                <button
+                    v-for="entry in choices"
+                    :key="entry.title"
+                    :aria-label="entry.title"
+                    :class="{ retry: mistake === entry.title }"
+                    @click="poemAction.find(entry)"
+                >
+                    <PoemScene :scene="entry.scene" thumb />
+                    <span v-if="mistake === entry.title">再看看</span>
+                </button>
+            </div>
+            <div v-else class="scroll">
                 <div class="scenery"><PoemScene :scene="poem.scene" :line="current" /></div>
                 <div class="verses" :class="{ long: poem.lines[0].length > 6 }">
                     <h2>{{ poem.title }}</h2>
@@ -36,7 +49,12 @@
                 <div class="prompt">
                     <p role="status">{{ speechError || guidance }}</p>
                     <button
-                        v-if="matching && !done && canSpeak"
+                        v-if="finding && !done && canSpeak"
+                        @click="voiceAction.play(poem.lines[current])"
+                        >听诗句</button
+                    >
+                    <button
+                        v-else-if="matching && !done && canSpeak"
                         @click="voiceAction.play(poem.notes[current])"
                         >听诗意</button
                     >
@@ -51,7 +69,7 @@
                     <button v-if="done" @click="poemAction.begin(mode)">再练习</button>
                     <button class="sunny" @click="poemAction.next">下一首 →</button>
                 </div>
-                <div v-else class="bank">
+                <div v-else-if="!finding" class="bank">
                     <button
                         v-for="line in choices"
                         :key="line"
@@ -85,14 +103,17 @@
                     :aria-pressed="i === index"
                     @click="poemAction.select(group, i)"
                 >
-                    <PoemScene :scene="item.scene" thumb /><b
+                    <PoemScene v-if="!finding || done" :scene="item.scene" thumb /><b
                         v-if="stars.has(item.title)"
                         aria-hidden="true"
                         >★</b
                     >{{ item.title }}<small>{{ item.author }}</small>
                 </button>
             </div>
-            <p class="tip">点一句，听一句。<br />读懂诗意、补句或排序都能摘星。</p>
+            <p v-if="finding && !done" class="tip"
+                >听一听，诗人看见了什么？选错了还可以根据诗意再选一次。</p
+            >
+            <p v-else class="tip">点一句，听一句。<br />读懂诗意、补句或排序都能摘星。</p>
         </template>
     </LessonFrame>
 </template>
@@ -107,7 +128,7 @@
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
 
-    const modes = ['看画读诗', '补诗句', '排诗句', '猜诗意'];
+    const modes = ['看画读诗', '补诗句', '排诗句', '猜诗意', '找诗画'];
     const total = collections.reduce((sum, book) => sum + book.poems.length, 0);
     const chapters = collections.map((entry) => ({
         id: entry.name,
@@ -135,9 +156,14 @@
     const reading = computed(() => mode.value === modes[0]);
     const sorting = computed(() => mode.value === modes[2]);
     const matching = computed(() => mode.value === modes[3]);
+    const finding = computed(() => mode.value === modes[4]);
     const guidance = computed(() => {
         if (reading.value) return poem.value.notes[current.value];
         if (done.value) return '整首诗读通啦！点诗句，再读一遍吧。';
+        if (finding.value) {
+            const hint = mistake.value ? poem.value.notes[current.value] : '点一幅相配的画。';
+            return poem.value.lines[current.value] + ' ' + hint;
+        }
         if (matching.value) {
             const clue = poem.value.notes[current.value];
             if (mistake.value)
@@ -173,6 +199,12 @@
             current.value = 0;
             matched.value = [];
             if (reading.value) return;
+            if (finding.value) {
+                choices.value = shuffled(group.value.poems);
+                current.value = Math.floor(Math.random() * 4);
+                voiceAction.play(poem.value.lines[current.value]);
+                return;
+            }
             if (sorting.value || matching.value) {
                 const lines = poem.value.lines;
                 const indices = lines.map((_, i) => i);
@@ -195,6 +227,18 @@
         read(i) {
             current.value = i;
             voiceAction.play(poem.value.lines[i]);
+        },
+
+        find(entry) {
+            if (entry.title !== poem.value.title) {
+                mistake.value = entry.title;
+                progressAction.retry();
+                voiceAction.play(poem.value.notes[current.value]);
+                return;
+            }
+            done.value = true;
+            progressAction.earn();
+            voiceAction.play(poem.value.lines.join(''));
         },
 
         answer(line) {
@@ -227,6 +271,31 @@
         :deep(.lesson-heading h1) {
             font-family: 'KaiTi', 'STKaiti', serif;
         }
+        .picture-quiz {
+            display: grid;
+            grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+            gap: var(--gap);
+            button {
+                position: relative;
+                overflow: hidden;
+                padding: 0;
+                border: 3px solid white;
+                &:hover {
+                    border-color: var(--accent);
+                }
+                &.retry {
+                    border-color: #d57742;
+                }
+                span {
+                    position: absolute;
+                    bottom: 6%;
+                    left: 7%;
+                    padding: 5px 12px;
+                    background: #fff4d9;
+                    border-radius: 20px;
+                }
+            }
+        }
         .scroll {
             display: grid;
             container-type: size;
@@ -249,7 +318,7 @@
                 flex-direction: column;
                 font-family: 'KaiTi', 'STKaiti', serif;
                 h2 {
-                    font-size: min(11cqw, 10cqh);
+                    font-size: min(10.5cqw, 10cqh);
                     color: #314039;
                     letter-spacing: 0.06em;
                     line-height: 1.2;
@@ -343,7 +412,7 @@
             display: flex;
             align-items: center;
             gap: 7px;
-            min-height: clamp(42px, 9vh, 84px);
+            min-height: clamp(40px, 8.1vh, 84px);
             padding-inline: 7px;
             font-size: clamp(16px, 1.55vw, 21px);
             position: relative;
@@ -388,8 +457,9 @@
                 gap: 5px;
             }
             .shelf {
-                grid-template-columns: repeat(4, 1fr);
+                grid-template-columns: repeat(3, 1fr);
                 button {
+                    min-height: 32px;
                     font-size: clamp(12px, 3.5vw, 16px);
                     padding: 3px;
                 }
@@ -417,7 +487,7 @@
                 .verses {
                     gap: 0.6vh;
                     h2 {
-                        font-size: min(13cqw, 10cqh);
+                        font-size: min(12cqw, 10cqh);
                     }
                     p {
                         font-size: min(8cqw, 7cqh);
@@ -443,7 +513,7 @@
                 }
             }
         }
-        @media (max-height: 600px) {
+        @media (max-height: 720px) {
             .tip {
                 display: none;
             }
@@ -461,6 +531,9 @@
             }
         }
         @media (max-height: 520px) and (min-width: 481px) {
+            .shelf {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
             .shelf,
             .contents {
                 margin-top: 6px;
@@ -480,6 +553,9 @@
                         font-size: 14px;
                     }
                 }
+            }
+            .shelf button {
+                font-size: 11px;
             }
             .practice p {
                 font-size: 14px;

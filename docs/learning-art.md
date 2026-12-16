@@ -68,3 +68,31 @@ Use case: illustration-story. Create one 3:2 landscape sprite atlas on pure soli
 - 日月与时间参考 NASA 的[地球自转和公转](https://science.nasa.gov/earth/facts/)与[月光](https://science.nasa.gov/moon/moonlight/)。行星和小天体的线索参考[水星](https://science.nasa.gov/mercury/facts/)、[金星](https://science.nasa.gov/venus/facts/)、[火星](https://science.nasa.gov/mars/facts/)、[木星](https://science.nasa.gov/jupiter/jupiter-facts/)、[土星](https://science.nasa.gov/saturn/facts/)、[天王星](https://science.nasa.gov/uranus/facts/)、[海王星](https://science.nasa.gov/neptune/neptune-facts/)、[小行星](https://science.nasa.gov/solar-system/asteroids/)和[彗星](https://science.nasa.gov/solar-system/comets/)的介绍。
 - 动物卡片参考 NOAA 的[海豚介绍](https://oceanservice.noaa.gov/facts/dolphin.html)、亚利桑那州立大学的[蜜蜂交流](https://askabiologist.asu.edu/honey-bee-communication)和圣迭戈动物园的[大象](https://animals.sandiegozoo.org/animals/elephant)与[大熊猫](https://animals.sandiegozoo.org/animals/giant-panda)资料。
 - 混光舞台参考 Science World 的[彩色影子实验](https://www.scienceworld.ca/resource/coloured-shadows/)，模拟红绿蓝色光叠加。影子实验用点光源、固定屏幕和正对光源的圆片演示相似三角形。
+
+## 追加的词图与诗画
+
+[第二组词图](../src/assets/learning/moreWords.webp) 与原来的 24 张图按顺序衔接，每册 12 张，列车、邮局与闯关共用。生成提示词
+
+```text
+Create one landscape 3:2 ratio transparent educational toy sprite sheet. It must be a precise invisible grid of 6 columns by 4 rows (24 separate objects). Each cell is square. Center each item in its own square with generous transparent padding of 15% on every side so no shapes touch the cell boundaries. All items are separate, the same visual weight, no scene or setting. Charming tactile sculpted clay for preschool picture cards, soft diffused studio lighting, sunny colors, rounded volume, very legible silhouettes. No floor, no tables, NO text, NO characters or letters or numbers, no borders or grid. Exact order from left to right:
+Row 1: (1) a single red apple with green leaf, (2) a yellow banana, (3) a bunch of purple grapes, (4) one red strawberry, (5) a whole green striped watermelon with a red slice, (6) one orange carrot with green top.
+Row 2: (1) smiling lion head with mane, (2) an adorable yellow duckling, (3) one smiling pink pig, (4) a seated brown teddy bear, (5) a black and white spotted dairy cow, (6) a happy little blue bird with yellow beak.
+Row 3: (1) a round colorful drum with two sticks, (2) a red windmill with white sails, (3) a small red-roofed house, (4) a blue school backpack, (5) a single red rain boot, (6) a vivid multicolored kite with tail.
+Row 4: (1) a smiling golden sun, (2) a white snowman with red scarf, (3) a bright rainbow arc and clouds, (4) a green leafy deciduous tree, (5) one pink lotus flower on lily pad, (6) one spiral conch seashell.
+Check that there are SIX items per row, FOUR rows, all columns aligned, regular clear spacing from every other object.
+```
+
+[春色秋光与江河湖畔](../src/assets/learning/morePoems.webp) 按四列两行排列，用于逐句阅读和听句找画。生成提示词
+
+```text
+A single landscape 2:1 picture book contact sheet. EXACTLY 8 different square illustrations in a STRICTLY ALIGNED grid of FOUR columns, TWO rows. Full bleed square cells, no gutters, no gaps, NO borders and NO text anywhere. The top four illustrations occupy the upper half, bottom four fill the lower half. Each square is a separate delightful hand-painted gouache watercolor landscape for children illustrating a Chinese classical poem, different compositions, soft texture, vibrant warm hues, clear readable silhouettes. Traditional Tang dynasty China. Focal subjects near the center inside each square so sides can be cropped. Absolutely no calligraphy, no seals, no symbols. The precise eight scenes, reading left to right:
+TOP LEFT: fresh spring green, one beautiful weeping willow by a turquoise pond, long graceful tender green leaves, clear bright sky.
+TOP SECOND: sunny spring meadows, pair of colorful mandarin ducks sleeping side by side on a sandbank, two swallows above them collecting mud, flowers and stream.
+TOP THIRD: misty rainy landscape of southern China, golden oriole perched in green leafy branches with pink blossoms in foreground, whitewashed houses, a pagoda lost in rain across water.
+TOP RIGHT: brilliant autumn vermilion maple grove, a winding pale stone path up the distant mountain into clouds, a tiny traditional wooden carriage tucked on the path.
+BOTTOM LEFT: at pink-orange dawn a tiny swift wooden boat passes through two towering green cliffs, a white town on a mountain above in colorful clouds. Blue river.
+BOTTOM SECOND: a robed Chinese poet on a small wooden boat very close to shore waves goodbye to one friend in blue with clasped hands standing under blooming peach trees on shore, petals on deep water.
+BOTTOM THIRD: SILVERY NIGHT, a peaceful immense still blue green lake with a single very small lush green island in its middle and one big white full moon illuminating a reflection.
+BOTTOM RIGHT: sunny day, one prominent white sailboat sails down the brilliant turquoise river between twin distant rounded green mountains towards us, red setting sun behind the boat.
+Arrange exactly four square pictures on top and four on bottom.
+```

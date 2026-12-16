@@ -47,16 +47,16 @@ export const lessons = [
         focus: '听音 · 认读 · 拼词',
         name: '拼音启蒙',
         path: '/learn/pinyin',
-        description: '选韵母、找声母、自己拼，开动拼读列车，听词练声调。',
+        description: '坐拼读列车逛四站，拼 48 个图词，听例句、练声调。',
         component: () => import('@/components/learning/PinyinLesson.vue')
     },
     {
         id: 'poetry',
         artwork: { toy: 5, tint: '#e2efcd', ink: '#426934' },
-        focus: '16 首 · 诗意画卷',
+        focus: '24 首 · 诗意画卷',
         name: '古诗启蒙',
         path: '/learn/poetry',
-        description: '走进 16 首古诗的画卷，补诗句、排顺序、听诗意找原句。',
+        description: '走进 24 首古诗的画卷，听句找画、补诗句、排顺序、猜诗意。',
         component: () => import('@/components/learning/PoetryLesson.vue')
     },
     {
@@ -81,11 +81,11 @@ export const lessons = [
     {
         id: 'typing',
         artwork: { toy: 8, tint: '#ffe2cc', ink: '#a14b24' },
-        focus: '74 封 · 指法练习',
+        focus: '122 封 · 指法练习',
         name: '键盘小邮局',
         platform: '仅电脑 Web',
         path: '/learn/typing',
-        description: '用实体键盘找字母、跟打拼音、看图拼写，帮小兔投递 74 封信。',
+        description: '用实体键盘找字母、跟打拼音、看图拼写，帮小兔投递 122 封信。',
         keywords: '输入法 打字 指法',
         component: () => import('@/components/learning/TypingLesson.vue')
     },

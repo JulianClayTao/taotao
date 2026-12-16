@@ -5,9 +5,8 @@ export const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 // 先摸到定位键，再从中排向上下两排延伸。
 const letters = [...'FJDKSLAGHRUEIWOQPTYVMCXZNB'];
-const spellings = blends.map((item, index) => ({
+const spellings = blends.map((item) => ({
     ...item,
-    index,
     keys: pinyinKeys(item.reading)
 }));
 const symbols = spellings.map((card) => card.symbol);

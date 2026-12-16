@@ -12,11 +12,15 @@ test('定位键开始的 26 封信覆盖全部指法，拼音两组图卡不缺�
     for (const key of letters.keys) assert.ok(fingerFor(key));
     assert.equal(fingerFor('F'), '左手食指');
     assert.equal(fingerFor('J'), '右手食指');
-    assert.equal(new Set(copy.keys).size, 24);
+    assert.equal(new Set(copy.keys).size, 48);
     assert.deepEqual(copy.keys, spell.keys);
     copy.keys.forEach((key, index) => {
         assert.equal(mail[key].index, index);
-        assert.match(mail[key].keys, /^[A-Z]{2,4}$/);
+        assert.equal(mail[key].word[0], key);
+        assert.ok(mail[key].sentence);
+        assert.equal(new Set(mail[key].choices).size, 3);
+        assert.ok(mail[key].choices.includes(mail[key].final));
+        assert.match(mail[key].keys, /^[A-Z]{2,5}$/);
     });
 });
 

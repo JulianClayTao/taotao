@@ -81,3 +81,18 @@ test('图卡挑战记录不会解锁故事步骤，也不会覆盖原有印章',
     assert.equal(saveLesson('nature', progress), true);
     assert.deepEqual(readLesson('nature', natureChapters).progress, progress);
 });
+
+test('六册诗集每册有四幅不同的画，补句和诗意逐句对应', () => {
+    assert.equal(collections.length, 6);
+    const pictures = new Set();
+    for (const { poems } of collections) {
+        assert.equal(poems.length, 4);
+        for (const poem of poems) {
+            assert.equal(poem.lines.length, 4);
+            assert.equal(poem.notes.length, 4);
+            pictures.add(poem.scene);
+        }
+        for (let i = 1; i < 4; i++) assert.equal(new Set(poems.map((p) => p.lines[i])).size, 4);
+    }
+    assert.equal(pictures.size, 24);
+});

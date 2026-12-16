@@ -119,14 +119,20 @@
                     :max="chapter.keys.length"
                     aria-label="本组已寄"
                 ></progress>
-                <div class="stamps">
+                <WordBooks
+                    v-if="card"
+                    :index="card.index"
+                    @select="postAction.open(book.active, chapter.keys[$event])"
+                />
+                <div class="stamps" :class="{ illustrated: card }">
                     <button
-                        v-for="key in chapter.keys"
+                        v-for="key in stamps"
                         :key="key"
                         :aria-current="key === section.at ? 'step' : undefined"
                         :aria-label="key + (section.stars.includes(key) ? ' 已寄' : ' 待寄')"
                         @click="postAction.open(book.active, key)"
                     >
+                        <WordPicture v-if="card" :index="mail[key].index" />
                         {{ key }}<i v-if="section.stars.includes(key)" aria-hidden="true">✓</i>
                     </button>
                 </div>
@@ -139,9 +145,11 @@
     import { ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
 
     import LessonToy from './LessonToy.vue';
+    import WordBooks from './WordBooks.vue';
     import LessonFrame from './LessonFrame.vue';
     import WordPicture from './WordPicture.vue';
 
+    import { wordPage } from '@/config/pinyin';
     import { mail, rows, deliveries } from '@/config/typing';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
     import { useLessonProgress } from '@/hooks/useLessonProgress';
@@ -163,6 +171,10 @@
     const mistake = ref('');
     const ready = computed(() => wide.value && mouse.value);
     const card = computed(() => mail[section.value.at]);
+    const stamps = computed(() => {
+        if (!card.value) return chapter.value.keys;
+        return wordPage(card.value.index).map((item) => item.symbol);
+    });
     const target = computed(() => card.value?.keys ?? section.value.at);
     const complete = computed(() => typed.value === target.value.length);
     const showAnswer = computed(() => book.active !== 'spell' || hint.value || complete.value);
@@ -189,6 +201,7 @@
     });
     const tip = computed(() => {
         if (!card.value) return '摸摸 F 和 J 上的小凸点，放好两只食指。';
+        if (complete.value) return card.value.sentence;
         if (target.value.includes('V')) return '输入拼音时，ü 用 V 键。';
         return '只打拼音字母，不用打声调。';
     });
@@ -227,7 +240,7 @@
         },
 
         listen() {
-            voiceAction.play(card.value.word);
+            voiceAction.play(complete.value ? card.value.sentence : card.value.word);
             postAction.focus();
         },
 
@@ -468,7 +481,7 @@
                     span {
                         display: grid;
                         place-items: center;
-                        width: min(6.7cqw, 28cqh);
+                        width: min(5.6cqw, 28cqh);
                         aspect-ratio: 1;
                         border-radius: 18%;
                         background: #dceaf3;
@@ -548,7 +561,32 @@
                 height: 8px;
                 accent-color: #1e886b;
             }
+            .word-books {
+                margin: 0;
+            }
             .stamps {
+                &.illustrated {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    button {
+                        container-type: size;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        justify-content: center;
+                        svg {
+                            width: min(76cqw, 60cqh);
+                            height: min(76cqw, 60cqh);
+                        }
+                        @media (max-height: 650px) {
+                            flex-direction: row;
+                            gap: 4px;
+                            svg {
+                                width: min(50cqw, 72cqh);
+                                height: min(50cqw, 72cqh);
+                            }
+                        }
+                    }
+                }
                 display: grid;
                 grid-template-columns: repeat(5, minmax(0, 1fr));
                 grid-auto-rows: minmax(0, 1fr);

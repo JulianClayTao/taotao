@@ -6,7 +6,7 @@
         aria-hidden="true"
         class="painting-scene"
     >
-        <image :href="art" width="1254" height="1254" />
+        <image :href="row < 4 ? art : landscape" width="1254" :height="row < 4 ? 1254 : 627" />
         <g v-if="!thumb" :key="line" :transform="'translate(' + left + ' ' + top + ')'">
             <g v-if="scene === 'snow'" fill="white">
                 <circle
@@ -20,7 +20,11 @@
                 />
             </g>
             <g
-                v-else-if="['goose', 'lotus', 'boat', 'river', 'tower'].includes(scene)"
+                v-else-if="
+                    ['goose', 'lotus', 'boat', 'river', 'tower', 'dawn', 'island', 'sail'].includes(
+                        scene
+                    )
+                "
                 fill="none"
                 stroke="#fffff0"
                 stroke-width="1.8"
@@ -36,7 +40,21 @@
                     ry="6"
                 />
             </g>
-            <g v-else-if="['bird', 'kite', 'wind', 'mist'].includes(scene)" fill="#ed8b83">
+            <g
+                v-else-if="
+                    [
+                        'bird',
+                        'kite',
+                        'wind',
+                        'mist',
+                        'willow',
+                        'oriole',
+                        'farewell',
+                        'maple'
+                    ].includes(scene)
+                "
+                fill="#ed8b83"
+            >
                 <path
                     v-for="i in 7"
                     :key="i"
@@ -63,6 +81,7 @@
     import { computed } from 'vue';
 
     import art from '@/assets/learning/poems.webp';
+    import landscape from '@/assets/learning/morePoems.webp';
 
     const props = defineProps({
         scene: { type: String, required: true },
@@ -73,11 +92,13 @@
         ['goose', 'bird', 'lotus', 'boat'],
         ['tower', 'falls', 'snow', 'woods'],
         ['moon', 'river', 'temple', 'mist'],
-        ['farm', 'harvest', 'wind', 'kite']
+        ['farm', 'harvest', 'wind', 'kite'],
+        ['willow', 'swallow', 'oriole', 'maple'],
+        ['dawn', 'farewell', 'island', 'sail']
     ];
     const row = computed(() => rows.findIndex((items) => items.includes(props.scene)));
     const left = computed(() => rows[row.value].indexOf(props.scene) * 313.5 + 3);
-    const top = computed(() => row.value * 313.5 + 3);
+    const top = computed(() => (row.value % 4) * 313.5 + 3);
     const view = computed(() => [left.value, top.value, 307, 307].join(' '));
 </script>
 <style scoped lang="scss">
