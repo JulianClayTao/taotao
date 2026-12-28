@@ -1,13 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-import { createTableKeys } from './tableKeys.js';
 import { addTableCabinet } from './tableCabinet.js';
 import { tileSize } from '../../config/mahjongTable.js';
 import { meldTiles, WALL_SIDES, HONOR_SIDES } from '../../utils/mahjong/tiles.js';
 import { updateDial, readTableTheme } from '../../utils/mahjong/tableArt.js';
 import feltUrl from '@/assets/mahjong/wovenFelt.webp';
-import roomUrl from '@/assets/mahjong/arcadeRoom.webp';
 import backUrl from '@/assets/mahjong/enamelBack.webp';
 
 const MAX_RENDER_PIXELS = 6_000_000;
@@ -43,8 +41,12 @@ function makeDieMaterials() {
 }
 
 // 从玩家座位看向桌心，牌墙、手牌和副露使用同一套实体尺寸。
-export function createTable(container, art, pick, controls) {
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+export function createTable(container, art, pick) {
+    const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'low-power'
+    });
     container.append(renderer.domElement);
     const scene = new THREE.Scene();
     const theme = readTableTheme(container);
@@ -52,8 +54,8 @@ export function createTable(container, art, pick, controls) {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 160);
-    scene.add(new THREE.HemisphereLight(0xf4f5ff, theme.line, 1.4));
-    const rim = new THREE.DirectionalLight(0x82d6ed, 0.95);
+    scene.add(new THREE.HemisphereLight(0xfff8ea, theme.line, 1.85));
+    const rim = new THREE.DirectionalLight(0xffdfa8, 1.05);
     rim.position.set(4, 3, -7);
     scene.add(rim);
     const light = new THREE.DirectionalLight(0xf4f8ff, 2.15);
@@ -78,7 +80,6 @@ export function createTable(container, art, pick, controls) {
         resources.add(item);
         return item;
     };
-    const renderKeys = createTableKeys(controls, keep, theme);
     let disposed = false;
     const loader = new THREE.TextureLoader();
     const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -404,15 +405,19 @@ export function createTable(container, art, pick, controls) {
                 sparks.instanceMatrix.needsUpdate = true;
             }
         }
-        halo.visible = ['win', 'pong', 'kong'].includes(event?.kind) && age < 1.3;
+        const celebration =
+            event?.kind === 'win' || event?.kind === 'pong' || event?.kind === 'kong';
+        halo.visible = celebration && age < 1.3;
         if (halo.visible) {
             halo.scale.setScalar(1 + age * 2.5);
             halo.material.opacity = Math.max(0, 1 - age / 1.3);
             halo.position.y = 0.12;
         }
         renderer.render(scene, camera);
-        renderKeys(renderer);
-        if (game && age < 1.35) frame = requestAnimationFrame(paint);
+        // 发牌、弃牌和亮牌各有自己的结束点，摸牌和选择手牌只需绘制一次。
+        const dealing = deal && progress < 1;
+        const dropping = event?.kind === 'discard' && age < 1 / 3;
+        if (dealing || dropping || halo.visible) frame = requestAnimationFrame(paint);
     }
     function refresh() {
         cancelAnimationFrame(frame);
@@ -431,7 +436,7 @@ export function createTable(container, art, pick, controls) {
         // 提高俯角优先展示牌河；允许近端桌裙出画，四家牌面始终保留。
         const elevation = THREE.MathUtils.degToRad(44);
         const headroom = 0.075;
-        // 小桌将操作键放在近桌沿，给键帽留出固定的触控高度。
+        // 小桌将操作键放在近桌沿，为触控留出空间。
         const bottomMargin = w <= 560 ? Math.min(0.27, 58 / h) : 0.025;
         const tableHeight = 1 - headroom - bottomMargin;
         const sin = Math.sin(elevation),
@@ -477,11 +482,6 @@ export function createTable(container, art, pick, controls) {
         const value = picks.get(faces.indexOf(hit.object) + ':' + hit.instanceId);
         if (value !== undefined) pick(value);
     }
-    loadArtwork(roomUrl, (map) => {
-        map.mapping = THREE.EquirectangularReflectionMapping;
-        scene.environment = map;
-        scene.environmentIntensity = 0.65;
-    });
     for (const [url, material] of [
         [feltUrl, felt],
         [backUrl, inlay]
@@ -500,11 +500,6 @@ export function createTable(container, art, pick, controls) {
     renderer.domElement.addEventListener('click', pointer);
     resize();
     return {
-        pressKey() {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(paint);
-        },
-        refresh,
         update(game, selection, suggestion, legalTiles) {
             if (game?.event !== lastEvent) started = performance.now();
             lastEvent = game?.event;

@@ -297,11 +297,11 @@
         right: 8px;
         bottom: 6px;
         z-index: 2;
-        padding: 4px 8px;
+        padding: 6px 9px;
         font-size: 11px;
-        border-radius: 4px;
-        background: #142028e6;
-        color: #f4ecdf;
+        border-radius: min(7px, var(--radius));
+        background: var(--ui-panel);
+        color: var(--ui-text);
         border: 1px solid var(--trim);
         cursor: pointer;
         &[aria-pressed='true'] {
@@ -320,7 +320,7 @@
         grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
         box-shadow:
             0 14px 30px #0007,
-            0 0 0 4px #121b20,
+            0 0 0 4px var(--focus-dark),
             0 0 0 5px var(--trim);
         border-radius: 3px;
         container-type: size;
@@ -341,7 +341,7 @@
             pointer-events: none;
         }
         .rail {
-            stroke: var(--game-ink);
+            stroke: #ffd781;
             stroke-linecap: round;
             stroke-dasharray: 0.17 0.16;
             stroke-width: 0.085;
@@ -637,7 +637,7 @@
                 z-index: 2;
                 border-radius: 50%;
                 border: 2px solid #ffdc83;
-                animation: sonar 1.6s ease-out infinite;
+                animation: sonar 1.6s ease-out 2;
                 pointer-events: none;
             }
             .shock {

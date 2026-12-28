@@ -201,7 +201,7 @@
             background: linear-gradient(
                 155deg,
                 color-mix(in srgb, var(--ui-raised) 86%, transparent),
-                #0b1522ef
+                var(--ui-base)
             );
             box-shadow:
                 0 7px 20px #060e1777,
@@ -234,7 +234,7 @@
                 position: absolute;
                 inset: 4px;
                 border: 2px solid #ffdc83;
-                animation: seat-glow 1.5s ease-out infinite;
+                animation: seat-glow 1.5s ease-out 2;
                 pointer-events: none;
             }
             .shock {
@@ -242,12 +242,12 @@
             }
             em.link {
                 color: #112821;
-                background: #90ffea;
+                background: var(--game-ink);
             }
             &.linked,
             &.reference {
-                box-shadow: inset 0 0 24px #6cfff05c;
-                border-color: #96f9ec;
+                box-shadow: inset 0 0 24px color-mix(in srgb, var(--game-ink) 20%, transparent);
+                border-color: var(--ui-contact);
             }
             &.active,
             &.lit {
@@ -286,7 +286,7 @@
                 .cell {
                     --banner: #ff926d;
                     height: min(92cqh, 316px);
-                    border-color: color-mix(in srgb, var(--banner) 64%, #23364a);
+                    border-color: color-mix(in srgb, var(--banner) 64%, var(--ui-panel));
                     border-radius: 10px 10px 26% 26% / 10px 10px 12% 12%;
                     background:
                         radial-gradient(
@@ -294,13 +294,13 @@
                             color-mix(in srgb, var(--banner) 39%, transparent),
                             transparent 71%
                         ),
-                        linear-gradient(110deg, #132234cd, #090e1be6);
+                        linear-gradient(110deg, var(--ui-raised), var(--ui-base));
                     box-shadow:
-                        inset 0 0 0 4px #122331a1,
+                        inset 0 0 0 4px var(--ui-base),
                         inset 0 0 0 5px color-mix(in srgb, var(--banner) 30%, transparent),
                         0 16px 27px #01060975;
                     &:nth-of-type(2) {
-                        --banner: #74d2fc;
+                        --banner: #c6b2e3;
                     }
                     &.active,
                     &.lit {
@@ -308,7 +308,7 @@
                         box-shadow:
                             0 0 0 2px var(--ui-base),
                             0 0 0 3px var(--game-ink),
-                            inset 0 0 32px #8df9ea45;
+                            inset 0 0 32px #ffdf8a45;
                     }
                     .portrait {
                         width: min(31cqw, 38cqh, 141px);

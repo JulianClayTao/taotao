@@ -218,7 +218,7 @@
         position: relative;
         flex: none;
         z-index: 2;
-        background: linear-gradient(140deg, var(--surface), var(--ui-panel));
+        background: var(--ui-panel);
         border-top: 1px solid var(--trim);
         padding: 8px 12px 11px;
         color: var(--ui-text);
@@ -229,8 +229,8 @@
             justify-content: center;
             gap: 5px;
             border: 1px solid var(--ui-line);
-            border-radius: 5px;
-            min-height: 35px;
+            border-radius: min(8px, var(--radius));
+            min-height: 38px;
             padding: 5px 8px;
             color: var(--ui-text);
             background: var(--ui-raised);
@@ -254,17 +254,17 @@
             &.auto[aria-pressed='true'] {
                 background: var(--game-ink);
                 border-color: transparent;
-                color: #121b21;
+                color: var(--ui-on-accent);
                 font-weight: 700;
                 &:hover:not(:disabled) {
-                    color: #121b21;
+                    color: var(--ui-on-accent);
                     filter: brightness(1.12);
                 }
             }
             &.hints[aria-pressed='true'] {
-                color: #ffe194;
-                border-color: #a1864f;
-                background: #352f24;
+                color: var(--ui-contact);
+                border-color: var(--ui-line);
+                background: var(--ui-selected);
             }
             svg {
                 width: 16px;
@@ -330,13 +330,13 @@
             justify-content: flex-start;
             text-align: left;
             border-color: transparent;
-            background: linear-gradient(90deg, #ffdc8311, transparent 75%);
+            background: linear-gradient(90deg, var(--ui-selected), transparent 75%);
             &:disabled {
                 opacity: 1;
             }
             .spark,
             strong {
-                color: #ffe194;
+                color: var(--ui-contact);
                 flex-shrink: 0;
                 max-width: 55%;
                 overflow-wrap: anywhere;
@@ -375,7 +375,7 @@
         }
         p {
             margin: 6px 0 0;
-            color: #ffc096;
+            color: var(--ui-contact);
         }
         @container (max-width: 740px) {
             .switches button {

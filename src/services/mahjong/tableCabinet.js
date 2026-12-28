@@ -99,23 +99,6 @@ export function addTableCabinet(scene, theme, keep, { dial = true, floorShadow =
     rail.castShadow = rail.receiveShadow = true;
     scene.add(rail);
 
-    const contacts = new THREE.InstancedMesh(
-        keep(new THREE.BoxGeometry(0.18, 0.22, 0.025)),
-        keep(
-            new THREE.MeshStandardMaterial({
-                color: theme.contact,
-                metalness: 0.45,
-                roughness: 0.37
-            })
-        ),
-        10
-    );
-    const matrix = new THREE.Matrix4();
-    for (let i = 0; i < contacts.count; i++) {
-        contacts.setMatrixAt(i, matrix.makeTranslation((i - 4.5) * 0.27, -0.67, length / 2 + 0.03));
-    }
-    scene.add(keep(contacts));
-
     if (!floorShadow) return rail;
     const floor = new THREE.Mesh(
         keep(new THREE.PlaneGeometry(130, 130)),

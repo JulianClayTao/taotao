@@ -1,7 +1,13 @@
 <template>
     <!-- 玩家座位视角、各家方位和动作提示 -->
-    <div class="table">
-        <div ref="surface" class="surface" role="img" aria-label="四人三维麻将牌桌"></div>
+    <div class="table" :class="{ planar: error && round }">
+        <div
+            ref="surface"
+            class="surface"
+            role="img"
+            :aria-hidden="!!error"
+            aria-label="四人三维麻将牌桌"
+        ></div>
         <span
             v-for="(name, seat) in SEATS"
             :key="name"
@@ -16,7 +22,13 @@
         <!-- 无 WebGL 时展示同一局的公开牌河、副露和自己的手牌 -->
         <div v-if="error && round" class="flat-table" aria-label="平面麻将牌桌">
             <div v-for="(p, seat) in round.players" :key="seat">
-                <b>{{ SEATS[seat] }}</b>
+                <b
+                    >{{ SEATS[seat] }}
+                    <template v-if="seat === round.dealer"> · 庄</template>
+                    <template v-if="p.won"> · 已胡</template>
+                    <template v-else-if="p.missing != null"> · 缺{{ SUITS[p.missing] }}</template>
+                    <template v-if="seat === round.actor"> · 行牌中</template>
+                </b>
                 <span v-if="p.melds.length"
                     >副露 ·
                     {{
@@ -68,20 +80,7 @@
         </div>
 
         <!-- 桌面操作独立于画布，键盘和触屏均可响应 -->
-        <div
-            ref="controls"
-            class="controls"
-            @pointerdown.capture="keyAction.press"
-            @pointerup.capture="keyAction.press"
-            @pointercancel.capture="keyAction.press"
-            @pointerleave="keyAction.press"
-            @keydown.enter.capture="keyAction.press"
-            @keydown.space.capture="keyAction.press"
-            @keyup.space.capture="keyAction.press"
-            @click.capture="keyAction.press"
-        >
-            <slot name="actions" :modeled="!error" :refresh="keyAction.refresh"></slot>
-        </div>
+        <slot name="actions"></slot>
     </div>
 </template>
 <script setup>
@@ -98,7 +97,6 @@
         allowed: { type: Array, default: null }
     });
     const surface = ref(null);
-    const controls = ref(null);
     const error = ref('');
     let table;
     const emit = defineEmits(['pick']);
@@ -119,27 +117,13 @@
     );
     onMounted(() => {
         try {
-            table = createTable(
-                surface.value,
-                props.art,
-                (tile) => emit('pick', tile),
-                controls.value
-            );
+            table = createTable(surface.value, props.art, (tile) => emit('pick', tile));
             table.update(props.round, props.selected, props.recommended, props.allowed);
         } catch {
             error.value = '此设备无法绘制 3D 牌桌，可在「回合操作」中选牌并出牌。';
         }
     });
     onBeforeUnmount(() => table?.dispose());
-
-    const keyAction = {
-        press() {
-            table?.pressKey();
-        },
-        refresh() {
-            table?.refresh();
-        }
-    };
 </script>
 <style scoped lang="scss">
     .table {
@@ -149,17 +133,18 @@
         height: 100%;
         overflow: hidden;
         background: var(--ui-backdrop);
-        .controls {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-        }
         .surface {
+            // 材质中的木框和铜饰色独立于浅色茶室界面。
+            --ui-base: #113e34;
+            --ui-panel: #1c4d43;
+            --ui-raised: #4c3023;
+            --ui-line: #745036;
+            --ui-muted: #d7e7d4;
+            --ui-contact: #ffc764;
+            --ui-accent: #a1eac3;
             position: absolute;
             inset: 0;
-            background:
-                linear-gradient(rgb(6 17 26 / 22%), rgb(6 17 26 / 12%) 55%, rgb(6 17 26 / 26%)),
-                url('@/assets/mahjong/arcadeHall.webp') 18% top / cover no-repeat;
+            background: url('@/assets/mahjong/teaRoom.webp') center top / cover;
             :deep(canvas) {
                 display: block;
                 width: 100%;
@@ -173,7 +158,7 @@
             border-radius: 3px;
             background: var(--ui-panel);
             color: var(--ui-muted);
-            box-shadow: inset 0 -2px var(--ui-base);
+            box-shadow: 0 2px 6px #2e201533;
             font-size: 12px;
             pointer-events: none;
             &.active {
@@ -208,21 +193,40 @@
             left: 1%;
             top: 48%;
         }
+        &.planar .seat {
+            display: none;
+        }
+        &.planar :slotted(.table-actions) {
+            bottom: 6px;
+        }
         .flat-table {
             position: absolute;
-            inset: 8% 13% 20%;
+            inset: 8% 8% 84px;
             display: grid;
-            gap: 4px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
             align-content: start;
+            @container (max-width:560px) {
+                inset: 6px 6px 62px;
+                grid-template-columns: minmax(0, 1fr);
+            }
             overflow: auto;
             background: var(--ui-panel);
             border: 1px solid var(--ui-line);
             border-radius: 6px;
             padding: 8px;
             font-size: 12px;
-            div {
+            > div {
                 display: grid;
-                gap: 2px;
+                gap: 4px;
+                align-content: start;
+                background: var(--ui-raised);
+                border-radius: 6px;
+                padding: 6px;
+                &:first-child {
+                    grid-column: 1/-1;
+                    background: var(--ui-selected);
+                }
             }
             .flat-rack {
                 display: flex;
@@ -232,8 +236,10 @@
                     color: var(--ui-text);
                     border: 1px solid var(--ui-line);
                     border-radius: 3px;
-                    background: var(--ui-base);
-                    padding: 3px 5px;
+                    background: var(--ui-panel);
+                    min-height: 36px;
+                    min-width: 36px;
+                    padding: 4px 6px;
                     cursor: pointer;
                     &.recommended {
                         color: var(--ui-contact);
@@ -274,7 +280,8 @@
             display: grid;
             justify-items: center;
             min-width: 74px;
-            background: radial-gradient(ellipse, var(--ui-selected), transparent 75%);
+            background: var(--ui-panel);
+            box-shadow: 0 3px 10px #2417042e;
             animation: seal 1.6s both;
             small {
                 font-size: 12px;

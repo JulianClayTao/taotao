@@ -100,25 +100,23 @@ export function riverBank(c, unit) {
     c.restore();
 }
 
-export function neonLines(c, width, height, unit) {
+// 只在盘角镶嵌花瓣，交点、星位与坐标留给落子提示。
+export function blossomInlay(c, width, height) {
     c.save();
-    wash(c, width, height, '#006d7d44', '#03091dd9');
-    c.strokeStyle = '#56eaff69';
-    c.lineWidth = 3;
-    // 四角光轨留在刻度以内，不绘进棋格。
-    for (const x of [0, width])
-        for (const y of [0, height]) {
+    c.fillStyle = '#a24947';
+    for (const x of [19, width - 19]) {
+        for (const y of [19, height - 19]) {
             c.save();
             c.translate(x, y);
-            c.scale(x ? -1 : 1, y ? -1 : 1);
-            c.beginPath();
-            c.moveTo(11, unit * 2.8);
-            c.lineTo(11, unit * 0.47);
-            c.lineTo(unit * 0.47, 11);
-            c.lineTo(unit * 2.8, 11);
-            c.stroke();
+            for (let i = 0; i < 5; i++) {
+                c.rotate((Math.PI * 2) / 5);
+                c.beginPath();
+                c.ellipse(0, -9, 4, 7, 0, 0, Math.PI * 2);
+                c.fill();
+            }
             c.restore();
         }
+    }
     c.restore();
 }
 
@@ -129,8 +127,8 @@ export function councilSeal(c, width, height, accent, village) {
         c,
         width,
         height,
-        village ? '#7353ad72' : '#1b5b5e7a',
-        village ? '#070a21ba' : '#040f1daf'
+        village ? '#7353ad72' : '#9039237a',
+        village ? '#070a21ba' : '#240f0eaf'
     );
     c.translate(width / 2, height / 2);
     c.scale(1, height / width);

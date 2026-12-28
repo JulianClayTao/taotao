@@ -1,0 +1,99 @@
+// 牌面贴图直接读取这组纯色。棋局背景与按钮只在各自的工作区内生效。
+@mixin colors($base, $panel, $raised, $line, $text, $muted, $accent, $contact) {
+    --ui-base: #{$base};
+    --ui-panel: #{$panel};
+    --ui-raised: #{$raised};
+    --ui-line: #{$line};
+    --ui-text: #{$text};
+    --ui-muted: #{$muted};
+    --ui-accent: #{$accent};
+    --ui-contact: #{$contact};
+}
+
+@mixin tabletop {
+    color-scheme: light;
+    --ui-on-accent: #fffdf7;
+    --ui-selected: color-mix(in srgb, var(--ui-accent) 10%, var(--ui-panel));
+    --game-ink: var(--ui-accent);
+    --trim: var(--ui-line);
+    --surface: var(--ui-panel);
+    --radius: 10px;
+    --title-font: 'STSong', 'Songti SC', 'SimSun', serif;
+    --focus-light: color-mix(in srgb, var(--ui-panel) 66%, var(--ui-accent));
+    --focus-dark: color-mix(in srgb, var(--ui-accent) 45%, #241d1c);
+    --ui-backdrop: var(--ui-base);
+    font:
+        15px/1.5 'Microsoft YaHei',
+        system-ui,
+        sans-serif;
+    background: var(--ui-base);
+    color: var(--ui-text);
+    scrollbar-color: var(--ui-line) transparent;
+    accent-color: var(--game-ink);
+    button,
+    select,
+    summary {
+        cursor: pointer;
+    }
+    button:disabled,
+    select:disabled {
+        cursor: default;
+    }
+    button,
+    select {
+        font: inherit;
+    }
+    :is(button, select, summary, a):focus-visible {
+        outline: 2px solid var(--ui-accent);
+        outline-offset: 2px;
+    }
+}
+
+@mixin boards {
+    @include tabletop;
+    &.layout-xiangqi {
+        @include colors(#f3e9d8, #fffcf3, #fffaf0, #dcc7ad, #44291f, #7a5b49, #9b3727, #975014);
+        --radius: 6px;
+    }
+    &.layout-go {
+        @include colors(#e6eee9, #fbfcf7, #fffffb, #c4d6ce, #193d37, #526b64, #196656, #8d5827);
+    }
+    &.layout-gomoku {
+        @include colors(#f9ecea, #fffaf6, #fffefd, #e7c9c9, #4b2b36, #825763, #a43657, #944522);
+        --title-font: 'Microsoft YaHei', sans-serif;
+        --radius: 14px;
+    }
+    &.layout-junqi {
+        @include colors(#e4e6d9, #faf9ee, #fffef6, #c3c9b4, #233529, #526149, #3b653b, #8d4b0d);
+        --radius: 5px;
+        --title-font: 'Microsoft YaHei', sans-serif;
+        background-image:
+            linear-gradient(#4a562409 1px, transparent 1px),
+            linear-gradient(90deg, #4a562409 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+    &.layout-chess,
+    &.layout-kingdoms,
+    &.layout-werewolf {
+        --ui-on-accent: var(--ui-base);
+        --focus-light: var(--ui-raised);
+        --focus-dark: var(--ui-base);
+        color-scheme: dark;
+    }
+    &.layout-chess {
+        @include colors(#151e30, #202c41, #2b394e, #425168, #fff9e9, #c0cad9, #f0ce8a, #b9d5fc);
+        --radius: 8px;
+    }
+    &.layout-kingdoms {
+        @include colors(#201416, #32201e, #452b24, #76503b, #ffefcf, #e0c5a8, #ffce7f, #ffad85);
+        --radius: 5px;
+    }
+    &.layout-werewolf {
+        @include colors(#18162c, #262441, #353255, #504c78, #f6f3ff, #c8c6e4, #cdbaff, #ffd499);
+        --radius: 15px;
+        &.daylight {
+            @include colors(#292436, #392e42, #49394b, #705769, #fff5de, #e0cfd4, #ffda98, #ffb8a3);
+            --day-wash: linear-gradient(#ffe1ac55, #d7aba320);
+        }
+    }
+}

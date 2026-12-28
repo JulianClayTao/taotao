@@ -251,7 +251,7 @@
                     width: 100%;
                     accent-color: var(--game-ink);
                     &::-webkit-meter-bar {
-                        background: #0c1824;
+                        background: var(--ui-panel);
                         border: none;
                     }
                     &::-webkit-meter-optimum-value {
@@ -267,33 +267,33 @@
             display: flex;
             flex-wrap: wrap;
             column-gap: 8px;
-            background: #0b141f8c;
-            border-left: 2px solid #ffcb80;
-            color: #ffd695;
+            background: var(--ui-panel);
+            border-left: 2px solid var(--ui-contact);
+            color: var(--ui-contact);
             padding: 5px 7px;
             justify-content: space-between;
             .value {
                 font-variant-numeric: tabular-nums;
-                color: #ffc387;
+                color: var(--ui-contact);
                 &.met {
-                    color: #9aead2;
+                    color: var(--game-ink);
                 }
             }
             span {
                 flex-basis: 100%;
-                color: #f3e8d4;
+                color: var(--ui-text);
             }
         }
         .meters {
             display: grid;
             gap: 4px;
             > div {
-                --light: #b7ccee;
+                --light: var(--ui-muted);
                 display: grid;
                 grid-template-columns: 54px 1fr max-content;
                 align-items: center;
                 gap: 8px;
-                color: #d5dfec;
+                color: var(--ui-muted);
                 &.local {
                     --light: var(--game-ink);
                     color: var(--light);

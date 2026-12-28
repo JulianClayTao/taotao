@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-import { buildGameRoom } from './gameRoom.js';
 import { createSkillStage } from './skillStage.js';
 import { createMoveEffects } from './moveEffects.js';
 import { createTablePieces } from './tablePieces.js';
@@ -48,6 +47,7 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         suggestion,
         fast = false,
         frame = 0,
+        cameraFrame = 0,
         lastSerial,
         inspection,
         lastPick = [],
@@ -79,14 +79,10 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         gomoku: 50
     }[id];
     renderer.setClearColor(0, 0);
-    const room = new THREE.Group();
-    scene.add(room);
-    room.visible = false;
-    let furnished = false;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     root.add(handGroup);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    const buffer = new THREE.Vector2();
     host.appendChild(renderer.domElement);
     scene.add(root);
     root.add(pieces, marks);
@@ -239,7 +235,14 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         const width = Math.max(1, host.clientWidth),
             height = Math.max(1, host.clientHeight),
             aspect = width / height;
-        renderer.setSize(width, height, false);
+        // 拖动和复位只改变投影，尺寸相同的画布不重复分配缓冲区。
+        const budget = Math.max(1, Math.sqrt(4_000_000 / (width * height)));
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.8, budget);
+        renderer.getSize(buffer);
+        if (buffer.x !== width || buffer.y !== height || renderer.getPixelRatio() !== ratio) {
+            renderer.setDrawingBufferSize(width, height, ratio);
+        }
+
         let angle = elevation;
         if (snapshot?.four || (id === 'go' && w > 9)) angle = 52;
         if (id === 'junqi' && w === 5) angle = 68;
@@ -274,12 +277,9 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
     }
 
     function base() {
-        // 机身内坡每侧约占 0.89 个模型单位。按内径缩放，避免大棋盘的坐标被遮住。
+        // 桌沿内坡每侧约占 0.89 个模型单位。按内径缩放，避免大棋盘的坐标被遮住。
         widthWithRim = social ? w + 1.05 : (w * cabinetSize.width) / (cabinetSize.width - 1.72);
         heightWithRim = social ? h + 0.95 : (h * cabinetSize.length) / (cabinetSize.length - 1.72);
-        const span = Math.max(w, h);
-        const baseHeight = (2.47 * span) / 11 - 0.63;
-        const baseY = -0.63 - baseHeight / 2;
         if (id === 'werewolf') {
             const rim = disc(root, 0, -0.15, 0, 1, 0.35, mat('#59485f'));
             rim.scale.set(w / 2 + 0.18, 0.35, h / 2 + 0.18);
@@ -296,8 +296,6 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
             boardPlane.receiveShadow = true;
             const apron = disc(root, 0, -0.65, 0, 1, 1, mat('#352b39'));
             apron.scale.set(w / 2, 0.85, h / 2);
-            const support = disc(room, 0, baseY, 0, 1, baseHeight, mat('#352b39'));
-            support.scale.set(w * 0.43, baseHeight, h * 0.43);
             resize();
             return;
         }
@@ -312,13 +310,11 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
             cabinet,
             theme ?? {
                 ...railColors[id],
-                accent: game.accent,
-                contact: '#c39a66'
+                accent: game.accent
             },
             keep,
             { dial: false, floorShadow: false }
         );
-        box(room, 0, baseY, 0, w - 0.65, baseHeight, h - 0.55, mat(theme?.base ?? '#352e2d'));
         boardPlane = face(
             root,
             0,
@@ -775,6 +771,15 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         }, 380);
     }
 
+    // 同一帧内可能收到多次触控移动，只投影最后一个视角。
+    function queueCamera() {
+        if (cameraFrame) return;
+        cameraFrame = requestAnimationFrame(() => {
+            cameraFrame = 0;
+            resize();
+        });
+    }
+
     function pointerMove(e) {
         if (!drag || drag.id !== e.pointerId || !w) return;
         const dx = e.clientX - drag.x,
@@ -785,13 +790,13 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         if (crop) {
             crop.x = drag.centerX - (dx * 2) / (host.clientWidth * crop.scale);
             crop.y = drag.centerY + (dy * 2) / (host.clientHeight * crop.scale);
-            resize();
+            queueCamera();
             return;
         }
         const yawLimit = id === 'kingdoms' ? 0.22 : 0.37;
         yaw = THREE.MathUtils.clamp(drag.yaw - dx * 0.003, -yawLimit, yawLimit);
         pitchOffset = THREE.MathUtils.clamp(drag.pitch + dy * 0.09, -5, 11);
-        resize();
+        queueCamera();
     }
 
     function pointerEnd(e) {
@@ -845,6 +850,7 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         disposed = true;
         cancelHold();
         moves?.dispose();
+        cancelAnimationFrame(cameraFrame);
         observer.disconnect();
         cancelAnimationFrame(frame);
         canvas.removeEventListener('pointerup', pointerEnd);
@@ -865,16 +871,6 @@ export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, o
         dispose,
         showCue,
         hitAt,
-        setStudio(enabled) {
-            // 原街机房按需搭建。切换场景不重开对局，也不重置相机和正在播放的技能。
-            if (enabled && !furnished) {
-                buildGameRoom(room, game, Math.max(w, h), keep, draw, theme);
-                furnished = true;
-            }
-            room.visible = enabled;
-            renderer.setClearColor(theme?.base ?? '#24232a', enabled ? 1 : 0);
-            draw();
-        },
         setZoom(enlarged, focusIndex) {
             drag = null;
             if (enlarged) {

@@ -5,6 +5,7 @@ const games = [
         legend: 'stratagem',
         family: 'cards',
         scene: '赤壁烽火',
+        report: '军帐 · 武将与阵营',
         feature: 'siege',
         modes: [
             { id: 'identity', name: '五人身份', text: '主忠反内 · 经典博弈' },
@@ -39,6 +40,7 @@ const games = [
         legend: 'patrol',
         family: 'speech',
         scene: '雾隐月城',
+        report: '月城 · 我的身份',
         feature: 'eclipse',
         modes: [
             { id: 'village', name: '九人村庄', text: '预言家、女巫、猎人' },
@@ -75,6 +77,7 @@ const games = [
         legend: 'crossing',
         family: 'pieces',
         scene: '楚河雄关',
+        report: '楚河汉界 · 双方兵力',
         feature: 'covered',
         modes: [
             { id: 'standard', name: '标准对局', text: '红先黑后 · 全子对弈' },
@@ -108,6 +111,7 @@ const games = [
         legend: 'raid',
         family: 'pieces',
         scene: '雾岚铁道',
+        report: '前线 · 已知兵力',
         feature: 'front',
         modes: [
             { id: 'flip', name: '翻棋', text: '随机布阵 · 翻子定阵营' },
@@ -145,6 +149,7 @@ const games = [
         legend: 'summit',
         family: 'pieces',
         scene: '极光王城',
+        report: '王城 · 在场棋子',
         feature: 'checks',
         modes: [
             { id: 'standard', name: '标准对局', text: '白先黑后 · 自由用时' },
@@ -180,7 +185,8 @@ const games = [
         id: 'gomoku',
         legend: 'six',
         family: 'stones',
-        scene: '霓虹五曜',
+        scene: '樱桥春色',
+        report: '连珠 · 盘面子数',
         feature: 'pairsCapture',
         modes: [
             { id: 'free', name: '自由五子', text: '双方连五或长连即胜' },
@@ -192,8 +198,8 @@ const games = [
         ],
         name: '五子棋',
         edition: '夹珠 / 禁手 / 交换',
-        en: 'NEON FIVE',
-        accent: '#69e6ef',
+        en: 'BLOSSOM FIVE',
+        accent: '#d08083',
         command: '落点',
         log: '落子轨迹',
         guide: [
@@ -218,6 +224,7 @@ const games = [
         legend: 'liberty',
         family: 'stones',
         scene: '松风听瀑',
+        report: '黑白 · 盘面子数',
         feature: 'race',
         modes: [
             { id: 'standard', name: '分先对局', text: '九路、十三路、十九路' },

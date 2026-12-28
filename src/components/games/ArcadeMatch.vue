@@ -8,24 +8,13 @@
         :class="[
             'layout-' + game.id,
             { expanded: snapshot?.four || snapshot?.cols >= 13 || (social && snapshot?.cols >= 8) },
-            { scenic: !prefs.studio, siege: !!snapshot?.siege },
-            { tallied: !!snapshot?.tally, deploying: !!snapshot?.preparing },
+            { siege: !!snapshot?.siege },
             { upright: snapshot?.rotated && upright },
             { daylight: game.id === 'werewolf' && snapshot && !snapshot.night }
         ]"
-        :style="{
-            '--game-ink': game.id === 'kingdoms' ? 'var(--ui-accent)' : game.accent,
-            '--scene-art': 'url(' + (prefs.studio ? game.backdrop || game.art : game.panorama) + ')'
-        }"
+        :style="{ '--scene-art': 'url(' + game.panorama + ')' }"
     >
-        <header class="match-banner">
-            <img v-if="game.id === 'kingdoms'" class="banner-cover" :src="game.art" alt="" />
-            <div class="banner-art" aria-hidden="true"></div>
-            <div class="banner-title"
-                ><small>{{ game.en }}</small
-                ><h1>{{ game.name }}</h1
-                ><p>{{ snapshot?.edition || game.edition }}</p></div
-            >
+        <MatchHeader :cover="game.art" :title="game.name" :scene="game.scene">
             <div class="scene-choices">
                 <button
                     v-if="!replay && !practice"
@@ -40,14 +29,14 @@
                 <button
                     class="change-scene"
                     @click="matchAction.toggle('studio')"
-                    :title="prefs.studio ? '切换到' + game.scene : '切换到街机房'"
-                    :aria-label="prefs.studio ? '切换到' + game.scene : '切换到街机房'"
+                    :aria-pressed="prefs.studio"
+                    :title="prefs.studio ? '切换到' + game.scene : '隐藏背景插画'"
                 >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M2 19 9 6l6 13ZM13.5 15l3.5-6 5 10h-7" />
                         <circle cx="17" cy="5" r="2" />
                     </svg>
-                    {{ prefs.studio ? '街机房' : game.scene }}
+                    {{ prefs.studio ? '恢复风景' : '专注模式' }}
                 </button>
             </div>
             <div class="menu">
@@ -69,7 +58,7 @@
                 </template>
                 <button v-else @click="controls.leaveReplay">返回对局</button>
             </div>
-        </header>
+        </MatchHeader>
 
         <!-- 对局视窗与单机控制条 -->
         <section class="arena" :aria-label="game.name + '对局'">
@@ -188,9 +177,6 @@
                         class="finish"
                         :class="[snapshot.outcome, { delayed: impact }]"
                     >
-                        <div class="rays" aria-hidden="true"
-                            ><i v-for="i in 18" :key="i" :style="{ '--i': i }"></i
-                        ></div>
                         <div class="result-box" role="status">
                             <div class="result-heading">
                                 <MoveEmblem
@@ -275,9 +261,10 @@
 
         <!-- 当前身份、轮次和私有提示 -->
         <aside class="situation"
-            ><small>{{ social ? '席位情报' : '对局状态' }}</small
+            ><small>{{ game.report }}</small
             ><h2 aria-live="polite">{{ run.error || snapshot?.status || '正在开局…' }}</h2
             ><b>{{ snapshot?.info }}</b>
+            <BoardBalance v-if="snapshot" :game="game.id" :snapshot="snapshot" :social="social" />
             <MatchObjective
                 v-if="snapshot"
                 :snapshot="snapshot"
@@ -465,7 +452,11 @@
                     entry
                 }}</li>
             </ol>
-            <p v-else>等待首手</p>
+            <div v-else-if="guide.rows.length" class="first-move">
+                <b>{{ guide.rows[0][0] }}</b>
+                <p>{{ guide.rows[0][1] }}</p>
+                <button @click="matchAction.rules">查看完整规则</button>
+            </div>
         </aside>
 
         <!-- 在当前回放进度查看已知信息，冻结时不推进下一条记录 -->
@@ -561,7 +552,9 @@
     import GameTable from './GameTable.vue';
     import SeatIntel from './SeatIntel.vue';
     import MoveEmblem from './MoveEmblem.vue';
+    import MatchHeader from './MatchHeader.vue';
     import PatrolClaim from './PatrolClaim.vue';
+    import BoardBalance from './BoardBalance.vue';
     import SkillPreview from './SkillPreview.vue';
     import ArcadeHistory from './ArcadeHistory.vue';
     import ArcadeJourney from './ArcadeJourney.vue';

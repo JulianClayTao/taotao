@@ -122,6 +122,18 @@ test('国际象棋将死、易位、吃过路兵与四种升变', () => {
     assert.equal(ep.view().board[27], null);
 });
 
+test('五子棋连珠提示只看上一手，斜向连续且不能跨行', () => {
+    const game = gomoku();
+    assert.equal(game.view().connected, 0);
+    for (const target of [14, 65, 15, 81, 16, 97]) {
+        play(game, (a) => a.target === target);
+        if (target === 15) assert.equal(game.view().connected, 1);
+        if (target === 16) assert.equal(game.view().connected, 2);
+    }
+    assert.equal(game.view().connected, 3);
+    assert.deepEqual(game.view().line, []);
+});
+
 test('五子棋电脑能挡必胜点并识别五连', () => {
     const game = gomoku();
     for (const t of [0, 30, 1, 33, 2, 36, 3]) at(game, t);

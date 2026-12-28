@@ -190,7 +190,7 @@
             box-shadow:
                 0 0 15px #fb395b,
                 inset 0 0 24px #df304cb3;
-            animation: heartbeat 1.3s ease-in-out infinite;
+            animation: heartbeat 1.3s ease-in-out 2;
             &.recovering {
                 animation: relief var(--duration) ease-out both;
             }

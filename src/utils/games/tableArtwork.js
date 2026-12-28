@@ -3,7 +3,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { starPoints } from './liberties.js';
 import { seatBadge, pieceGlyph } from './fieldMarks.js';
 import { armyColor, paintArmy } from './armyArtwork.js';
-import { drawGrain, neonLines, riverBank, councilSeal, checkeredStone } from './boardFinish.js';
+import { drawGrain, riverBank, councilSeal, blossomInlay, checkeredStone } from './boardFinish.js';
 import { paintKingdomCard } from './kingdomCardArt.js';
 import { goFiles, boardFiles } from './boardCoordinates.js';
 
@@ -30,7 +30,7 @@ export function boardMap(id, w, h, accent, theme, setup = {}) {
             social = !stone && !five && !east && !army && !west;
         const colors = {
             go: '#dab37e',
-            gomoku: '#102d41',
+            gomoku: '#efd1a3',
             xiangqi: '#e3b280',
             junqi: '#324c40',
             chess: '#4c4640',
@@ -48,10 +48,10 @@ export function boardMap(id, w, h, accent, theme, setup = {}) {
             c.stroke();
         };
         if (west) checkeredStone(c, W, H, unit);
-        if (stone || east) drawGrain(c, W, H);
-        if (five) neonLines(c, W, H, unit);
+        if (stone || east || five) drawGrain(c, W, H);
+        if (five) blossomInlay(c, W, H);
         if (east || stone || five) {
-            const ink = five ? '#5494a8' : '#67442e';
+            const ink = five ? '#874832' : '#67442e';
             for (let y = 0; y < h; y++) line(0, y, w - 1, y, ink);
             for (let x = 0; x < w; x++) {
                 if (east && x > 0 && x < w - 1) {
@@ -81,7 +81,7 @@ export function boardMap(id, w, h, accent, theme, setup = {}) {
                         0,
                         Math.PI * 2
                     );
-                    c.fillStyle = five ? accent : ink;
+                    c.fillStyle = ink;
                     c.fill();
                 }
             }
@@ -90,7 +90,7 @@ export function boardMap(id, w, h, accent, theme, setup = {}) {
         if (social) councilSeal(c, W, H, accent, id === 'werewolf');
         if (stone || five || west) {
             const letters = stone ? goFiles : boardFiles;
-            const ink = five ? '#baf5fc' : '#563b28';
+            const ink = five ? '#653321' : '#563b28';
             // 坐标放在格线和桌沿之间，避免大棋盘边缘的数字被压住。
             const margin = west ? 12 : 21;
             const fontSize = west ? 17 : 25;

@@ -257,6 +257,13 @@ export function createGame(setup = {}) {
     }
 
     function view() {
+        // 只检查上一手穿过的四条线，夹吃后按当前盘面重新计数。
+        const journalState = log.display();
+        const last = journalState.event;
+        let connected = 0;
+        if (last && last.effect !== '换色' && board[last.at] != null) {
+            connected = winningLine(board, last.at, board[last.at], double ? 6 : 5).length;
+        }
         let edition = restricted ? '黑方禁手' : '自由五子棋';
         if (double) edition = '双落连六';
         if (captureMode) edition = '夹珠夺五';
@@ -281,7 +288,8 @@ export function createGame(setup = {}) {
         if (placing()) status = (opener ? '电脑' : '你') + '摆三手 · ' + color(turn);
         if (deciding()) status = (opener ? '你' : '电脑') + '选色';
         return {
-            ...log.display(),
+            ...journalState,
+            connected,
             turn: actor(),
             activeSide: turn,
             edition,

@@ -181,8 +181,8 @@
         max-height: 92dvh;
         border: 1px solid var(--trim);
         border-radius: 10px;
-        background: #101c29;
-        color: #f5f2eb;
+        background: var(--ui-panel);
+        color: var(--ui-text);
         box-shadow: 0 20px 90px #010611a6;
         &[open] {
             display: grid;
@@ -191,7 +191,6 @@
         }
         &::backdrop {
             background: #040b15bd;
-            backdrop-filter: blur(4px);
         }
         p,
         h2 {
@@ -199,7 +198,7 @@
         }
         small {
             font-size: 12px;
-            color: #b3c4d4;
+            color: var(--ui-muted);
             line-height: 1.45;
         }
         button {
@@ -225,8 +224,8 @@
         }
         header {
             background:
-                linear-gradient(90deg, #0b1726ed, #0a152428),
-                linear-gradient(0deg, #101c29, transparent 66%),
+                linear-gradient(90deg, var(--ui-panel), transparent),
+                linear-gradient(0deg, var(--ui-panel), transparent 66%),
                 var(--landscape) center 24% / cover;
             padding: 20px 22px 14px;
             align-items: flex-start;
@@ -238,7 +237,7 @@
             }
             p {
                 font-size: 13px;
-                color: #f6dec1;
+                color: var(--ui-text);
             }
             small {
                 color: var(--game-ink);
@@ -248,8 +247,8 @@
                 width: 34px;
                 height: 34px;
                 font-size: 23px;
-                background: #0a182bd1;
-                border-color: #fff3;
+                background: var(--ui-raised);
+                border-color: var(--ui-line);
             }
         }
         .pages {
@@ -265,12 +264,12 @@
             margin-top: 8px;
             button {
                 min-height: 38px;
-                background: #182837;
-                color: #bfcedb;
-                border-color: #34475a;
+                background: var(--ui-raised);
+                color: var(--ui-muted);
+                border-color: var(--ui-line);
                 &[aria-pressed='true'] {
                     color: var(--game-ink);
-                    background: color-mix(in srgb, var(--game-ink) 8%, #162537);
+                    background: color-mix(in srgb, var(--game-ink) 8%, var(--ui-panel));
                     border-color: currentColor;
                 }
             }
@@ -288,8 +287,8 @@
             width: 100%;
             text-align: left;
             gap: 11px;
-            background: #182837;
-            border-color: #324457;
+            background: var(--ui-raised);
+            border-color: var(--ui-line);
             padding: 9px 13px;
             margin: 6px 0;
             .seal {
@@ -306,7 +305,7 @@
                     stroke: currentColor;
                     stroke-width: 1.7;
                     circle {
-                        fill: #233346;
+                        fill: var(--ui-line);
                     }
                 }
             }
@@ -317,15 +316,15 @@
             }
             .score {
                 letter-spacing: 0.12em;
-                color: #ffcf7d;
+                color: var(--ui-contact);
             }
             &.daily {
-                background: linear-gradient(110deg, #2d352f, #172b38);
+                background: var(--ui-selected);
             }
             &[aria-pressed='true'],
             &:hover {
                 border-color: var(--game-ink);
-                background: color-mix(in srgb, var(--game-ink) 12%, #142437);
+                background: color-mix(in srgb, var(--game-ink) 12%, var(--ui-panel));
                 .seal {
                     box-shadow: 0 0 14px var(--trim);
                     border-color: currentColor;
@@ -337,7 +336,7 @@
             font-size: 13px;
             line-height: 1.65;
             .target {
-                color: #ffdc9e;
+                color: var(--ui-contact);
             }
             > div {
                 margin-bottom: 6px;
@@ -346,14 +345,14 @@
         }
         footer {
             padding: 14px 22px;
-            border-top: 1px solid #344658;
-            background: #132232;
+            border-top: 1px solid var(--ui-line);
+            background: var(--ui-base);
             .begin {
                 background: var(--game-ink);
                 padding: 9px 14px;
                 font-size: 14px;
                 font-weight: 700;
-                color: #0b1721;
+                color: var(--ui-on-accent);
                 margin-left: auto;
             }
         }

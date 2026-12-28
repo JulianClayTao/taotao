@@ -1,5 +1,9 @@
 <template>
     <main class="mahjong" aria-label="单机麻将">
+        <MatchHeader title="麻将牌室" scene="竹影茶舍" :cover="teaCover">
+            <OpponentLevel v-model="state.difficulty" />
+        </MatchHeader>
+
         <!-- 局规、玩家状态与逐步结算 -->
         <aside class="desk">
             <!-- 回合操作紧邻牌桌；键盘和无 WebGL 设备可按手牌位置选牌 -->
@@ -52,8 +56,7 @@
             </section>
 
             <div class="setup">
-                <h1>麻将牌室</h1>
-                <OpponentLevel v-model="state.difficulty" />
+                <h2>牌桌设置</h2>
                 <label
                     >地方玩法<select v-model="state.mode" aria-label="地方玩法" :disabled="!!round"
                         ><option v-for="(rule, key) in RULES" :key="key" :value="key"
@@ -103,7 +106,7 @@
             />
             <div v-else class="seats">
                 <h2>本桌积分</h2>
-                <div v-for="(name, i) in SEATS" :key="name"
+                <div v-for="(name, i) in SEATS" :key="name" :class="{ current: round?.actor === i }"
                     ><span
                         >{{ name }} <small>{{ i === 0 ? '玩家' : '电脑' }}</small></span
                     ><b>{{ (round ?? saved)?.scores[i] ?? 0 }}</b></div
@@ -151,16 +154,11 @@
                 :allowed="manualDiscard ? allowed : null"
                 @pick="gameAction.pick"
             >
-                <template #actions="{ modeled, refresh }">
-                    <Transition
-                        name="key-confirm"
-                        @before-leave="gameAction.dismissKeys"
-                        @after-leave="refresh"
-                    >
+                <template #actions>
+                    <Transition name="key-confirm" @before-leave="gameAction.dismissKeys">
                         <div
                             v-if="actions.length && !forced && !state.auto"
                             class="table-actions"
-                            :class="{ modeled }"
                             role="group"
                             aria-label="牌桌操作"
                         >
@@ -199,6 +197,7 @@
 <script setup>
     import { computed, reactive, shallowRef, onBeforeUnmount } from 'vue';
 
+    import MatchHeader from '@/components/games/MatchHeader.vue';
     import OpponentLevel from '@/components/games/OpponentLevel.vue';
     import RoundResult from '@/components/mahjong/RoundResult.vue';
     import DiscardGuide from '@/components/mahjong/DiscardGuide.vue';
@@ -231,6 +230,7 @@
         suggestedExchange
     } from '@/services/mahjong/opening';
     import { saveTable, loadTables } from '@/services/mahjong/savedTables';
+    import teaCover from '@/assets/boardgames/mahjong.webp';
 
     const LABELS = {
         chow: '吃牌',
@@ -535,24 +535,63 @@
     };
 </script>
 <style scoped lang="scss">
+    @use '@/components/games/tableThemes' as themes;
     .mahjong {
+        @include themes.tabletop;
+        @include themes.colors(
+            #e7eee2,
+            #fffef5,
+            #fafbf1,
+            #c1d2c1,
+            #193e34,
+            #506858,
+            #166044,
+            #93521d
+        );
+        grid-template-rows: auto minmax(0, 1fr);
+        .match-banner {
+            :deep(select) {
+                min-height: 36px;
+                padding: 5px 10px;
+                font: inherit;
+            }
+        }
+        :deep(.el-button) {
+            min-height: 36px;
+            padding-inline: 14px;
+            margin-left: 0;
+            border: 1px solid var(--ui-line);
+            color: var(--ui-text);
+            background: var(--ui-raised);
+            font-size: 14px;
+            border-radius: 7px;
+            &.el-button--primary {
+                min-height: 40px;
+                background: var(--ui-accent);
+                color: var(--ui-on-accent);
+                border-color: transparent;
+                font-weight: 700;
+            }
+            &.is-disabled {
+                opacity: 0.5;
+            }
+            &:hover:enabled {
+                box-shadow: inset 0 0 0 1px var(--ui-line);
+            }
+        }
         height: 100%;
         display: grid;
-        grid-template-columns: clamp(215px, 21vw, 290px) minmax(0, 1fr);
-        gap: 10px;
-        padding: 10px;
+        grid-template-columns: clamp(242px, 22vw, 326px) minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px clamp(12px, 1.6vw, 36px) 16px;
         color: var(--ui-text);
-        h1,
         h2,
         p {
             margin: 0;
         }
-        h1 {
-            font-size: 23px;
-            letter-spacing: 0.08em;
-        }
         h2 {
-            font-size: 16px;
+            font: bold 18px/1.4 var(--title-font);
+            letter-spacing: 0.08em;
         }
         .desk,
         .play {
@@ -594,6 +633,12 @@
             }
             .settings {
                 flex-wrap: wrap;
+                label {
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    padding: 4px 0;
+                }
             }
             .assist {
                 display: flex;
@@ -618,12 +663,32 @@
                 padding: 8px;
                 width: 100%;
                 color: var(--ui-text);
-                background: var(--ui-base);
+                background: var(--ui-raised);
                 border: 1px solid var(--ui-line);
                 border-radius: 4px;
             }
             input {
                 accent-color: var(--ui-accent);
+            }
+            .seats {
+                gap: 6px;
+                h2 {
+                    margin-bottom: 5px;
+                }
+                > div {
+                    padding: 7px 10px;
+                    background: var(--ui-raised);
+                    align-items: center;
+                    border-radius: 6px;
+                    b {
+                        color: var(--ui-accent);
+                        font-size: 17px;
+                    }
+                    &.current {
+                        background: var(--ui-selected);
+                        box-shadow: inset 3px 0 var(--ui-accent);
+                    }
+                }
             }
             .seats > div,
             .settings {
@@ -659,96 +724,55 @@
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: flex-end;
-                gap: 3px;
+                gap: 6px;
                 pointer-events: none;
-
-                @container (max-width: 560px) {
+                @container (max-width:560px) {
                     right: 2%;
                     bottom: 1%;
                 }
-
                 button {
-                    --finish: var(--ui-accent);
-                    display: grid;
-                    place-items: center;
-                    position: relative;
-                    width: clamp(54px, 6cqw, 78px);
-                    aspect-ratio: 1;
-                    padding: 0;
-                    border: 0;
-                    border-radius: 50%;
-                    background: transparent;
-                    font: inherit;
-                    cursor: pointer;
+                    --finish: #155c48;
+                    color: var(--finish);
+                    min-width: clamp(48px, 6cqw, 72px);
+                    min-height: clamp(48px, 6cqw, 68px);
+                    padding: 5px;
+                    background: #fffbec;
+                    border-radius: 8px;
+                    border: 2px solid #fff;
+                    box-shadow:
+                        0 3px 0 #c9b891,
+                        0 4px 10px #31200c55;
                     pointer-events: auto;
                     touch-action: manipulation;
                     &.win {
-                        --finish: var(--ui-contact);
+                        --finish: #af3025;
                     }
                     &.pass {
-                        --finish: var(--ui-muted);
+                        --finish: #5e675f;
                     }
                     &.open,
                     &.closed,
                     &.added {
-                        --finish: #9faff9;
+                        --finish: #354e83;
                     }
-                    &:focus-visible {
-                        outline: 2px solid var(--finish);
-                        outline-offset: 2px;
+                    &:hover {
+                        background: #f7eccd;
+                    }
+                    &:active,
+                    &[data-pressed] {
+                        transform: translateY(2px);
+                        box-shadow: 0 1px 0 #c9b891;
                     }
                     .key-face {
-                        position: absolute;
-                        inset: 0;
                         display: grid;
-                        place-content: center;
-                        color: var(--ui-base);
-                        line-height: 1.05;
-                        transform: translateY(-8%);
-                        pointer-events: none;
+                        place-items: center;
+                        gap: 2px;
                         strong {
-                            font-size: clamp(15px, 1.65cqw, 20px);
+                            font: bold clamp(19px, 2cqw, 25px)/1 var(--title-font);
                         }
                         small {
                             font-size: 11px;
                         }
-                    }
-                    &:active,
-                    &[data-pressed] {
-                        .key-face {
-                            transform: translateY(-1.5%);
-                        }
-                    }
-                }
-                // 无 WebGL 时保留相同的座圈、键程和可点击面积。
-                &:not(.modeled) button {
-                    &::before,
-                    &::after {
-                        content: '';
-                        position: absolute;
-                        border-radius: 50%;
-                    }
-                    &::before {
-                        inset: 15% 0 3%;
-                        background: linear-gradient(var(--ui-muted), var(--ui-raised) 45%);
-                        box-shadow: 0 2px 3px var(--ui-base);
-                    }
-                    &::after {
-                        inset: 8% 8% 24%;
-                        background: radial-gradient(
-                            ellipse at 40% 20%,
-                            white -85%,
-                            var(--finish) 75%
-                        );
-                        box-shadow: 0 5px color-mix(in srgb, var(--finish), black 60%);
-                    }
-                    .key-face {
-                        z-index: 1;
-                    }
-                    &:active::after,
-                    &[data-pressed]::after {
-                        transform: translateY(8%);
-                        box-shadow: 0 1px var(--ui-raised);
                     }
                 }
                 &.key-confirm-leave-active {
@@ -780,6 +804,10 @@
             flex-direction: column;
             overflow: auto;
             padding: 6px;
+            .match-banner {
+                order: -2;
+                flex: none;
+            }
             .play {
                 order: -1;
                 flex: none;

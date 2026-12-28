@@ -1,10 +1,10 @@
-// 保留街机机身和触点，在棋盘背光与桌沿使用各自的环境色。
+// 木框、石框和军棋沙盘分别使用深浅两道桌沿。
 export const railColors = {
     go: { raised: '#513a29', line: '#815137' },
-    gomoku: { raised: '#17263b', line: '#345071' },
+    gomoku: { raised: '#663432', line: '#ac6152' },
     xiangqi: { raised: '#3b1817', line: '#813827' },
     junqi: { raised: '#172526', line: '#364f48' },
-    chess: { raised: '#242a42', line: '#405171' }
+    chess: { raised: '#262339', line: '#5c586b' }
 };
 
 export const profiles = {

@@ -282,7 +282,6 @@
         scrollbar-color: var(--trim) transparent;
         &::backdrop {
             background: #04090fbc;
-            backdrop-filter: blur(5px);
         }
         h2,
         p,
@@ -316,7 +315,7 @@
             }
             &.primary {
                 background-color: var(--game-ink);
-                color: #12191c;
+                color: var(--ui-on-accent);
                 font-weight: 700;
             }
         }
@@ -331,10 +330,10 @@
             gap: 10px;
         }
         .win {
-            color: #ffda86;
+            color: var(--ui-contact);
         }
         .loss {
-            color: #ffac9f;
+            color: var(--ui-muted);
         }
         .draw {
             color: var(--game-ink);

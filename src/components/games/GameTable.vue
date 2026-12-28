@@ -8,13 +8,6 @@
         @pointerdown="renderAction.hideReadout"
         @wheel.passive="renderAction.hideReadout"
     >
-        <ArenaScenery
-            v-if="!studio"
-            :game="game"
-            :day="game.id === 'werewolf' && !snapshot.night"
-            :still="fast"
-            :pulse="animate && moment ? snapshot.event?.serial : 0"
-        />
         <div ref="host" class="canvas-host" :aria-label="game.name + '三维对局区'"></div>
         <button v-if="!failed" class="switch-view" :disabled="!!cue" @click="emit('switch')">{{
             flat ? '三维视图' : '平面视图'
@@ -175,7 +168,6 @@
     import { ref, watch, computed, onMounted, shallowRef, onBeforeUnmount } from 'vue';
 
     import FlatSeats from './FlatSeats.vue';
-    import ArenaScenery from './ArenaScenery.vue';
     import FlatGameBoard from './FlatGameBoard.vue';
 
     import { cardRule } from '@/config/kingdomsDeck';
@@ -303,10 +295,6 @@
         () => props.flat,
         () => renderAction.setup()
     );
-    watch(
-        () => props.studio,
-        (enabled) => scene?.setStudio(enabled)
-    );
     onMounted(() => renderAction.setup());
     onBeforeUnmount(() => {
         renderAction.hideReadout();
@@ -392,7 +380,6 @@
                     renderAction.showReadout
                 );
                 renderAction.sync();
-                scene.setStudio(props.studio);
                 emit('ready', true);
             } catch (error) {
                 console.warn('三维棋台初始化失败', error);
@@ -444,14 +431,12 @@
         position: relative;
         container-type: size;
         overflow: hidden;
-        &:not(.studio) .canvas-host {
-            filter: drop-shadow(0 15px 12px #06090e91);
-        }
-        &.flat.studio {
+
+        background: radial-gradient(ellipse, var(--focus-light), var(--focus-dark));
+        &:not(.studio) {
             background:
-                radial-gradient(ellipse, var(--trim), transparent 72%),
-                linear-gradient(#111c26cf, #0b131bf5),
-                var(--scene-art) center/cover;
+                var(--day-wash, linear-gradient(to top, #1f100d42, transparent 36%)),
+                var(--scene-art) center top / cover;
         }
         .view-reset,
         .view-zoom,
@@ -459,12 +444,12 @@
             position: absolute;
             bottom: 6px;
             z-index: 2;
-            padding: 4px 8px;
+            padding: 6px 9px;
             font-size: 11px;
-            background: #142028db;
-            color: #f4ecdf;
+            background: var(--ui-panel);
+            color: var(--ui-text);
             border: 1px solid var(--trim);
-            border-radius: 4px;
+            border-radius: min(7px, var(--radius));
             line-height: 1.3;
             cursor: pointer;
             &:hover {
@@ -552,7 +537,7 @@
                 box-sizing: border-box;
                 transform: translate(-50%, -50%);
                 border: 1px solid #aa97cdab;
-                border-radius: 4px;
+                border-radius: min(7px, var(--radius));
                 background: #170f2cef;
                 color: #fff4de;
                 font-size: 13px;
@@ -562,7 +547,7 @@
                 box-shadow: 0 2px 5px #06081385;
                 span {
                     font: bold 11px var(--arcade-mono);
-                    color: #d3bcff;
+                    color: var(--ui-muted);
                 }
                 span + b {
                     margin-left: 3px;
@@ -574,11 +559,12 @@
                     display: block;
                     font-size: 11px;
                     line-height: 14px;
-                    color: #d3bcff;
+                    color: var(--ui-muted);
                 }
                 &.active {
-                    background: #482f6d;
-                    border-color: #d8c3ff;
+                    background: var(--ui-raised);
+                    border-color: var(--game-ink);
+                    color: var(--game-ink);
                 }
                 &.dead {
                     border-color: #575264;
@@ -591,9 +577,8 @@
                 }
                 &.linked,
                 &.reference {
-                    color: #93ffed;
-                    border-color: #93ffed;
-                    box-shadow: 0 0 12px #5fffe750;
+                    color: var(--ui-contact);
+                    border-color: currentColor;
                 }
                 &.suggested {
                     border-color: #ffdc76;
@@ -607,14 +592,16 @@
             z-index: 3;
             width: max-content;
             max-width: min(280px, calc(50% - 24px));
-            padding: 4px 8px;
+            padding: 6px 9px;
             transform: translate(16px, -50%);
-            background: #0b1722ef;
+            background: var(--ui-panel);
             border-left: 2px solid var(--game-ink);
             box-shadow: 0 2px 8px #0006;
             border-radius: 3px;
-            color: #fff5db;
-            font: 600 12px/1.4 var(--arcade-mono);
+            color: var(--ui-text);
+            font:
+                600 12px/1.4 system-ui,
+                sans-serif;
             pointer-events: none;
             &.reverse {
                 transform: translate(calc(-100% - 16px), -50%);
@@ -656,7 +643,7 @@
             }
             .route {
                 stroke-dasharray: 7 5;
-                animation: path-flow 0.7s linear infinite;
+                animation: path-flow 0.7s linear 3;
             }
             .pointer {
                 fill: #fff0a9;
@@ -671,7 +658,7 @@
                 stroke: #fff4ae;
             }
             .wave {
-                animation: radar 1.65s ease-out infinite;
+                animation: radar 1.65s ease-out 2;
             }
         }
         @media (prefers-reduced-motion: reduce) {

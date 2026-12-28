@@ -7,39 +7,30 @@
     >
         <!-- 品牌标识与工具页返回入口 -->
         <header
-            v-if="showDirectoryHeader || showMatchHeader"
-            class="app-header"
-            :class="{
-                'workshop-header': showDirectoryHeader,
-                'school-header': shownRoute.name === 'learn'
-            }"
+            v-if="showDirectoryHeader"
+            class="app-header workshop-header"
+            :class="{ 'school-header': shownRoute.name === 'learn' }"
         >
-            <ReturnLink
-                v-if="shownRoute.meta.directory"
-                to="/"
-                class="section-brand"
-                aria-label="返回首页大厅"
-            >
+            <ReturnLink to="/" class="section-brand" aria-label="返回首页大厅">
                 <span class="workshop-brand"> <BrandSeal /><b>TaoTao</b> </span>
             </ReturnLink>
 
-            <ReturnLink
-                ref="backLink"
-                :to="backPath"
-                :label="backLabel"
-                class="back-link"
-                :data-entry-receiver="!shownRoute.meta.directory ? '' : null"
-            />
+            <ReturnLink ref="backLink" to="/" label="返回大厅" class="back-link" />
 
             <!-- 品牌和返回键在左侧，分区表盘在导轨右端 -->
-            <span v-if="showDirectoryHeader" class="workshop-track" aria-hidden="true"></span>
-            <DigitalClock v-if="shownRoute.meta.directory" :variant="shownRoute.name" />
+            <span class="workshop-track" aria-hidden="true"></span>
+            <DigitalClock :variant="shownRoute.name" />
         </header>
 
         <!-- 当前页面 -->
         <main
             class="app-main"
-            :class="{ 'tool-workspace': !shownRoute.meta.directory && shownRoute.name !== 'Home' }"
+            :class="{
+                'tool-workspace':
+                    !shownRoute.meta.directory &&
+                    shownRoute.name !== 'Home' &&
+                    shownRoute.meta.section !== 'games'
+            }"
         >
             <router-view v-slot="{ Component }" :route="shownRoute">
                 <component
@@ -70,23 +61,6 @@
     const returnTrip = shallowRef(null);
 
     const showDirectoryHeader = computed(() => ['tools', 'learn'].includes(shownRoute.value.name));
-    const showMatchHeader = computed(() => {
-        const { section, directory } = shownRoute.value.meta;
-        return section === 'games' && !directory;
-    });
-    const backPath = computed(() =>
-        shownRoute.value.meta.directory ? '/' : '/' + (shownRoute.value.meta.section ?? 'tools')
-    );
-    const backLabel = computed(
-        () =>
-            ({
-                '/': '返回大厅',
-                '/learn': '返回学习馆',
-                '/games': '返回桌游馆',
-                '/tools': '返回工具库'
-            })[backPath.value]
-    );
-
     watch(router.currentRoute, async (to, from, onCleanup) => {
         if (to.name === 'Home' && from.meta.section && shownRoute.value.name !== 'Home') {
             await navigationAction.showHall(to, from.meta.section, onCleanup);

@@ -8,7 +8,7 @@
     >
         <header>
             <div>
-                <small>{{ game.en }}</small>
+                <small>{{ game.scene }}</small>
                 <h2 id="setup-title">{{ game.name }} · 开局设置</h2>
             </div>
             <button type="button" aria-label="关闭开局设置" @click="dialog.close()">×</button>
@@ -408,7 +408,6 @@
         }
         &::backdrop {
             background: #050c17be;
-            backdrop-filter: blur(5px);
         }
         header,
         footer {
@@ -421,9 +420,9 @@
         }
         header {
             background:
-                linear-gradient(95deg, #101c26 15%, #0e1925e6 45%, #111a296b),
+                linear-gradient(95deg, var(--ui-panel) 15%, transparent 98%),
                 var(--scene-art) center 37% / cover;
-            color: #fff9ee;
+            color: var(--ui-text);
             small {
                 font: 11px var(--arcade-mono);
                 letter-spacing: 0.2em;
@@ -435,7 +434,7 @@
                     serif;
                 letter-spacing: 0.06em;
                 margin: 2px 0 0;
-                color: #fff9ee;
+                color: var(--ui-text);
             }
             button {
                 font-size: 22px;
@@ -623,7 +622,7 @@
             }
             .confirm {
                 font-weight: 700;
-                color: #102128;
+                color: var(--ui-on-accent);
                 background: var(--game-ink);
             }
         }
