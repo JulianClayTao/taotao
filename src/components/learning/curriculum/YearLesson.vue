@@ -600,8 +600,8 @@
         :deep(.lesson-heading h1) {
             font-size: clamp(19px, 2.1vw, 32px);
         }
-        select {
-            font: 700 16px/1.2 var(--type);
+        .routes select {
+            min-width: 6.5em;
         }
         button:disabled {
             opacity: 0.55;
@@ -612,18 +612,6 @@
             display: grid;
             gap: var(--gap);
             min-width: 0;
-        }
-        @media (max-height: 520px) and (min-width: 481px) and (max-width: 560px) {
-            &.school.activity .routes {
-                button {
-                    font-size: 11px;
-                    padding-inline: 1px;
-                }
-                select {
-                    max-width: 58px;
-                }
-                margin-left: 92px;
-            }
         }
         .schoolwork {
             grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -681,7 +669,8 @@
             }
             .switches button {
                 flex: 1;
-                padding-inline: 3px;
+                padding-inline: var(--control-inset);
+                white-space: nowrap;
             }
             nav {
                 grid-row: 4;
@@ -736,7 +725,7 @@
         }
         .reflection {
             justify-items: center;
-            border-radius: 24px;
+            border-radius: var(--curve);
             padding: 8px;
             background: radial-gradient(white, var(--tint));
             svg {
@@ -760,7 +749,7 @@
                     display: none;
                 }
                 select {
-                    display: block;
+                    display: flex;
                     width: 100%;
                 }
             }
@@ -773,11 +762,12 @@
                 }
                 button {
                     font-size: 13px;
-                    padding-inline: 6px;
+                    padding-inline: clamp(7px, 2.2vw, 12px);
                 }
             }
             .plan {
                 display: flex;
+                flex-wrap: wrap;
                 gap: 6px;
                 align-items: center;
                 p,
@@ -785,14 +775,18 @@
                     display: none;
                 }
                 select {
-                    flex: 1;
-                    max-width: 100%;
+                    // 课题名过长时独占一行，让两侧留白和箭头位置保持不变。
+                    flex: 1 0 max-content;
+                    width: auto;
                     font-size: 13px;
-                    padding-inline: 2px;
                 }
-                .switches button {
-                    min-width: 60px;
-                    font-size: 13px;
+                .switches {
+                    flex-grow: 1;
+                    button {
+                        flex: 1 0 auto;
+                        padding-inline: clamp(7px, 2.4vw, 12px);
+                        font-size: 13px;
+                    }
                 }
             }
         }
@@ -818,34 +812,30 @@
                 margin-left: 99px;
                 button {
                     font-size: 12px;
-                    padding-inline: 3px;
+                    padding-inline: clamp(5px, 1.1vw, 10px);
                 }
-                font-size: 12px;
                 select {
                     font-size: 12px;
-                    padding-inline: 1px;
                 }
             }
             .plan {
                 display: flex;
                 align-items: center;
-                gap: 2px;
+                gap: 5px;
                 p,
                 header {
                     display: none;
                 }
                 select {
-                    max-width: 18vw;
+                    width: clamp(194px, 28vw, 250px);
                     font-size: 12px;
-                    padding-inline: 1px;
                 }
                 .switches {
-                    gap: 2px;
+                    gap: 4px;
                     button {
-                        font-size: 11px;
-                        min-width: 40px;
-                        padding-inline: 1px;
-                        white-space: nowrap;
+                        font-size: 12px;
+                        flex: 1 0 auto;
+                        padding-inline: clamp(5px, 1vw, 10px);
                     }
                 }
             }
@@ -863,6 +853,18 @@
                 svg {
                     width: 25cqh;
                 }
+            }
+        }
+        // 短横屏放不下两组切换键时，把课题选择移回底栏。
+        @media (min-width: 481px) and (max-width: 680px) and (max-height: 520px) {
+            &.school.activity :deep(.lesson-spread) {
+                grid-template-rows: minmax(0, 1fr) auto;
+            }
+            &.school.activity :deep(.lesson-spread .lesson-side) {
+                position: static;
+            }
+            .plan select {
+                flex: 1;
             }
         }
         @container (max-height:380px) {
@@ -897,6 +899,7 @@
                 background: #fff7e6;
                 border: 1px solid #dfd2b6;
                 color: #714828;
+                padding: 6px 12px;
                 cursor: pointer;
                 &[aria-pressed='true'] {
                     background: var(--accent);
@@ -933,7 +936,7 @@
         button {
             min-height: 36px;
             font-size: 16px;
-            border-radius: 12px;
+            border-radius: var(--control-radius);
         }
     }
 </style>

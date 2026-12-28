@@ -483,6 +483,7 @@
                 font: 800 clamp(16px, 1.7vw, 24px)/1 var(--type);
             }
             button {
+                min-width: clamp(34px, 9vw, 44px);
                 font: 700 24px/1 monospace;
             }
         }
@@ -646,19 +647,20 @@
             }
         }
     }
-    .import-sheet {
+    .painting.activity .import-sheet {
         margin: auto;
-        width: min(340px, calc(100% - 20px));
+        width: min(392px, calc(100% - 24px));
         max-height: calc(100dvh - 12px);
-        padding: clamp(8px, 2vh, 20px);
+        padding: clamp(14px, 2.5vh, 24px);
         border: 2px solid white;
         border-radius: var(--curve);
-        box-shadow: 4px 4px #6b405122;
-        background: #fffbea;
-        color: #244239;
+        box-shadow: 0 16px 56px #43314d38;
+        background: #fffafc;
+        color: var(--ink);
         &[open] {
             display: grid;
-            gap: 6px;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
         }
         &::backdrop {
             background: #142b2799;
@@ -672,9 +674,25 @@
             }
         }
         label {
-            display: flex;
+            display: grid;
+            grid-template-columns: 4.5em minmax(0, 1fr);
             align-items: center;
-            gap: 6px;
+            gap: 12px;
+            font-weight: 700;
+            select {
+                width: 100%;
+                min-height: 42px;
+            }
+        }
+        > button {
+            padding: 9px 14px;
+            min-height: 42px;
+            color: white;
+            background: var(--accent);
+            &:hover {
+                background: color-mix(in srgb, var(--accent) 88%, black);
+                color: white;
+            }
         }
         p {
             font-size: 13px;
@@ -767,7 +785,7 @@
             }
             button {
                 font-size: 14px;
-                padding: 3px 6px;
+                padding: 5px 9px;
             }
         }
         .drawing-actions {
@@ -825,7 +843,7 @@
                 gap: 4px;
                 button {
                     min-height: 34px;
-                    padding: 2px;
+                    padding: 4px;
                     font-size: 12px;
                     gap: 3px;
                     i {
@@ -837,7 +855,7 @@
             .sheet-picker {
                 justify-content: space-between;
                 .pages {
-                    gap: 3px;
+                    gap: 6px;
                     strong {
                         font-size: 14px;
                     }
@@ -847,11 +865,11 @@
                 }
                 button {
                     font-size: 13px;
-                    padding: 2px 4px;
+                    padding: 5px clamp(6px, 2.5vw, 12px);
                 }
             }
             .drawing-actions {
-                gap: 3px;
+                gap: clamp(3px, 1.2vw, 7px);
                 .progress {
                     font-size: 12px;
                     letter-spacing: -0.5px;
@@ -863,8 +881,9 @@
                     margin-right: auto;
                 }
                 button {
-                    font-size: 13px;
-                    padding: 3px 4px;
+                    font-size: clamp(12px, 3.6vw, 13px);
+                    padding: 5px clamp(4px, calc(6vw - 14px), 12px);
+                    white-space: nowrap;
                 }
             }
         }

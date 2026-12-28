@@ -450,7 +450,9 @@
         button,
         select {
             font-size: clamp(14px, 2.3cqw, 20px);
-            padding: 4px 7px;
+        }
+        button {
+            padding: 5px 10px;
         }
         @container (max-width:610px) and (min-height:355px) {
             .scene {
@@ -470,15 +472,18 @@
             }
         }
         @container (max-width:430px) {
+            .settings:has(select:nth-of-type(3)) {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
             .settings select {
-                flex: 1;
-                padding-inline: 0;
+                width: 100%;
                 font-size: 12px;
             }
             .timeline button,
             .settings button {
                 font-size: 12px;
-                padding-inline: 4px;
+                padding-inline: 7px;
             }
             .timeline input {
                 width: 0;
@@ -489,8 +494,10 @@
             button,
             select {
                 font-size: 12px;
-                padding: 3px 2px;
                 min-height: 32px;
+            }
+            button {
+                padding: 4px 6px;
             }
             small {
                 font-size: 12px;
@@ -520,13 +527,10 @@
             select {
                 min-height: 25px;
                 font-size: 12px;
-                padding: 2px;
+                padding-block: 3px;
             }
             .controls {
                 gap: 4px;
-            }
-            .settings select {
-                padding-inline: 0;
             }
         }
         @container (max-width:390px) and (min-height:280px) and (max-height:355px) {

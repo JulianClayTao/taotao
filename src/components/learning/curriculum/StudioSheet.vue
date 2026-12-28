@@ -250,12 +250,15 @@
             button {
                 font: 700 clamp(12px, 3.4cqw, 16px)/1.12 sans-serif;
                 white-space: nowrap;
-                padding: 2px;
-                min-height: 30px;
+                padding: 5px clamp(5px, 1.4cqw, 14px);
+                min-height: 38px;
+                &:has(span) {
+                    padding: 4px;
+                }
                 border: 1px solid #cddfe5;
                 background: #fff;
                 color: #274457;
-                border-radius: 10px;
+                border-radius: var(--control-radius);
                 cursor: pointer;
                 &[aria-pressed='true'] {
                     outline: 2px solid var(--color);
@@ -272,7 +275,7 @@
         }
         // 竖屏把颜色与操作分成两排，避免手指点到相邻画笔。
         @media (min-height: 521px) {
-            @container (max-width: 450px) {
+            @container (max-width: 520px) {
                 .actions {
                     display: grid;
                     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -280,7 +283,7 @@
                     button {
                         min-height: clamp(32px, 5dvh, 42px);
                         font-size: clamp(13px, 4cqw, 16px);
-                        padding: 1px;
+                        padding: 4px;
                         span {
                             width: clamp(18px, 6cqw, 26px);
                             margin: auto;
@@ -296,12 +299,13 @@
             }
         }
         @media (max-height: 520px) {
-            @container (max-width: 400px) {
+            @container (max-width: 520px) {
                 .actions {
                     gap: 2px;
                     button {
                         min-width: 0;
-                        padding-inline: 1px;
+                        padding: 3px;
+                        min-height: 30px;
                     }
                 }
             }

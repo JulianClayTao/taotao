@@ -165,7 +165,7 @@
             background: #f1faf5;
             padding: 6px 10px;
             color: #24544b;
-            border-radius: 14px;
+            border-radius: var(--control-radius);
             font: inherit;
             cursor: pointer;
             min-height: 42px;
@@ -208,7 +208,7 @@
             font:
                 600 19px/1.8 'Microsoft Yahei',
                 sans-serif;
-            border-radius: 14px;
+            border-radius: var(--control-radius);
             margin: 0;
             color: #284e50;
             overflow-wrap: anywhere;

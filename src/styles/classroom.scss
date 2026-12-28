@@ -6,7 +6,6 @@
     --gap: clamp(10px, 1.7vh, 20px);
     --tap: 46px;
     --side: clamp(275px, 26%, 354px);
-    --curve: clamp(16px, 2vw, 30px);
     --shadow: 0 6px 22px #2948480b, 0 2px 4px #29484808;
     --edge: color-mix(in srgb, var(--accent) 16%, white);
     color: var(--ink);
@@ -42,8 +41,8 @@
         }
         .workspace-return {
             min-height: var(--tap);
-            padding-inline: 14px;
-            border-radius: 40px;
+            padding: 6px 14px;
+            border-radius: var(--control-radius);
             border: 1px solid #fff;
             box-shadow: var(--shadow);
             color: var(--ink);
@@ -78,19 +77,20 @@
             }
         }
     }
-    :deep(button:where(:not(.duck-target, .duck-cell, .spot))),
-    :deep(select) {
+    :deep(button:where(:not(.duck-target, .duck-cell, .spot))) {
         min-height: var(--tap);
-        padding: 4px clamp(8px, 1.2vw, 18px);
+        padding: 7px var(--control-inset);
         color: var(--ink);
         background: white;
         font-weight: 700;
         line-height: 1.2;
         border: 1px solid var(--edge);
-        border-radius: clamp(10px, 1.1vw, 17px);
-        box-shadow: 0 3px 0 var(--edge);
+        border-radius: var(--control-radius);
+        box-shadow: 0 2px 0 var(--edge);
         touch-action: manipulation;
-        &:is(:hover, :focus-visible):not(:disabled) {
+        &:is(:hover, :focus-visible):where(
+                :not(:disabled, [aria-pressed='true'], [aria-current='step'])
+            ) {
             background: var(--tint);
             color: var(--accent);
         }
@@ -102,7 +102,7 @@
             background: var(--accent);
             color: white;
             border-color: var(--accent);
-            box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 23%, transparent);
+            box-shadow: 0 2px 5px color-mix(in srgb, var(--accent) 18%, transparent);
         }
         &:active:not(:disabled) {
             transform: translateY(2px);
@@ -112,7 +112,7 @@
             color: #58370e;
             background: linear-gradient(#ffe288, #ffc451);
             border-color: #ffca64;
-            box-shadow: 0 3px #e8a538;
+            box-shadow: 0 2px #e8a538;
             &:hover {
                 background: #ffe09b;
             }
@@ -127,13 +127,13 @@
         justify-self: end;
         display: flex;
         gap: 5px;
-        border-radius: 40px;
+        border-radius: calc(var(--control-radius) + 4px);
         padding: 4px;
         background: #ffffffa6;
         button {
             font: 700 clamp(15px, 1.4vw, 19px)/1.15 var(--type);
             white-space: nowrap;
-            border-radius: 30px;
+            border-radius: var(--control-radius);
             &:not([aria-pressed='true']) {
                 background: transparent;
                 box-shadow: none;
@@ -181,7 +181,7 @@
             }
         }
         :deep(.routes button) {
-            padding-inline: 7px;
+            padding-inline: 9px;
         }
     }
     @media (max-width: 760px) and (min-height: 521px), (max-width: 480px) {
@@ -198,12 +198,12 @@
         :deep(.routes) {
             grid-area: 2 / 1;
             width: 100%;
-            padding: 2px;
-            gap: 1px;
+            padding: 3px;
+            gap: 2px;
             button {
                 flex: 1;
-                padding-inline: 2px;
-                font-size: clamp(13px, 3.75vw, 18px);
+                padding: 5px clamp(4px, 1.6vw, 9px);
+                font-size: clamp(12px, 3.6vw, 18px);
             }
         }
         .lesson-spread {
@@ -234,7 +234,7 @@
             gap: 2px;
             padding: 1px;
             button {
-                padding-inline: 4px;
+                padding: 4px clamp(4px, 1vw, 10px);
                 font-size: 14px;
             }
         }

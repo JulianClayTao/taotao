@@ -246,7 +246,7 @@
         :deep(header button),
         button,
         .go {
-            border-radius: 15px;
+            border-radius: var(--control-radius);
             min-height: 38px;
             cursor: pointer;
             color: #255e6c;
@@ -275,7 +275,7 @@
             display: block;
             color: #234653;
             text-decoration: none;
-            border-radius: 15px;
+            border-radius: var(--control-radius);
             padding: 10px;
             background: #edf5fc;
             &:hover {
@@ -289,7 +289,7 @@
             align-items: center;
             padding: 10px 14px;
             background: linear-gradient(115deg, #d7f1ec, #fff0c9);
-            border-radius: 20px;
+            border-radius: var(--curve);
             svg {
                 width: 63px;
             }
@@ -357,7 +357,7 @@
             grid-template-columns: repeat(4, 1fr);
             gap: 5px;
             button {
-                padding: 3px;
+                padding: 6px 10px;
                 span {
                     margin-left: 4px;
                     font-size: 12px;
@@ -367,9 +367,12 @@
         .filter {
             display: flex;
             gap: 8px;
+            button {
+                padding: 6px var(--control-inset);
+            }
             input {
                 border: 1px solid #c1d4d2;
-                border-radius: 14px;
+                border-radius: var(--control-radius);
                 flex: 1;
                 min-width: 0;
                 font-size: 16px;
@@ -488,7 +491,7 @@
                 }
             }
             .views button {
-                padding: 2px;
+                padding: 5px;
             }
             .items {
                 .topics {

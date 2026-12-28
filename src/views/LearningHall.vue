@@ -141,7 +141,7 @@
         gap: 10px;
         border: 1px solid #d2e5dd;
         background: #ffffffef;
-        border-radius: 28px;
+        border-radius: var(--control-radius);
         padding: 0 17px;
         color: #426b69;
         font-size: 20px;
@@ -198,7 +198,7 @@
                 color: #396962;
                 background: #dfefe6;
                 padding: 4px 10px;
-                border-radius: 19px;
+                border-radius: 7px;
                 font-size: 14px;
                 font-weight: 700;
             }
@@ -215,8 +215,8 @@
         .chapter {
             button {
                 min-height: 38px;
-                padding: 6px 17px;
-                border-radius: 24px;
+                padding: 8px 17px;
+                border-radius: var(--control-radius);
                 color: white;
                 background: var(--accent);
                 border: 0;
@@ -239,7 +239,7 @@
             min-width: 0;
             align-items: center;
             background: #fff;
-            border-radius: 24px;
+            border-radius: var(--curve);
             box-shadow:
                 0 3px 0 #214f4410,
                 0 7px 18px #334e3d09;
@@ -293,7 +293,7 @@
                 background: #fff6d8;
                 color: #753910;
                 font: bold 13px/1.35 sans-serif;
-                border-radius: 20px;
+                border-radius: 7px;
                 white-space: nowrap;
                 border: 1px solid #efc27a;
             }
@@ -335,7 +335,7 @@
             .art {
                 grid-column: span 2;
                 height: clamp(106px, 15vh, 210px);
-                border-radius: 18px;
+                border-radius: 11px;
                 background:
                     radial-gradient(ellipse at 50% 85%, #ffffffb8, transparent 65%), var(--tint);
                 &::before,
@@ -405,12 +405,12 @@
                 gap: 12px;
                 .book {
                     gap: 10px 1px;
-                    border-radius: 19px;
+                    border-radius: var(--curve);
                     padding: 6px 6px 11px;
                 }
                 .art {
                     height: clamp(102px, 30vw, 154px);
-                    border-radius: 15px;
+                    border-radius: 9px;
                 }
                 .copy {
                     padding-left: 4px;
@@ -456,7 +456,7 @@
                 padding: 14px 18px 14px 14px;
             }
             .art {
-                border-radius: 20px;
+                border-radius: 11px;
                 aspect-ratio: 1;
                 svg {
                     width: 83%;
@@ -494,7 +494,7 @@
                     }
                 }
                 .art {
-                    border-radius: 15px;
+                    border-radius: 9px;
                 }
                 .entry {
                     position: absolute;
@@ -512,7 +512,7 @@
         }
         &.list {
             background: white;
-            border-radius: 24px;
+            border-radius: var(--curve);
             gap: 0;
             padding: 0 clamp(10px, 1.5vw, 25px);
             box-shadow: 0 6px 14px #2844390a;

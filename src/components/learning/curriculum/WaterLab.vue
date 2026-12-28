@@ -377,10 +377,12 @@
         button,
         select {
             font-size: clamp(13px, 2.1cqw, 18px);
-            padding: 5px 9px;
+        }
+        button {
+            padding: 6px 10px;
         }
         select {
-            min-width: 46px;
+            min-width: max(62px, 4.5em);
         }
         input {
             min-width: 30px;
@@ -394,9 +396,8 @@
             label {
                 flex-direction: column;
             }
-            button,
-            select {
-                padding: 4px;
+            button {
+                padding: 5px 7px;
             }
             .sliders {
                 justify-content: space-evenly;
@@ -413,9 +414,11 @@
             button,
             select {
                 min-height: 26px;
-                padding: 2px 5px;
+                padding-block: 3px;
                 font-size: 12px;
             }
+        }
+        @container (max-height: 330px) and (min-width: 400px) {
             .sliders label {
                 flex-direction: row;
             }

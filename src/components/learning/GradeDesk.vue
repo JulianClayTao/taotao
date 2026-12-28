@@ -386,9 +386,8 @@
         gap: var(--gap);
         grid-template-columns: minmax(0, 1fr) clamp(295px, 30%, 392px);
         grid-template-rows: minmax(0, 1fr);
-        button,
-        select {
-            padding: 4px 8px;
+        button {
+            padding: 6px var(--control-inset);
             font-size: clamp(14px, 1.2vw, 18px);
         }
         .blackboard {
@@ -417,7 +416,7 @@
                     display: inline-block;
                     vertical-align: middle;
                     margin-right: 0.6em;
-                    border-radius: 40px;
+                    border-radius: var(--control-radius);
                     background: #fff0c9;
                     font-size: 0.66em;
                     color: #86501c;
@@ -524,6 +523,7 @@
             }
             .pick {
                 strong {
+                    white-space: nowrap;
                     color: #9b510a;
                     font-size: clamp(14px, 1.4vw, 21px);
                 }
@@ -551,7 +551,7 @@
                     justify-content: space-between;
                     text-align: left;
                     min-height: 0;
-                    padding: 1px 6px;
+                    padding: 4px clamp(8px, 0.9vw, 14px);
                     font-size: clamp(13px, 1.05vw, 17px);
                     small {
                         opacity: 0.85;
@@ -567,7 +567,7 @@
                     font-size: clamp(12px, 1.05vw, 16px);
                     white-space: nowrap;
                     flex: 1;
-                    padding-inline: 2px;
+                    padding-inline: clamp(5px, 0.6vw, 10px);
                     &:disabled {
                         opacity: 0.6;
                     }
@@ -586,7 +586,7 @@
                 padding: 8px;
                 nav button {
                     font-size: 13px;
-                    padding: 2px 4px;
+                    padding: 3px 7px;
                 }
             }
         }
@@ -607,10 +607,14 @@
                     flex: 1;
                     justify-content: flex-start;
                     select:first-child {
-                        min-width: 0;
+                        flex: none;
+                        min-width: calc(3em + 44px);
                     }
                     select + select {
-                        display: block;
+                        display: flex;
+                        min-width: 0;
+                        flex: 1;
+                        max-width: 18em;
                     }
                 }
                 .games {
@@ -624,8 +628,10 @@
             button,
             select {
                 font-size: 13px;
-                padding: 3px 5px;
-                min-height: 32px;
+                min-height: 34px;
+            }
+            button {
+                padding: 5px 8px;
             }
             .blackboard {
                 header,
@@ -650,7 +656,7 @@
                 }
             }
             .book .pick {
-                gap: 4px;
+                gap: 7px;
             }
         }
         @media (max-width: 590px) and (min-height: 521px), (max-width: 480px) {
@@ -662,10 +668,6 @@
                 .pick {
                     width: 100%;
                     justify-content: space-between;
-                    select + select {
-                        flex: 1;
-                        max-width: 51%;
-                    }
                     strong {
                         font-size: 12px;
                     }
@@ -682,8 +684,8 @@
                     font-size: 12px;
                 }
                 .levels button {
-                    min-width: min(12vw, 48px);
-                    padding: 2px;
+                    min-width: min(13vw, 52px);
+                    padding: 5px 8px;
                 }
             }
         }
@@ -699,8 +701,7 @@
             button,
             select {
                 font-size: 12px;
-                padding-inline: 3px;
-                min-height: 29px;
+                min-height: 32px;
             }
             .blackboard {
                 h2 {
@@ -718,8 +719,10 @@
             button,
             select {
                 font-size: 12px;
-                min-height: 26px;
-                padding: 2px 4px;
+                min-height: 29px;
+            }
+            button {
+                padding: 3px 6px;
             }
             .blackboard {
                 h2 {

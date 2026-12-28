@@ -622,7 +622,7 @@
             gap: 5px;
             margin-bottom: var(--gap);
             button {
-                padding-inline: 2px;
+                padding-inline: clamp(5px, 1vw, 10px);
                 font-size: clamp(14px, 1.15vw, 17px);
             }
         }
@@ -746,7 +746,7 @@
                 gap: 5px;
                 button {
                     flex: 1;
-                    padding: 3px 0;
+                    padding: 5px 6px;
                     gap: 3px;
                     font-size: clamp(13px, 3.5vw, 17px);
                     svg {
@@ -843,7 +843,7 @@
             .topics {
                 gap: 1px;
                 button {
-                    padding-inline: 0;
+                    padding-inline: clamp(4px, 1.25vw, 8px);
                     font-size: clamp(12px, 3.5vw, 16px);
                 }
             }
@@ -886,6 +886,9 @@
             .topics {
                 grid-row: 1;
                 max-width: calc(100% - 149px);
+                button {
+                    font-size: clamp(12px, 2.4vw, 16px);
+                }
             }
             :deep(.lesson-spread) {
                 grid-row: 2;

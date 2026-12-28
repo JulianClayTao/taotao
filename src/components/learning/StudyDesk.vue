@@ -250,7 +250,7 @@
         gap: clamp(12px, 2vw, 32px);
         padding: clamp(12px, 2.1vh, 32px) clamp(18px, 2.4vw, 36px);
         min-height: clamp(133px, 18.5vh, 210px);
-        border-radius: 30px;
+        border-radius: var(--curve);
         overflow: hidden;
         box-shadow: 0 5px 14px #3669540c;
         background: #def4fc;
@@ -303,7 +303,7 @@
                 background: #fffdf1;
                 color: #8a551c;
                 padding: 4px 12px;
-                border-radius: 22px;
+                border-radius: 7px;
                 font: 800 15px/1.4 system-ui;
             }
             .start {
@@ -312,7 +312,7 @@
                 align-items: center;
                 gap: 12px;
                 margin-top: 6px;
-                border-radius: 32px;
+                border-radius: var(--control-radius);
                 background: #16796a;
                 color: #fff;
                 padding: 10px 21px;
@@ -338,7 +338,7 @@
                 background: #ffffffeb;
                 color: #284753;
                 border: 1px solid #fff;
-                border-radius: 20px;
+                border-radius: 12px;
                 box-shadow: 0 4px 10px #64442012;
                 min-height: 80px;
                 .el-icon {
@@ -405,7 +405,7 @@
                 > a,
                 button.report {
                     padding: 6px 13px;
-                    border-radius: 18px;
+                    border-radius: 10px;
                     min-height: 48px;
                     .el-icon {
                         font-size: 18px;
@@ -426,7 +426,7 @@
             padding: 14px;
             min-height: 0;
             display: grid;
-            border-radius: 22px;
+            border-radius: var(--curve);
             &::before {
                 background:
                     linear-gradient(95deg, #fff2c8 4%, #fff6d7 37%, transparent 83%),
@@ -465,7 +465,7 @@
                     flex: 1;
                     gap: 7px;
                     justify-content: center;
-                    padding: 5px;
+                    padding: 7px 10px;
                     min-height: 41px;
                     b {
                         font-size: 14px;
@@ -546,9 +546,9 @@
             font-weight: 700;
         }
         :deep(button) {
-            border-radius: 12px;
+            border-radius: var(--control-radius);
             border: 1px solid #80a698;
-            padding: 5px;
+            padding: 6px 9px;
             font-size: 15px;
             min-height: 36px;
         }
@@ -614,8 +614,8 @@
             span {
                 flex: 1;
                 text-align: center;
-                border-radius: 24px;
-                padding: 4px;
+                border-radius: var(--control-radius);
+                padding: 6px;
                 color: #5b6674;
                 background: #e9edf3;
                 &.earned {

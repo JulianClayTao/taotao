@@ -569,10 +569,10 @@
         }
         .routes {
             select {
-                border-radius: 30px;
-                width: 6.5em;
-                padding: 0 3px;
-                font: 700 clamp(12px, 1.2vw, 16px)/1 var(--type);
+                width: calc(
+                    5em + var(--text-inset) + var(--arrow-inset) + var(--arrow-size) + 12px
+                );
+                font-size: clamp(12px, 1.2vw, 16px);
             }
             button .brief {
                 display: none;
@@ -641,8 +641,8 @@
         }
         @media (max-width: 1550px) {
             .routes button {
-                padding-inline: 3px;
-                font-size: clamp(12px, 1.55vw, 16px);
+                padding-inline: clamp(5px, 0.7vw, 10px);
+                font-size: clamp(12px, 1.35vw, 16px);
             }
         }
         @media (min-width: 1220px) {
@@ -650,41 +650,39 @@
                 padding-inline: clamp(6px, 0.84vw, 14px);
             }
         }
-        @media (max-width: 620px),
-            (max-height: 520px) and (max-width: 780px),
-            (min-width: 761px) and (max-width: 900px) {
+        @media (max-width: 990px) {
             .routes {
                 display: grid;
-                grid-template-columns: repeat(5, minmax(0, 1fr));
-                border-radius: 16px;
-                gap: 2px;
-                padding: 2px;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(102px, 1.3fr);
+                gap: 3px;
+                padding: 3px;
                 select {
                     width: 100%;
-                    min-height: 25px;
+                    --text-inset: 8px;
+                    min-height: 32px;
                     font-size: 12px;
-                    padding: 0;
                 }
                 button {
-                    padding: 2px 3px;
-                    min-height: 30px;
-                    font-size: 13px;
+                    padding: 5px 4px;
+                    min-height: clamp(32px, 4.2vh, 38px);
+                    font-size: clamp(12px, 3.35vw, 14px);
                 }
             }
             @media (min-width: 481px) and (max-height: 520px) {
                 .routes {
-                    width: calc(100% - 188px);
+                    width: calc(100% - 182px);
                     select {
-                        min-height: 22px;
+                        min-height: 26px;
                     }
                     button {
-                        min-height: 22px;
+                        min-height: 26px;
+                        padding-block: 3px;
                         font-size: 12px;
                     }
                 }
             }
         }
-        @media (min-width: 761px) and (max-width: 900px) and (min-height: 521px) {
+        @media (min-width: 761px) and (max-width: 990px) and (min-height: 521px) {
             .routes {
                 width: calc(100% - 270px);
             }
@@ -808,7 +806,7 @@
                 .audio {
                     order: 2;
                     button {
-                        padding-inline: 3px;
+                        padding-inline: 8px;
                         font-size: 13px;
                     }
                 }
@@ -821,11 +819,21 @@
                 }
             }
             .observation {
+                @media (max-width: 355px) {
+                    grid-template-columns: minmax(0, 1fr);
+                    grid-template-rows: auto auto minmax(0, 1fr) auto;
+                    .modes {
+                        justify-self: stretch;
+                        button {
+                            flex: 1;
+                        }
+                    }
+                }
                 .modes {
                     gap: 3px;
                     button {
-                        font-size: clamp(12px, 3.65vw, 15px);
-                        padding-inline: 3px;
+                        font-size: clamp(12px, 3.45vw, 15px);
+                        padding-inline: clamp(5px, 1.9vw, 10px);
                         white-space: nowrap;
                     }
                 }
@@ -835,7 +843,7 @@
                     }
                     button {
                         font-size: 14px;
-                        padding-inline: 5px;
+                        padding-inline: 9px;
                     }
                     &.solved .answers {
                         display: none;

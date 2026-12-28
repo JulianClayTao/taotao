@@ -3,6 +3,7 @@
     <Teleport to="body"
         ><dialog
             ref="desk"
+            class="challenge-desk"
             aria-labelledby="club-title"
             :style="theme"
             @close="emit('leave')"
@@ -360,15 +361,14 @@
         p {
             margin: 0;
         }
-        :deep(button),
-        select {
+        :deep(button) {
             color: var(--ink);
             font: inherit;
             min-height: clamp(36px, 5.7vh, 52px);
             border: 1px solid #234d5b26;
             background: white;
-            border-radius: 15px;
-            padding: 4px 12px;
+            border-radius: var(--control-radius);
+            padding: 7px 14px;
             box-shadow: 0 3px #2444511e;
             cursor: pointer;
             touch-action: manipulation;
@@ -429,9 +429,6 @@
                 margin-left: auto;
                 color: var(--accent);
             }
-            .back {
-                border-radius: 50px;
-            }
         }
         main,
         aside {
@@ -439,7 +436,7 @@
             min-height: 0;
             min-width: 0;
             background: #ffffffea;
-            border-radius: clamp(16px, 2vw, 32px);
+            border-radius: var(--curve);
             gap: var(--gap);
             padding: var(--gap);
             box-shadow: 0 8px 24px #47380e0b;
@@ -609,10 +606,8 @@
                     }
                 }
             }
-            :deep(button),
-            select {
-                padding: 3px 6px;
-                border-radius: 11px;
+            :deep(button) {
+                padding: 5px 9px;
             }
             header h2 span {
                 display: none;
@@ -644,8 +639,10 @@
             }
             :deep(button),
             select {
-                min-height: 30px;
-                padding: 2px 4px;
+                min-height: 32px;
+            }
+            :deep(button) {
+                padding: 4px 6px;
             }
             .club {
                 padding: 4px;

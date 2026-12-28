@@ -123,7 +123,7 @@
         .banner {
             padding: 10px 16px;
             background: linear-gradient(105deg, #d5f5ef, #fff0c8);
-            border-radius: 22px;
+            border-radius: var(--curve);
             svg {
                 width: 78px;
             }
@@ -133,10 +133,10 @@
             }
         }
         button {
-            padding: 7px;
+            padding: 8px 12px;
             min-height: 42px;
             border: 1px solid #bedbd2;
-            border-radius: 16px;
+            border-radius: var(--control-radius);
             color: #24574f;
             background: white;
             font: 700 15px/1.2 sans-serif;

@@ -261,6 +261,7 @@
             display: flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap;
             span {
                 font-size: 13px;
                 margin-right: auto;
@@ -268,7 +269,7 @@
             }
             button {
                 min-height: 34px;
-                padding: 1px 8px;
+                padding: 5px 9px;
                 font-size: 14px;
                 &[aria-label] {
                     font: 700 22px/1 system-ui;
@@ -372,7 +373,7 @@
             button {
                 color: #15588d;
                 background: #e0f3ff;
-                padding: 6px 1px;
+                padding: 7px 6px;
                 font-size: 15px;
                 font-weight: 800;
                 span {
@@ -409,11 +410,14 @@
         .composer {
             header {
                 gap: 4px;
+                span {
+                    font-size: 12px;
+                }
                 h2 {
                     font-size: 16px;
                 }
                 button {
-                    padding: 1px 5px;
+                    padding: 4px 7px;
                     min-height: 30px;
                 }
             }
@@ -463,8 +467,9 @@
             .palette {
                 grid-template-columns: repeat(4, minmax(0, 1fr));
                 button {
-                    padding-block: 0;
+                    padding-block: 4px;
                     span {
+                        margin-right: 4px;
                         display: inline;
                         vertical-align: middle;
                     }
@@ -500,10 +505,23 @@
                 }
             }
             .palette button {
-                padding: 1px;
+                padding: 3px 5px;
                 font-size: 0;
                 span {
                     display: inline;
+                }
+            }
+        }
+    }
+    @media (min-width: 761px) and (max-width: 1020px) and (min-height: 521px) {
+        .composer header {
+            h2 {
+                font-size: 15px;
+            }
+            button {
+                padding-inline: 5px;
+                &[aria-label] {
+                    padding-inline: 3px;
                 }
             }
         }

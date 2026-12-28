@@ -56,6 +56,7 @@
 
     import { challengePaths } from '@/config/challengePaths';
     import { rememberCourse } from '@/services/learning/studyLog';
+    import '@/styles/lessonControls.scss';
 
     const props = defineProps({
         title: { type: String, required: true },
@@ -117,7 +118,6 @@
         height: 100%;
         overflow: auto;
         scrollbar-width: none;
-        color-scheme: light;
         color: #203f3c;
         background:
             radial-gradient(#98a58555 0.85px, transparent 0.9px) 0 0/10px 10px,
@@ -133,16 +133,6 @@
             flex-wrap: wrap;
             gap: 12px;
             margin-bottom: 24px;
-            .workspace-return {
-                background: #fff9df;
-                border: 2px solid #678364;
-                border-radius: 3px;
-                box-shadow: 2px 2px #acb99a;
-                color: #31543d;
-                &:is(:hover, :focus-visible) {
-                    background: #dce9c7;
-                }
-            }
         }
         h1 {
             font-size: clamp(32px, 5vw, 62px);
@@ -154,8 +144,8 @@
             gap: clamp(5px, 1vw, 14px);
             button.launch {
                 font: 800 clamp(13px, 1.2vw, 18px)/1.1 var(--type);
-                border-radius: 32px;
-                padding-inline: clamp(6px, 1vw, 14px);
+                border-radius: var(--control-radius);
+                padding-inline: clamp(10px, 1.1vw, 16px);
                 white-space: nowrap;
                 span {
                     color: #9b580c;
@@ -171,7 +161,7 @@
                     font-size: clamp(16px, 4.6vw, 22px);
                 }
                 button.launch {
-                    padding-inline: 7px;
+                    padding-inline: 9px;
                 }
             }
             @media (max-height: 560px) and (orientation: landscape) {
@@ -230,7 +220,7 @@
                 display: flex;
                 padding: 4px;
                 gap: 3px;
-                border-radius: 32px;
+                border-radius: calc(var(--control-radius) + 4px);
                 background: #dfefea;
                 button {
                     display: flex;
@@ -244,7 +234,7 @@
                     font-size: 15px;
                     font-weight: 700;
                     border: 0;
-                    border-radius: 30px;
+                    border-radius: var(--control-radius);
                     white-space: nowrap;
                     &:is(:hover, :focus-visible) {
                         background: #ffffffa8;
@@ -277,8 +267,8 @@
                         padding: 3px;
                         button {
                             flex: 1;
-                            min-height: 32px;
-                            padding: 4px;
+                            min-height: 36px;
+                            padding: 6px 10px;
                             font-size: 14px;
                         }
                     }
@@ -304,13 +294,12 @@
                 }
             }
         }
-        :deep(button),
-        :deep(select) {
+        :deep(button) {
             font: inherit;
             color: #244239;
             background: #fffbea;
             border: 2px solid #5a705b;
-            border-radius: 4px;
+            border-radius: var(--control-radius);
             padding: 8px 14px;
             cursor: pointer;
         }

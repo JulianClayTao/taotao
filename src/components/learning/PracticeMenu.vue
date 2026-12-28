@@ -113,7 +113,7 @@
             gap: 7px;
         }
         button {
-            padding-inline: 2px;
+            padding-inline: 6px;
             font-size: clamp(14px, 1.25vw, 19px);
             position: relative;
         }
@@ -171,8 +171,7 @@
                 gap: var(--gap);
                 select {
                     width: 100%;
-                    padding: 2px 5px;
-                    background: #e5f6ef;
+                    background-color: #f4fcf9;
                     font-size: 15px;
                     color: var(--accent);
                 }
@@ -230,7 +229,7 @@
             }
             button {
                 min-height: 29px;
-                padding: 2px;
+                padding: 4px;
                 font-size: 13px;
             }
             h2,

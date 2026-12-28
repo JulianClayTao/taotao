@@ -589,7 +589,7 @@
         }
         @media (max-width: 990px) {
             .routes button {
-                padding-inline: 4px;
+                padding-inline: clamp(5px, 1.15vw, 11px);
                 font-size: clamp(12px, 1.6vw, 15px);
             }
         }
@@ -599,7 +599,7 @@
             gap: 5px;
             button {
                 flex: 1;
-                padding-inline: 4px;
+                padding-inline: 7px;
                 font-size: clamp(13px, 1.2vw, 18px);
                 white-space: nowrap;
             }
@@ -735,14 +735,14 @@
                     justify-content: center;
                     gap: 3px;
                     font-size: clamp(14px, 1.25vw, 19px);
-                    padding: 3px;
+                    padding: 4px 6px;
                     min-width: 0;
                     min-height: 0;
                     .token {
                         width: min(100%, 10vh);
                         max-height: calc(17vh - 42px);
                         background: white;
-                        border-radius: 13px;
+                        border-radius: var(--control-radius);
                         min-height: 0;
                     }
                 }
@@ -799,11 +799,13 @@
             }
         }
         @media (max-height: 520px) and (min-width: 481px) {
+            --side: max(192px, 32%);
+            .tools button,
+            .difficulty button {
+                font-size: 12px;
+                padding-inline: 5px;
+            }
             .detective {
-                .tools button {
-                    font-size: 12px;
-                    padding-inline: 1px;
-                }
                 .brief p {
                     font-size: 13px;
                 }

@@ -343,7 +343,7 @@
                     border-bottom-color: #e4eee9;
                     .back-link {
                         background: #eff8f3;
-                        border-radius: 30px;
+                        border-radius: 9px;
                         color: #29665e;
                     }
                     .workshop-track {

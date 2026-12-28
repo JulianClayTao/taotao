@@ -101,17 +101,16 @@
     .finder.finder,
     .ideas.ideas {
         border: 1px solid #d8e9e1;
-        border-radius: 24px;
+        border-radius: var(--curve);
         background: #edf7f1;
         padding: clamp(10px, 1.4vw, 20px);
         margin-bottom: 18px;
         color: #1d4e49;
-        button,
-        select {
+        button {
             min-height: 40px;
-            padding: 5px 14px;
+            padding: 7px 15px;
             border: 1px solid #b7dbd2;
-            border-radius: 25px;
+            border-radius: var(--control-radius);
             background: white;
             color: #14675b;
             font-family: inherit;
@@ -146,7 +145,10 @@
                 font-size: 14px;
             }
             select {
+                width: 9em;
+                min-width: 0;
                 margin-left: auto;
+                font-size: 15px;
             }
         }
         .choices {
@@ -164,7 +166,7 @@
             color: #193e49;
             background: white;
             box-shadow: 0 3px 0 #2953420d;
-            border-radius: 16px;
+            border-radius: 11px;
             &:hover,
             &:focus-visible {
                 outline: 2px solid var(--ink);
@@ -203,14 +205,13 @@
             margin: 14px auto 0;
         }
         @media (max-width: 560px) {
-            border-radius: 18px;
             header {
                 gap: 5px;
                 h3 {
                     font-size: 16px;
                 }
                 select {
-                    padding-inline: 6px;
+                    font-size: 14px;
                 }
             }
             .topic {

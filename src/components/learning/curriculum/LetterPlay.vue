@@ -128,6 +128,7 @@
 <style scoped lang="scss">
     .letters {
         --ink: #23425b;
+        --accent: #176b83;
         --gap: 12px;
         --tap: 38px;
         .switch,
@@ -138,20 +139,29 @@
             justify-content: center;
             align-items: center;
         }
-        button,
-        select {
+        button {
             border: 1px solid #c0e2eb;
-            border-radius: 12px;
+            border-radius: var(--control-radius);
             background: white;
             color: var(--ink);
             min-height: 40px;
-            padding: 5px 8px;
+            padding: 6px 10px;
             cursor: pointer;
             font-weight: 700;
         }
         select {
             min-width: 0;
             flex: 1;
+        }
+        @media (max-width: 440px) {
+            .switch {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                select {
+                    grid-column: 1/-1;
+                    width: 100%;
+                }
+            }
         }
         button[aria-pressed='true'],
         .sunny {

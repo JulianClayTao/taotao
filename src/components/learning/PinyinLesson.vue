@@ -474,8 +474,8 @@
                 display: flex;
                 gap: 3px;
                 button {
-                    padding: 4px;
-                    min-height: 36px;
+                    padding: 6px clamp(7px, 0.7vw, 12px);
+                    min-height: 38px;
                     font-size: clamp(13px, 1.1vw, 16px);
                     white-space: nowrap;
                 }
@@ -604,13 +604,13 @@
                 }
                 .choices button {
                     min-height: var(--tap);
-                    padding: 3px 4px;
+                    padding: 5px 7px;
                     font-size: 17px;
                 }
                 .ribbon {
                     gap: 5px;
                     button {
-                        padding: 4px;
+                        padding: 6px 10px;
                     }
                 }
             }

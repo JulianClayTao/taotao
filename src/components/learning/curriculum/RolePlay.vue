@@ -247,7 +247,7 @@
             background: white;
             font: 700 16px/1.25 sans-serif;
             border: 1px solid #b6d8e4;
-            border-radius: 14px;
+            border-radius: var(--control-radius);
             min-height: 40px;
             padding: 6px 10px;
             cursor: pointer;

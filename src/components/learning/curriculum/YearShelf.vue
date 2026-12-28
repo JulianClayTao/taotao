@@ -183,7 +183,7 @@
                     vertical-align: middle;
                     color: #775115;
                     background: #ffecb8;
-                    border-radius: 12px;
+                    border-radius: 6px;
                     font: 700 12px/1.5 sans-serif;
                     padding: 1px 8px;
                 }
@@ -197,10 +197,10 @@
             background: #23668d;
             color: white;
             font: 700 14px/1.2 sans-serif;
-            min-height: 36px;
-            padding: 5px 12px;
+            min-height: 40px;
+            padding: 7px 14px;
             cursor: pointer;
-            border-radius: 22px;
+            border-radius: var(--control-radius);
             border: none;
             margin-right: auto;
             svg {
@@ -222,10 +222,10 @@
                 background: white;
                 color: #235452;
                 border: 1px solid #c8e1d7;
-                border-radius: 22px;
+                border-radius: var(--control-radius);
                 font: 700 clamp(13px, 1.1vw, 17px)/1.2 sans-serif;
                 padding: 7px clamp(10px, 1.2vw, 20px);
-                min-height: 36px;
+                min-height: 40px;
                 &:is([aria-pressed='true'], :hover) {
                     background: #197869;
                     color: white;
@@ -249,11 +249,11 @@
                 margin: 0;
             }
             a {
-                border-radius: 16px;
+                border-radius: var(--control-radius);
                 color: #136553;
                 background: #ddf4e9;
                 font: 700 14px/1.4 sans-serif;
-                padding: 5px 12px;
+                padding: 7px 14px;
                 &:hover {
                     text-decoration: underline;
                 }
@@ -266,7 +266,7 @@
         }
         .subject {
             color: var(--tone);
-            border-radius: 20px;
+            border-radius: var(--curve);
             padding: 10px 8px;
             gap: 6px;
             flex-direction: column;
@@ -339,7 +339,9 @@
                 gap: 3px;
                 button {
                     flex: 1;
-                    padding: 3px 0;
+                    min-width: 0;
+                    padding: 6px 3px;
+                    white-space: nowrap;
                     font-size: clamp(11px, 3.2vw, 14px);
                 }
             }
@@ -347,7 +349,7 @@
                 grid-template-columns: repeat(4, minmax(0, 1fr));
             }
             .subject {
-                padding: 5px 2px;
+                padding: 7px 4px;
                 border-radius: 12px;
                 svg {
                     width: 42px;
@@ -364,6 +366,17 @@
             }
             p {
                 font-size: 12px;
+            }
+        }
+        @media (max-width: 350px) {
+            .years {
+                flex-wrap: wrap;
+                gap: 5px;
+                button {
+                    flex-basis: 21%;
+                    padding: 6px 8px;
+                    font-size: 13px;
+                }
             }
         }
         @media (max-width: 370px) {

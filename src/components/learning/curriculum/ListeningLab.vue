@@ -233,7 +233,7 @@
         button,
         :deep(header button) {
             border: 1px solid #bddde6;
-            border-radius: 14px;
+            border-radius: var(--control-radius);
             background: white;
             color: #215473;
             padding: 7px 10px;

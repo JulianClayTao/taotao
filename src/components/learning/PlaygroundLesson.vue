@@ -262,7 +262,7 @@
         @media (max-width: 1090px) {
             .routes button {
                 font-size: clamp(12px, 1.52vw, 15px);
-                padding-inline: 3px;
+                padding-inline: clamp(5px, 1.15vw, 12px);
             }
         }
         .studio,
@@ -282,7 +282,7 @@
                 button {
                     color: var(--accent);
                     font-size: 15px;
-                    border-radius: 40px;
+                    border-radius: var(--control-radius);
                 }
             }
             :deep(.game) {
@@ -321,12 +321,12 @@
                 gap: 6px;
                 button {
                     flex: 1;
-                    padding-inline: 0;
+                    padding-inline: 6px;
                     min-width: 0;
                 }
             }
             .stars span {
-                border-radius: 30px;
+                border-radius: var(--control-radius);
                 background: #ffefbd;
                 padding: 6px 12px;
                 color: #955214;

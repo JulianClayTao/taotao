@@ -452,12 +452,12 @@
             .summary span {
                 color: #9c5612;
                 background: #fff4d8;
-                border-radius: 24px;
+                border-radius: var(--control-radius);
                 padding: 7px 14px;
                 font-weight: 800;
             }
             footer button {
-                padding-inline: clamp(4px, 1vw, 20px);
+                padding-inline: clamp(9px, 1vw, 20px);
                 &.mix {
                     color: var(--accent);
                     background: var(--tint);
@@ -664,7 +664,7 @@
             .actions button {
                 flex: auto;
                 font-size: clamp(14px, 1.3vw, 18px);
-                padding-inline: 4px;
+                padding-inline: 8px;
             }
         }
         @media (max-height: 640px) {
@@ -702,7 +702,7 @@
                 }
                 footer button {
                     font-size: clamp(12px, 3.4vw, 16px);
-                    padding-inline: 3px;
+                    padding-inline: clamp(6px, 2.4vw, 12px);
                 }
                 .summary h2 {
                     font-size: 16px;
@@ -737,7 +737,7 @@
                 .stops {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
                     button {
-                        padding: 4px;
+                        padding: 5px 9px;
                         min-height: 38px;
                         font-size: 14px;
                         .stars {
@@ -772,7 +772,7 @@
                 }
                 footer button {
                     font-size: 13px;
-                    padding-inline: 4px;
+                    padding-inline: 8px;
                 }
                 footer {
                     justify-content: center;
