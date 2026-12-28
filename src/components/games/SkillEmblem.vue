@@ -3,7 +3,7 @@
     <svg
         class="skill-emblem"
         :data-skill="cue.name"
-        :style="{ color: TONES[cue.name] }"
+        :style="{ color: TONES[cue.name] || skillShows[cue.name]?.color }"
         viewBox="0 0 240 126"
         aria-hidden="true"
     >
@@ -158,6 +158,7 @@
 
 <script setup>
     import { skillMarks } from '@/config/skillMarks';
+    import { skillShows } from '@/config/skillShows';
 
     defineProps({ cue: { type: Object, required: true } });
 

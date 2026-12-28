@@ -113,8 +113,8 @@ export const tools = [
     ...arcadeGames.map((game) => ({
         name: game.name,
         description: game.description,
-        path: '/games/' + game.id,
-        routeName: 'arcade-' + game.id,
+        path: game.path,
+        routeName: game.routeName,
         component: () => import('@/views/ArcadeGame.vue'),
         category: '游戏',
         cartridgeArt: game.art,

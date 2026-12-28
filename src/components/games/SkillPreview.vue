@@ -14,8 +14,11 @@
             </label>
             <button type="button" @click="previewAction.play">重播</button>
         </div>
-        <div ref="host" class="stage" :style="{ '--duration': cueMotionMs.skill + 'ms' }">
-            <SkillEmblem v-if="flat" :key="serial" :cue="cue" />
+        <div class="stage" :style="{ '--duration': cueMotionMs.skill + 'ms' }">
+            <!-- 道具和武将并排演示，避免立绘遮住刃迹与技能印记 -->
+            <div ref="host" class="props">
+                <SkillEmblem v-if="flat" :key="serial" :cue="cue" />
+            </div>
             <BattleCutIn :key="'cut-' + serial" :hero="hero" :cue="cue" preview />
         </div>
     </section>
@@ -76,6 +79,7 @@
             if (!w || !h) return;
             renderer.setSize(w, h, false);
             camera.aspect = w / h;
+            camera.zoom = Math.min(1, camera.aspect / 1.16);
             camera.updateProjectionMatrix();
             renderer.render(scene, camera);
         });
@@ -150,6 +154,13 @@
             height: clamp(135px, 22vh, 200px);
             overflow: hidden;
             background: radial-gradient(ellipse at 50% 85%, var(--ui-raised), var(--ui-base) 72%);
+            .props {
+                position: absolute;
+                inset: 0 52% 0 0;
+            }
+            .battle-cut {
+                left: 43%;
+            }
             :deep(canvas) {
                 display: block;
                 width: 100%;
@@ -157,9 +168,9 @@
             }
             .skill-emblem {
                 position: absolute;
-                inset: 8% 10%;
-                width: 80%;
-                height: 84%;
+                inset: 3% auto auto 50%;
+                width: 100%;
+                height: 94%;
             }
         }
     }

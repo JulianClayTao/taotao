@@ -1,41 +1,27 @@
+import { arrangedGame } from './arrangedArmy.js';
 import { journal, shuffled, bestAction } from '../../utils/games/session.js';
 import { camps, linked, railway } from '../../utils/games/armyBoard.js';
+import { ranks, battle, counts } from '../../utils/games/armyRules.js';
 
-const ranks = [
-    '军旗',
-    '地雷',
-    '工兵',
-    '排长',
-    '连长',
-    '营长',
-    '团长',
-    '旅长',
-    '师长',
-    '军长',
-    '司令',
-    '炸弹'
-];
-const counts = [1, 3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 2];
-export function battle(attacker, defender) {
-    if (defender === 0) return 1;
-    if (attacker === 11 || defender === 11 || attacker === defender) return 0;
-    if (defender === 1) return attacker === 2 ? 1 : -1;
-    return Math.sign(attacker - defender);
-}
-export function createGame() {
+export { battle };
+
+export function createGame(random = Math.random, setup = {}) {
+    if (setup.variant && setup.variant !== 'flip') return arrangedGame(random, setup);
     const log = journal(),
         bag = shuffled(
             [0, 1].flatMap((side) =>
                 counts.flatMap((n, rank) =>
                     Array.from({ length: n }, () => ({ rank, side, open: false }))
                 )
-            )
+            ),
+            random
         );
     const board = Array.from({ length: 60 }, (_, i) => (camps.has(i) ? null : bag.pop()));
     let turn = 0,
         ply = 0,
         quiet = 0,
         result = '',
+        outcome = '',
         first = null;
     const mines = [3, 3],
         recent = [[], []];
@@ -54,6 +40,7 @@ export function createGame() {
             if (p.side !== side || p.rank < 2) continue;
             const reach = new Set();
             for (let n = 0; n < 60; n++) if (linked(i, n)) reach.add(n);
+            const paths = layout === board ? new Map([[i, [i]]]) : null;
             const queue = [i],
                 visited = new Set(queue);
             for (let j = 0; j < queue.length; j++) {
@@ -68,6 +55,7 @@ export function createGame() {
                         Math.floor(i / 5) !== Math.floor(b / 5)
                     )
                         continue;
+                    paths?.set(b, [...paths.get(a), b]);
                     reach.add(b);
                     visited.add(b);
                     if (!layout[b]) queue.push(b);
@@ -77,7 +65,9 @@ export function createGame() {
                 const target = layout[t];
                 if (target && (!target.open || target.side === side || camps.has(t))) continue;
                 if (target?.rank === 0 && protectedFlag) continue;
+                const route = paths?.get(t);
                 out.push({
+                    route: route?.length > 2 ? route : undefined,
                     source: i,
                     target: t,
                     label: ranks[p.rank] + ' ' + (i + 1) + ' → ' + (t + 1)
@@ -117,7 +107,7 @@ export function createGame() {
                         ' · ' +
                         ['失利', '同归于尽', '攻克'][outcome + 1],
                     t,
-                    '交锋',
+                    p.rank === 0 ? '夺旗' : '交锋',
                     outcome > 0 ? a.source : null
                 );
                 quiet = 0;
@@ -127,7 +117,11 @@ export function createGame() {
         turn = 1 - turn;
         if (!result && !actions().length)
             result = (turn === 0 ? '电脑' : '你') + '获胜 · 对方无棋可走';
-        if (!result && quiet >= 80) result = '和局 · 连续 80 手无翻棋或交锋';
+        if (result) outcome = turn === 1 ? 'win' : 'loss';
+        else if (quiet >= 80) {
+            result = '和局 · 连续 80 手无翻棋或交锋';
+            outcome = 'draw';
+        }
     }
 
     function distance(a, b) {
@@ -194,10 +188,13 @@ export function createGame() {
     function view() {
         return {
             ...log.display(),
+            edition: '双人翻棋',
+            rotated: true,
             cols: 5,
             rows: 12,
             turn,
             result,
+            outcome,
             round: ply + 1,
             status: result || (turn ? '电脑调度' : '轮到你行动'),
             info: first === null ? '首翻决定阵营' : '你执' + ['红军', '蓝军'][first],
@@ -209,5 +206,21 @@ export function createGame() {
             })
         };
     }
-    return { view, play, choose, actions };
+
+    function explain({ source, target }) {
+        if (source === undefined) return '翻开暗棋，探明双方兵力和路线。';
+        const defender = board[target];
+        if (!defender) {
+            if (camps.has(target)) return '进入行营，避开对方的直接攻击。';
+            return '沿可通行路线调动，接近已侦明的目标。';
+        }
+        if (defender.rank === 0) return '军旗已经解除保护，夺旗即可取胜。';
+        if (defender.rank === 1 && board[source].rank === 2) return '工兵可以安全排除这枚地雷。';
+        const outcome = battle(board[source].rank, defender.rank);
+        if (outcome === 0) return '双方同归于尽，换掉对方的' + ranks[defender.rank] + '。';
+        if (outcome < 0) return '这次交锋会损失棋子，请留意其他路线。';
+        return '可以击败对方的' + ranks[defender.rank] + '。';
+    }
+
+    return { view, play, choose, actions, explain };
 }

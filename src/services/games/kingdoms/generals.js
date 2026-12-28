@@ -1,6 +1,6 @@
 import { damage, judgment, loseLife } from './combat.js';
 import { duel } from './tricks.js';
-import { cardLabel } from './KingdomTable.js';
+import { red, cardLabel } from './KingdomTable.js';
 
 export function activeSkills(table, i) {
     const s = table.seats[i],
@@ -15,6 +15,32 @@ export function activeSkills(table, i) {
                 score
             });
         switch (name) {
+            case '筹边':
+                if (s.hand.length) add(undefined, s.hand.length <= s.hp ? 4 : 1);
+                break;
+            case '断辎':
+            case '归雁':
+            case '易粟':
+                for (const j of table.order()) {
+                    const other = table.seats[j];
+                    const trust = table.attitude(i, j);
+                    if (
+                        name === '断辎' &&
+                        j !== i &&
+                        other.hand.length &&
+                        s.hand.some((c) => !red(c))
+                    ) {
+                        add(j, Math.min(2, other.hand.length) * 1.5 - trust * 5);
+                    }
+                    if (name === '归雁' && other.hp < other.max && s.hand.some(red)) {
+                        add(j, trust * 5 + Number(other.linked));
+                    }
+                    if (name === '易粟' && j !== i) {
+                        const advantage = Math.sign(other.hand.length - s.hand.length);
+                        add(j, trust * 3 + advantage * 2 + 1.5);
+                    }
+                }
+                break;
             case '苦肉':
                 add(undefined, s.hp >= 3 && s.hand.length <= 2 ? 3 : -2);
                 break;
@@ -59,9 +85,51 @@ export function* useSkill(table, i, a) {
     const s = table.seats[i],
         j = a.target,
         t = table.seats[j];
-    table.skill(i, a.name);
+    table.skill(i, a.name, undefined, j ?? i);
     if (!['苦肉', '仁德'].includes(a.name)) table.used.add(a.name);
     switch (a.name) {
+        case '筹边': {
+            const payment = yield* table.selectCards(i, s.hand, 1, 1, '筹边弃牌');
+            yield* table.move(i, payment);
+            const top = [table.take(), table.take()].filter(Boolean);
+            if (top.length === 2 && s.hand.length >= s.hp) {
+                const options = top.map((card) => ({
+                    name: '收下',
+                    card,
+                    label: '收下 ' + cardLabel(card),
+                    score: ['桃', '无中生有', '闪'].includes(card.name) ? 4 : 1
+                }));
+                const picked = yield* table.ask(i, '筹边 · 选一张，另一张置底', options);
+                s.hand.push(picked.card);
+                table.deck.unshift(top.find((card) => card !== picked.card));
+            } else s.hand.push(...top);
+            break;
+        }
+        case '断辎': {
+            const black = s.hand.filter((c) => !red(c));
+            yield* table.move(i, yield* table.selectCards(i, black, 1, 1, '断辎弃黑牌'));
+            const pool = [...t.hand];
+            const removed = [];
+            while (pool.length && removed.length < 2)
+                removed.push(...pool.splice(Math.floor(table.random() * pool.length), 1));
+            yield* table.move(j, removed);
+            break;
+        }
+        case '归雁': {
+            yield* table.move(
+                i,
+                yield* table.selectCards(i, s.hand.filter(red), 1, 1, '归雁弃红牌')
+            );
+            table.recover(j);
+            t.linked = false;
+            break;
+        }
+        case '易粟': {
+            const diff = s.hand.length - t.hand.length;
+            table.draw(i, diff < 0 ? 2 : 1);
+            table.draw(j, diff > 0 ? 2 : 1);
+            break;
+        }
         case '苦肉':
             yield* loseLife(table, i, 1);
             if (s.alive && !table.result) table.draw(i, 2);
@@ -94,7 +162,7 @@ export function* useSkill(table, i, a) {
                 '反间 · 猜花色',
                 [...'♠♥♣♦'].map((name) => ({ name, label: name, score: 1 }))
             );
-            const c = s.hand[Math.floor(Math.random() * s.hand.length)];
+            const c = s.hand[Math.floor(table.random() * s.hand.length)];
             yield* table.move(i, [c], t.hand);
             table.log.record(table.title(j) + ' 获得' + cardLabel(c), j, '反间');
             if (c.suit !== suit.name) yield* damage(table, j, i, 1);
@@ -179,13 +247,18 @@ export function* drawPhase(table, i) {
             const hand = table.seats[who.target].hand;
             yield* table.move(
                 who.target,
-                [hand[Math.floor(Math.random() * hand.length)]],
+                [hand[Math.floor(table.random() * hand.length)]],
                 table.seats[i].hand
             );
         }
         return;
     }
-    let count = 2;
+    let count = table.teamed && table.round === 1 ? 1 : 2;
+    if (table.has(i, '聚众')) {
+        const n = table.seats[i].hand.length;
+        const richer = table.order().filter((k) => table.seats[k].hand.length > n);
+        if ((n <= 2 || richer.length >= 3) && (yield* table.invoke(i, '聚众'))) count++;
+    }
     if (yield* table.invoke(i, '英姿')) count++;
     if (
         yield* table.invoke(

@@ -137,7 +137,7 @@ export function* respond(
     if (!a) return null;
     if (a.name === lord) {
         table.skill(i, lord);
-        for (const j of table.order((i + 1) % 5))
+        for (const j of table.order((i + 1) % table.seats.length))
             if (j !== i && table.seats[j].faction === s.faction) {
                 const supplied = yield* respond(table, j, want, source, true, false, pile);
                 if (supplied) return supplied;
@@ -152,11 +152,19 @@ export function* respond(
     return a;
 }
 
+function checkFury(table, i) {
+    if (!table.siege || i !== 1 || table.siege.fury) return;
+    const boss = table.seats[i];
+    if (boss.hp <= 0 || boss.hp > boss.max / 2) return;
+    table.siege.fury = true;
+    table.signal('破釜', i, '守将进入破釜阶段 · 摸牌加强，每回合可出两张杀');
+}
+
 export function* loseLife(table, i, amount, killer = null) {
     const s = table.seats[i];
     s.hp -= amount;
     table.log.record(table.title(i) + ' 失去 ' + amount + ' 点体力，剩余 ' + s.hp, i, '受伤');
-    if (s.hp > 0) return;
+    if (s.hp > 0) return checkFury(table, i);
     const outer = table.dying;
     table.dying = i;
     table.cue('dying', '求桃', i);
@@ -172,6 +180,7 @@ export function* loseLife(table, i, amount, killer = null) {
             ]);
             if (!a) break;
             yield* useForm(table, j, a, i, table.discard);
+            table.observe(j, i, a.name);
             const extra =
                 table.has(i, '救援') &&
                 j !== i &&
@@ -185,12 +194,22 @@ export function* loseLife(table, i, amount, killer = null) {
     table.dying = outer;
     if (s.hp > 0) {
         table.cue('saved', '脱险', i);
+        checkFury(table, i);
         return;
     }
     s.alive = false;
     yield* table.move(i, [...table.items(i), ...s.delay.map((d) => d.card)]);
     table.log.record(table.title(i) + ' 阵亡 · ' + s.role, i, '阵亡');
     const living = table.order();
+    if (table.teamed) {
+        const allies = living.filter((j) => table.seats[j].role === s.role);
+        if (!allies.length) table.result = table.seats[living[0]].role + '胜利';
+        else {
+            for (const j of allies) table.draw(j, 2);
+            table.log.record('同袍阵亡 · ' + s.role + '队友补两张牌', allies[0], '会师');
+        }
+        return;
+    }
     if (s.role === '主公')
         table.result =
             living.length === 1 && table.seats[living[0]].role === '内奸' ? '内奸胜利' : '反贼胜利';
@@ -217,6 +236,27 @@ export function* damage(
     const armor = ignoreArmor ? '' : s.equip.防具?.name;
     if (armor === '藤甲' && nature === '火') amount++;
     if (armor === '白银狮子') amount = 1;
+    if (table.strategy?.active[i] === '固守') {
+        table.strategy.active[i] = null;
+        table.log.record(table.title(i) + ' · 固守抵挡 1 点伤害', i, '固守');
+        amount--;
+        if (!amount) return;
+    }
+    if (table.siege?.shields.includes(i)) {
+        table.siege.shields = table.siege.shields.filter((seat) => seat !== i);
+        table.signal('盾守', i, table.title(i) + ' · 军阵抵消 1 点伤害');
+        amount--;
+        if (!amount) return;
+    }
+    if (table.has(i, '铁壁') && s.wallRound !== table.round && s.hand.length) {
+        if (yield* table.invoke(i, '铁壁')) {
+            s.wallRound = table.round;
+            const cards = yield* table.selectCards(i, s.hand, 1, 1, '铁壁弃牌');
+            yield* table.move(i, cards);
+            amount--;
+            if (amount === 0) return;
+        }
+    }
     const chain = s.linked && !!nature;
     if (chain) s.linked = false;
     const targets = chain && !propagated ? table.order().filter((j) => table.seats[j].linked) : [];
@@ -272,12 +312,17 @@ export function* damage(
             yield* damage(table, j, source, amount, nature, physical, true);
 }
 
+export function blocksSlash(weapon, armor, name, cost) {
+    if (weapon === '青釭剑') return false;
+    if (armor === '藤甲' && name === '杀') return true;
+    return armor === '仁王盾' && cost.length > 0 && cost.every((c) => !red(c));
+}
+
 export function* strike(table, i, j, name, cost, bonus = 0, redirect = true) {
     const a = table.seats[i],
         b = table.seats[j];
     if (!b.alive || table.result) return;
-    const w = a.equip.武器?.name,
-        armor = w === '青釭剑' ? '' : b.equip.防具?.name;
+    const w = a.equip.武器?.name;
     if (redirect && table.has(j, '流离')) {
         const choices = [];
         for (const c of table.items(j))
@@ -310,8 +355,7 @@ export function* strike(table, i, j, name, cost, bonus = 0, redirect = true) {
         (yield* table.ask(i, '朱雀羽扇', [{ name: '火杀', label: '转为火杀', score: 2 }], true))
     )
         name = '火杀';
-    const black = cost.length && cost.every((c) => !red(c));
-    if ((armor === '藤甲' && name === '杀') || (armor === '仁王盾' && black)) return;
+    if (blocksSlash(w, b.equip.防具?.name, name, cost)) return;
     if (
         w === '雌雄双股剑' &&
         a.female !== b.female &&
@@ -378,7 +422,12 @@ export function* strike(table, i, j, name, cost, bonus = 0, redirect = true) {
         );
         if (opt) yield* table.move(j, [b.equip[opt.name]]);
     }
-    const extra = Number(w === '古锭刀' && !b.hand.length);
+    let extra = Number(w === '古锭刀' && !b.hand.length);
+    if (table.strategy?.active[i] === '破军') {
+        table.strategy.active[i] = null;
+        table.log.record(table.title(i) + ' · 破军追加 1 点伤害', j, '破军');
+        extra++;
+    }
     yield* damage(
         table,
         j,

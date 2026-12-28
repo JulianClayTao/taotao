@@ -1,5 +1,13 @@
 // 道具顺序与该技能的独立编排对应，motion 决定配套的光环与粒子。
 export const skillShows = {
+    弦鸣: { motion: 'cast', props: ['bow', 'arrow', 'arrow'], color: '#a2e991' },
+    筹边: { motion: 'balance', props: ['scroll', 'card', 'card'], color: '#57dab0' },
+    断辎: { motion: 'break', props: ['blade', 'card', 'card'], color: '#84c4ff' },
+    铁壁: { motion: 'ward', props: ['shield', 'gate', 'shield'], color: '#77b3ff' },
+    并锋: { motion: 'sweep', props: ['glaive', 'blade'], color: '#ffa664' },
+    易粟: { motion: 'exchange', props: ['card', 'card', 'scroll'], color: '#ffd66b' },
+    聚众: { motion: 'rise', props: ['banner', 'crown', 'banner'], color: '#d3a1ff' },
+    归雁: { motion: 'bloom', props: ['peach', 'flower', 'moon'], color: '#f8addc' },
     武圣: { motion: 'sweep', travel: 'slash', props: ['glaive'], color: '#53f1b9' },
     咆哮: { motion: 'roar', props: ['tiger'], color: '#ffad61' },
     龙胆: { motion: 'turn', props: ['spear', 'card'], color: '#81dfff' },

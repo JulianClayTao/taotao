@@ -2,20 +2,24 @@ import * as THREE from 'three';
 
 import { buildGameRoom } from './gameRoom.js';
 import { createSkillStage } from './skillStage.js';
-import { fxStyles, profiles, kingdomSeats } from '../../config/gamePieces.js';
+import { createMoveEffects } from './moveEffects.js';
+import { createTablePieces } from './tablePieces.js';
+import { railColors, kingdomSeats, villageSeats } from '../../config/gamePieces.js';
 import { addTableCabinet } from '../mahjong/tableCabinet.js';
 import { cueMotionMs, skillProgress } from '../../config/kingdomsDeck.js';
 import { cabinetSize } from '../../config/mahjongTable.js';
-import { frameTable } from '../../utils/games/seatCamera.js';
+import { moonSheet, crestSheet, crestStart } from '../../utils/games/portraits.js';
+import { fieldMarks } from '../../utils/games/fieldMarks.js';
+import { labelAt, frameTable, villageLabels } from '../../utils/games/seatCamera.js';
 import { readTableTheme } from '../../utils/mahjong/tableArt.js';
-import { boardMap, tokenMap, playingCardMap } from '../../utils/games/tableArtwork.js';
+import { boardMap, playingCardMap } from '../../utils/games/tableArtwork.js';
 import portraitSheet from '../../assets/arcade/portraits.webp';
 import { loadCardPanels, paintKingdomCard } from '../../utils/games/kingdomCardArt.js';
+import { boardHit } from '../../utils/games/boardCoordinates.js';
 import generalSheet from '../../assets/arcade/standardGenerals.webp';
 
-export function createTableScene(host, game, pick, onSeats, pickCard) {
-    const id = game.id,
-        social = ['kingdoms', 'werewolf'].includes(id);
+export function createTableScene(host, game, pick, onSeats, pickCard, onGuide, onHold) {
+    const { id, social } = game;
     const theme = id === 'kingdoms' ? readTableTheme(host) : null;
     const accent = theme?.accent ?? game.accent;
     const renderer = new THREE.WebGLRenderer({
@@ -27,24 +31,27 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         camera = new THREE.PerspectiveCamera(36, 1, 0.08, 220);
     const root = new THREE.Group(),
         pieces = new THREE.Group(),
-        marks = new THREE.Group(),
-        effects = new THREE.Group();
+        marks = new THREE.Group();
     const geometry = new Map(),
         materials = new Map(),
         textures = new Map(),
         ray = new THREE.Raycaster(),
         pointer = new THREE.Vector2();
+    let widthWithRim = 0,
+        heightWithRim = 0;
     let w = 0,
         h = 0,
         boardPlane,
         snapshot,
         targets = [],
         selected,
+        suggestion,
+        fast = false,
         frame = 0,
-        began = 0,
         lastSerial,
-        motion,
+        inspection,
         lastPick = [],
+        labels = [],
         disposed = false;
     const furnishings = new Set(),
         handGroup = new THREE.Group(),
@@ -55,28 +62,34 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
     };
     let yaw = 0,
         pitchOffset = 0,
+        crop = null,
         drag = null,
+        holdTimer,
         hand = [],
         cardPick = [],
         handKey = '';
-    const pieceHeight = { kingdoms: 2.42, werewolf: 1.95 }[id] ?? 1;
+    const pieceHeight = { kingdoms: 2.42, werewolf: 2.6 }[id] ?? 1;
     const elevation = {
         kingdoms: 24,
         werewolf: 26,
-        chess: 31,
-        junqi: 33,
-        xiangqi: 34,
-        go: 34,
-        gomoku: 34
+        chess: 55,
+        junqi: 40,
+        xiangqi: 42,
+        go: 42,
+        gomoku: 50
     }[id];
-    renderer.setClearColor(theme?.base ?? '#24232a', 1);
+    renderer.setClearColor(0, 0);
+    const room = new THREE.Group();
+    scene.add(room);
+    room.visible = false;
+    let furnished = false;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     root.add(handGroup);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
     host.appendChild(renderer.domElement);
     scene.add(root);
-    root.add(pieces, marks, effects);
+    root.add(pieces, marks);
     const skyLight = new THREE.HemisphereLight(0xfff6e6, 0x92a4b6, 1.65);
     scene.add(skyLight);
     const sun = new THREE.DirectionalLight(theme ? 0xe7f5ff : 0xffe6b7, 2);
@@ -170,11 +183,55 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
     }
 
     function position(i) {
-        if (id === 'junqi') return [5.5 - Math.floor(i / 5), (i % 5) - 2];
+        if (snapshot.rotated) return [5.5 - Math.floor(i / 5), (i % 5) - 2];
         if (!social) return [(i % w) - (w - 1) / 2, Math.floor(i / w) - (h - 1) / 2];
-        if (id === 'kingdoms') return kingdomSeats[i];
-        const angle = (2 * Math.PI * i) / snapshot.cols;
-        return [Math.sin(angle) * w * 0.37, Math.cos(angle) * h * 0.34];
+        if (id === 'kingdoms') return kingdomSeats[snapshot.cols][i];
+        return villageSeats[snapshot.cols][i];
+    }
+
+    // 用相机的实际投影定位提示，拖动视角、旋转军棋盘和缩放后仍对齐。
+    function guidePoint(value) {
+        if (typeof value === 'string') {
+            const holder = cardPick.find((item) => item.userData.card === value);
+            if (!holder) return;
+            return { point: holder.position.clone(), radius: 0.62 };
+        }
+        if (!Number.isInteger(value)) return;
+        const [x, z, rise = 0] = position(value);
+        let y = 0.07;
+        if (snapshot.board[value]) y = id === 'chess' ? 0.16 : 0.22;
+        if (social) y = id === 'kingdoms' ? 1.32 : 0.86;
+        const radius = { kingdoms: 1.1, werewolf: 0.72, chess: 0.37 }[id] ?? 0.46;
+        return { point: new THREE.Vector3(x, rise + y, z), radius };
+    }
+
+    function projectGuide() {
+        if (!onGuide) return;
+        if (!suggestion) return onGuide(null);
+        camera.updateMatrixWorld();
+        const width = host.clientWidth;
+        const height = host.clientHeight;
+        const project = (value) => {
+            const location = guidePoint(value);
+            if (!location) return null;
+            const { point, radius } = location;
+            const edge = new THREE.Vector3(radius, 0, 0).applyQuaternion(camera.quaternion);
+            const right = edge.add(point).project(camera).x;
+            point.project(camera);
+            return {
+                x: ((1 + point.x) * width) / 2,
+                y: ((1 - point.y) * height) / 2,
+                r: Math.max(8, ((right - point.x) * width) / 2)
+            };
+        };
+        onGuide({
+            source: project(suggestion.source),
+            target: project(suggestion.target),
+            follow: project(suggestion.follow),
+            danger: suggestion.danger?.map(project),
+            chain: suggestion.chain?.map(project),
+            route: suggestion.route?.map(project)
+        });
     }
 
     function resize() {
@@ -183,9 +240,27 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             height = Math.max(1, host.clientHeight),
             aspect = width / height;
         renderer.setSize(width, height, false);
-        frameTable(camera, w + 1.05, h + 0.95, aspect, elevation + pitchOffset, yaw, pieceHeight);
-        if (id === 'kingdoms' && onSeats) {
-            camera.updateMatrixWorld();
+        let angle = elevation;
+        if (snapshot?.four || (id === 'go' && w > 9)) angle = 52;
+        if (id === 'junqi' && w === 5) angle = 68;
+        // 窄屏俯视角稍高，拉开前后排的可点区域。
+        if (id === 'werewolf') angle += THREE.MathUtils.clamp((730 - width) / 29, 3, 12);
+        const heightLimit = snapshot?.cols === 8 && id === 'kingdoms' ? 3.4 : pieceHeight;
+        frameTable(
+            camera,
+            widthWithRim,
+            heightWithRim,
+            aspect,
+            angle + pitchOffset,
+            yaw,
+            heightLimit,
+            crop,
+            id === 'werewolf'
+        );
+        if (id === 'werewolf' && onSeats) {
+            labels = villageLabels(camera, villageSeats[snapshot.cols], width, height);
+            onSeats(labels);
+        } else if (id === 'kingdoms' && onSeats) {
             onSeats(
                 snapshot.board.map((_, i) => {
                     const [x, z, rise] = position(i);
@@ -194,12 +269,15 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
                 })
             );
         }
+        projectGuide();
         draw();
     }
 
     function base() {
+        // 机身内坡每侧约占 0.89 个模型单位。按内径缩放，避免大棋盘的坐标被遮住。
+        widthWithRim = social ? w + 1.05 : (w * cabinetSize.width) / (cabinetSize.width - 1.72);
+        heightWithRim = social ? h + 0.95 : (h * cabinetSize.length) / (cabinetSize.length - 1.72);
         const span = Math.max(w, h);
-        buildGameRoom(scene, game, span, keep, draw, theme);
         const baseHeight = (2.47 * span) / 11 - 0.63;
         const baseY = -0.63 - baseHeight / 2;
         if (id === 'werewolf') {
@@ -218,168 +296,69 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             boardPlane.receiveShadow = true;
             const apron = disc(root, 0, -0.65, 0, 1, 1, mat('#352b39'));
             apron.scale.set(w / 2, 0.85, h / 2);
-            const support = disc(root, 0, baseY, 0, 1, baseHeight, mat('#352b39'));
+            const support = disc(room, 0, baseY, 0, 1, baseHeight, mat('#352b39'));
             support.scale.set(w * 0.43, baseHeight, h * 0.43);
             resize();
             return;
         }
         const cabinet = new THREE.Group();
-        cabinet.scale.set((w + 1.05) / cabinetSize.width, 0.87, (h + 0.95) / cabinetSize.length);
+        cabinet.scale.set(
+            widthWithRim / cabinetSize.width,
+            0.87,
+            heightWithRim / cabinetSize.length
+        );
         root.add(cabinet);
         addTableCabinet(
             cabinet,
             theme ?? {
-                raised: '#342c2d',
-                line: '#594137',
+                ...railColors[id],
                 accent: game.accent,
                 contact: '#c39a66'
             },
             keep,
             { dial: false, floorShadow: false }
         );
-        box(root, 0, baseY, 0, w - 0.65, baseHeight, h - 0.55, mat(theme?.base ?? '#352e2d'));
+        box(room, 0, baseY, 0, w - 0.65, baseHeight, h - 0.55, mat(theme?.base ?? '#352e2d'));
         boardPlane = face(
             root,
             0,
             0.005,
             0,
-            id === 'junqi' ? h : w,
-            id === 'junqi' ? w : h,
+            snapshot.rotated ? h : w,
+            snapshot.rotated ? w : h,
             ink('board', () =>
-                boardMap(id, id === 'junqi' ? h : w, id === 'junqi' ? w : h, accent, theme)
+                boardMap(
+                    id,
+                    snapshot.rotated ? h : w,
+                    snapshot.rotated ? w : h,
+                    accent,
+                    theme,
+                    snapshot
+                )
             )
         );
         boardPlane.receiveShadow = true;
-        if (id === 'junqi') boardPlane.rotateZ(-Math.PI / 2);
+        if (snapshot.rotated) boardPlane.rotateZ(-Math.PI / 2);
         resize();
     }
 
-    function western(parent, p) {
-        const m = mat(p.side ? '#39413d' : '#f0d5a4');
-        const lathe = shape(
-            'piece' + p.type,
-            () =>
-                new THREE.LatheGeometry(
-                    profiles[p.type].map(([x, y]) => new THREE.Vector2(x, y)),
-                    32
-                )
-        );
-        mesh(parent, lathe, m, 0, 0, 0);
-        if (p.type === 'k') {
-            box(parent, 0, 0.91, 0, 0.09, 0.32, 0.09, m);
-            box(parent, 0, 0.96, 0, 0.27, 0.08, 0.09, m);
-        }
-        if (p.type === 'r')
-            for (let i = 0; i < 6; i++) {
-                const a = (i * Math.PI) / 3;
-                box(parent, 0.23 * Math.cos(a), 0.78, 0.23 * Math.sin(a), 0.11, 0.15, 0.11, m);
-            }
-        if (p.type === 'n') {
-            const horse = shape('knight', () => {
-                const s = new THREE.Shape();
-                s.moveTo(-0.17, 0.19);
-                for (const [x, y] of [
-                    [-0.23, 0.45],
-                    [-0.1, 0.76],
-                    [-0.13, 0.93],
-                    [0.04, 0.83],
-                    [0.12, 0.86],
-                    [0.23, 0.62],
-                    [0.34, 0.55],
-                    [0.27, 0.44],
-                    [0.04, 0.53],
-                    [0.13, 0.22]
-                ])
-                    s.lineTo(x, y);
-                s.closePath();
-                return new THREE.ExtrudeGeometry(s, {
-                    depth: 0.14,
-                    bevelEnabled: true,
-                    bevelThickness: 0.025,
-                    bevelSize: 0.025,
-                    bevelSegments: 2,
-                    steps: 1
-                });
-            });
-            const n = mesh(parent, horse, m, 0, 0, -0.07);
-            n.rotation.y = p.side ? Math.PI : 0;
-        }
-    }
-
-    function addPiece(p, i) {
-        const group = new THREE.Group(),
-            [x, z, rise = 0] = position(i);
-        group.position.set(x, 0.025 + rise, z);
-        if (rise) {
-            box(group, 0, -rise / 2, 0, 2.25, rise, 0.92, mat(theme.raised));
-            box(group, 0, -0.12, 0.465, 1.83, 0.05, 0.015, mat(theme.contact));
-        }
-        group.userData.index = i;
-        pieces.add(group);
-        if (id === 'chess') western(group, p);
-        else if (id === 'go' || id === 'gomoku') {
-            const pebble = mesh(
-                group,
-                shape('pebble', () => new THREE.SphereGeometry(1, 28, 14)),
-                mat(p.dead ? '#a88a71' : ['#182329', '#eee8d3'][p.side]),
-                0,
-                0.115,
-                0
-            );
-            pebble.scale.set(0.455, 0.15, 0.455);
-        } else {
-            const key = [p.label, p.side, p.sub, p.note, p.dead].join('|');
-            const portraitIndex = p.portrait ?? 5 + i;
-            const m = ink(key, () => tokenMap(p, id, accent, portraits, portraitIndex, theme));
-            if (id === 'xiangqi') {
-                disc(group, 0, 0.09, 0, 0.444, 0.18, mat('#95602e'));
-                face(group, 0, 0.185, 0, 0.88, 0.88, m, true);
-            } else if (id === 'junqi') {
-                box(
-                    group,
-                    0,
-                    0.13,
-                    0,
-                    0.81,
-                    0.26,
-                    0.72,
-                    mat(p.hidden ? '#323e37' : ['#874939', '#304d60'][p.side])
-                );
-                face(group, 0, 0.265, 0, 0.81, 0.72, m);
-            } else {
-                const sx = id === 'kingdoms' ? 2.04 : 1.18,
-                    sz = id === 'kingdoms' ? 2.52 : 1.44;
-                box(
-                    group,
-                    0,
-                    0.09,
-                    0,
-                    sx + 0.22,
-                    0.18,
-                    0.6,
-                    mat(p.active ? accent : (theme?.raised ?? '#654a37'))
-                );
-                const stand = new THREE.Group();
-                group.add(stand);
-                stand.position.y = sz * 0.49 + 0.12;
-                stand.rotation.x = 1.28;
-                stand.rotation.order = 'YXZ';
-                stand.rotation.y = -x * 0.065;
-                box(stand, 0, 0, 0, sx + 0.065, 0.105, sz + 0.075, mat(theme?.line ?? '#9b7851'));
-                face(stand, 0, 0.057, 0, sx, sz, m);
-                if (p.ward && skillStage) {
-                    const ward = skillStage.ward(p.ward);
-                    ward.scale.setScalar(0.27);
-                    ward.position.set(sx * 0.55, 0.46, 0.38);
-                    group.add(ward);
-                }
-            }
-        }
-        group.traverse((part) => {
-            if (part.isMesh) part.castShadow = true;
-        });
-        lastPick.push(group);
-    }
+    const skillStage = id === 'kingdoms' ? createSkillStage(root) : null;
+    const sheets = {};
+    const { makePiece, addStone, pieceKey } = createTablePieces({
+        id,
+        theme,
+        accent,
+        skillStage,
+        sheets,
+        shape,
+        mat,
+        mesh,
+        box,
+        disc,
+        face,
+        ink,
+        position
+    });
 
     function ring(parent, x, z, r, color, y = 0.04) {
         const obj = mesh(
@@ -401,10 +380,89 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         if (!social && Number.isInteger(snapshot.event?.at)) {
             const i = snapshot.event.at,
                 [x, z] = position(i);
-            if (id === 'go' || id === 'gomoku') {
+            if (snapshot.duo) {
+                ring(marks, x, z, 0.34, '#ffba4a', 0.252);
+            } else if (id === 'go' || id === 'gomoku') {
                 const color = snapshot.board[i]?.side === 1 ? '#39342f' : '#ece7d2';
                 ring(marks, x, z, 0.14, color, 0.291);
             } else ring(marks, x, z, 0.49, accent, 0.03);
+        }
+        for (const [at, kind] of fieldMarks(snapshot, inspection)) {
+            const [x, z] = position(at);
+            if (kind === 'forbidden') {
+                for (const direction of [-1, 1]) {
+                    const cross = box(marks, x, 0.065, z, 0.105, 0.052, 0.55, mat('#ff6255'));
+                    cross.rotation.y = (direction * Math.PI) / 4;
+                }
+            } else if (kind === 'advance' || kind === 'defend') {
+                const direction = kind === 'advance' ? -1 : 1;
+                const ink = mat(direction < 0 ? '#19d3a1' : '#ea574c');
+                for (const sign of [-1, 1]) {
+                    const dash = box(
+                        marks,
+                        x + sign * 0.125,
+                        0.054,
+                        z + direction * 0.37,
+                        0.31,
+                        0.025,
+                        0.072,
+                        ink
+                    );
+                    dash.rotation.y = direction * sign * 0.46;
+                }
+            } else if (kind === 'hill') {
+                const gold = mat('#ffca54');
+                for (const side of [-1, 1]) {
+                    box(marks, x + side * 0.456, 0.025, z, 0.054, 0.025, 0.94, gold);
+                    box(marks, x, 0.025, z + side * 0.456, 0.94, 0.025, 0.054, gold);
+                }
+                if (!snapshot.board[at]) {
+                    const gem = box(marks, x, 0.048, z, 0.19, 0.035, 0.19, gold);
+                    gem.rotation.y = Math.PI / 4;
+                }
+            } else if (kind.endsWith('-stone')) {
+                const color = snapshot.board[at].side ? '#302830' : '#fff5cd';
+                const offsets = kind === 'first-stone' ? [0] : [-0.105, 0.105];
+                for (const dx of offsets) disc(marks, x + dx, 0.304, z, 0.07, 0.018, mat(color));
+            } else if (kind.startsWith('outpost')) {
+                const color = {
+                    outpost: '#ffe391',
+                    'outpost-blue': '#64d4ff',
+                    'outpost-red': '#ff8464'
+                }[kind];
+                const occupied = !!snapshot.board[at];
+                ring(marks, x, z, occupied ? 0.61 : 0.46, color, 0.085);
+                if (!occupied) {
+                    const badge = box(marks, x, 0.075, z, 0.37, 0.065, 0.37, mat(color));
+                    badge.rotation.y = Math.PI / 4;
+                }
+            } else if (kind === 'chain') {
+                ring(marks, x, z, 0.4, '#1beec7', 0.26);
+            } else if (kind === 'liberty') {
+                disc(marks, x, 0.055, z, 0.2, 0.072, mat('#27ffce'));
+                ring(marks, x, z, 0.21, '#174746', 0.095);
+            } else if (kind === 'checked') {
+                ring(marks, x, z, 0.49, '#ff4e35', 0.075);
+                ring(marks, x, z, 0.56, '#ffb75e', 0.07);
+            } else if (kind.endsWith('-area')) {
+                const fill = kind === 'black-area' ? '#1a2331' : '#f9f4eb';
+                box(marks, x, snapshot.board[at] ? 0.33 : 0.08, z, 0.29, 0.04, 0.29, mat(fill));
+            } else {
+                const spot = kind === 'zone';
+                ring(
+                    marks,
+                    x,
+                    z,
+                    spot ? 0.29 : 0.4,
+                    spot ? '#46eee5' : '#e66f31',
+                    kind === 'anchor' ? 0.265 : 0.06
+                );
+            }
+        }
+        for (const at of snapshot.couriers ?? []) {
+            const [x, z] = position(at);
+            disc(marks, x + 0.32, 0.38, z - 0.21, 0.09, 0.04, mat('#6b4016'));
+            disc(marks, x + 0.32, 0.41, z - 0.21, 0.065, 0.025, mat('#ffe292'));
         }
         for (const t of new Set(targets)) {
             const [x, z, rise = 0] = position(t);
@@ -430,111 +488,31 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         }
     }
 
-    function burst(e) {
-        effects.clear();
-        motion = null;
-        cancelAnimationFrame(frame);
-        if (!e?.effect || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const [x, z] = Number.isInteger(e.at) ? position(e.at) : [0, 0],
-            [count, , kind] = fxStyles[id];
-        const token = lastPick.find((obj) => obj.userData.index === e.at);
-        if (token) {
-            const to = token.position.clone(),
-                from = to.clone();
-            if (Number.isInteger(e.from)) {
-                const [x0, z0] = position(e.from);
-                from.x = x0;
-                from.z = z0;
-            }
-            if (id === 'go' || id === 'gomoku') from.y += 0.85;
-            token.position.copy(from);
-            motion = {
-                token,
-                from,
-                to,
-                flip: id === 'junqi' && e.effect === '侦察',
-                jump: id === 'chess' && snapshot.board[e.at]?.type === 'n'
-            };
-        }
-        effects.position.set(x, 0.36, z);
-        for (let n = 0; n < count; n++) {
-            if (kind === 'moon') {
-                const arc = mesh(
-                    effects,
-                    shape(
-                        'crescent',
-                        () => new THREE.RingGeometry(0.8, 1, 36, 1, 0.22, Math.PI * 1.45)
-                    ),
-                    mat(snapshot.night ? '#cab2ff' : '#ffcb8a'),
-                    0,
-                    n * 0.02,
-                    0
-                );
-                arc.rotation.x = -Math.PI / 2;
-                arc.rotation.z = n * 2;
-                arc.scale.setScalar(0.3 + n * 0.14);
-            } else if (kind === 'pulse') {
-                const halo = mesh(
-                    effects,
-                    shape('circuit', () => new THREE.RingGeometry(0.84, 1, 4)),
-                    mat(accent),
-                    0,
-                    0.025 * n,
-                    0
-                );
-                halo.rotation.x = -Math.PI / 2;
-                halo.rotation.z = (n * Math.PI) / 4;
-                halo.scale.setScalar(0.38 + n * 0.18);
-            } else if (kind === 'ripple') {
-                const r = ring(effects, 0, 0, 0.3 + n * 0.16, accent, n * 0.012);
-                r.scale.y *= 0.92;
-            } else {
-                const angle = (n * Math.PI * 2) / count;
-                const obj = box(
-                    effects,
-                    Math.cos(angle) * 0.43,
-                    0.05,
-                    Math.sin(angle) * 0.43,
-                    kind === 'seal' ? 0.76 : 0.085,
-                    0.09,
-                    kind === 'slash' ? 1.65 : 0.46,
-                    mat(accent)
-                );
-                obj.rotation.y = kind === 'slash' ? 0.8 + angle : angle;
-                if (kind === 'crown') obj.rotation.z = 0.3;
-            }
-        }
-        began = performance.now();
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(animate);
-    }
-
     function draw() {
         if (!disposed) renderer.render(scene, camera);
     }
 
-    function animate(now) {
-        const t = Math.min(1, (now - began) / 600);
-        if (motion) {
-            const { token, from, to, flip, jump } = motion;
-            const progress = 1 - (1 - t) ** 3;
-            token.position.lerpVectors(from, to, progress);
-            if (jump) token.position.y += Math.sin(Math.PI * progress) * 0.75;
-            if (flip) {
-                token.rotation.z = Math.PI * (1 - progress);
-                token.position.y += Math.sin(Math.PI * progress) * 0.43;
-            }
-        }
-        effects.scale.setScalar(0.32 + t * fxStyles[id][1]);
-        effects.position.y = 0.32 + Math.sin(t * Math.PI) * 0.25;
-        if (t === 1) effects.clear();
-        draw();
-        if (t < 1) frame = requestAnimationFrame(animate);
-    }
+    const moves =
+        id === 'kingdoms'
+            ? null
+            : createMoveEffects({
+                  id,
+                  root,
+                  accent,
+                  social,
+                  addStone,
+                  keep,
+                  shape,
+                  mat,
+                  mesh,
+                  box,
+                  ring,
+                  position,
+                  draw
+              });
 
     const flying = new THREE.Group();
     root.add(flying);
-    const skillStage = id === 'kingdoms' ? createSkillStage(root) : null;
 
     function showCue(cue) {
         if (id !== 'kingdoms') return;
@@ -580,7 +558,7 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         const start = performance.now(),
             reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         function travel(now) {
-            const elapsed = now - start;
+            const elapsed = Math.max(0, now - start);
             if (elapsed >= cueMotionMs.card) {
                 flying.clear();
                 draw();
@@ -612,29 +590,33 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
     }
 
     function updateHand(cards, legal) {
-        const key = JSON.stringify([cards, legal, selected]);
+        const key = JSON.stringify([cards, legal, selected, suggestion?.source]);
         if (key === handKey) return;
         handKey = key;
         handGroup.clear();
         cardPick = [];
         const shown = cards.length;
+        const court = snapshot.cols === 8;
         const step = Math.min(1.17, 5.45 / Math.max(1, shown - 1));
         cards.forEach((card, i) => {
             const enabled = legal.includes(card.source),
                 chosen = selected === card.source;
+            const recommended = suggestion?.source === card.source;
             const holder = new THREE.Group();
             const offset = (i - (shown - 1) / 2) * step;
             holder.position.set(
-                1.95 + offset,
-                0.96 + (chosen ? 0.28 : 0),
-                2.72 - offset * offset * 0.038 + (i / shown) * 0.15
+                (court ? 1.15 : 1.95) + offset,
+                0.96 + (chosen ? 0.28 : 0) + (recommended && !chosen ? 0.15 : 0),
+                (court ? 3.52 : 2.72) - offset * offset * 0.038 + (i / shown) * 0.15
             );
             holder.rotation.order = 'YXZ';
             holder.rotation.y = -offset * 0.09;
             holder.rotation.x = 1.2;
-            holder.scale.setScalar(1.34);
+            holder.scale.setScalar(court ? 1.19 : 1.34);
             handGroup.add(holder);
-            const edge = box(holder, 0, 0, 0, 0.94, 0.055, 1.34, mat(chosen ? accent : theme.line));
+            let border = chosen ? accent : theme.line;
+            if (recommended) border = '#ffe391';
+            const edge = box(holder, 0, 0, 0, 0.94, 0.055, 1.34, mat(border));
             edge.castShadow = true;
             face(holder, 0, 0.03, 0, 0.91, 1.3, cardMaterial(card));
             holder.userData.card = card.source;
@@ -643,10 +625,26 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         });
     }
 
-    function update(data, legal, source, playable = []) {
+    function update(
+        data,
+        legal,
+        source,
+        playable = [],
+        advice = null,
+        animateMove = true,
+        quick = false,
+        reading = null
+    ) {
+        inspection = reading;
+        suggestion = advice;
+        fast = quick;
         targets = legal;
         selected = source;
         if (data && data !== snapshot) {
+            if (social && drag) {
+                cancelHold();
+                drag.moved = true;
+            }
             snapshot = data;
             if (id === 'werewolf') {
                 skyLight.color.set(data.night ? '#b2a5ed' : '#ffe1be');
@@ -656,20 +654,30 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             if (!w) {
                 w = social ? 11 : data.cols;
                 h = social ? 7 : data.rows;
-                if (id === 'junqi') [w, h] = [h, w];
+                if (social) {
+                    if (data.cols === 8 || data.cols === 12) {
+                        w = 13;
+                        h = 9;
+                    }
+                    if (id === 'kingdoms') {
+                        loadSheet(generalSheet, false);
+                        if (data.board.some((p) => p.portrait >= crestStart))
+                            loadSheet(crestSheet, true);
+                    } else loadSheet(data.cols === 12 ? moonSheet : portraitSheet, false);
+                }
+                if (data.rotated) [w, h] = [h, w];
                 base();
             }
             pieces.clear();
             lastPick = [];
             data.board.forEach((p, i) => {
-                if (p) addPiece(p, i);
+                if (!p) return;
+                const piece = makePiece(p, i, data.cols);
+                pieces.add(piece);
+                lastPick.push(piece);
             });
             // 席位文字会随体力和手牌变化，及时释放已经离场的文字纹理。
-            const keys = new Set(
-                data.board
-                    .filter(Boolean)
-                    .map((p) => [p.label, p.side, p.sub, p.note, p.dead].join('|'))
-            );
+            const keys = new Set(data.board.filter(Boolean).map(pieceKey));
             for (const [key, map] of textures)
                 if (key !== 'board' && !keys.has(key)) {
                     map.dispose();
@@ -677,9 +685,10 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
                     materials.delete(key);
                     textures.delete(key);
                 }
-            if (data.event?.serial !== lastSerial) {
+            if (id !== 'kingdoms') {
+                const changed = data.event?.serial !== lastSerial;
                 lastSerial = data.event?.serial;
-                if (id !== 'kingdoms') burst(data.event);
+                moves.burst(animateMove && changed ? data.event : null, data, lastPick, fast);
             }
         }
         if (id === 'kingdoms' && data) {
@@ -687,43 +696,61 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             updateHand(data.hand ?? [], hand);
         }
         mark();
+        projectGuide();
         draw();
     }
 
-    function pointerUp(event) {
+    // 悬停查坐标与实际点击共用同一条射线，避免旋转、放大后读到相邻格。
+    function hitAt(event) {
         if (!boardPlane) return;
         const b = renderer.domElement.getBoundingClientRect();
-        pointer.set(
-            ((event.clientX - b.left) / b.width) * 2 - 1,
-            1 - ((event.clientY - b.top) / b.height) * 2
-        );
+        const x = event.clientX - b.left;
+        const y = event.clientY - b.top;
+        // 席名在牌座前方，优先于后面的立绘和其他座位命中。
+        if (labels.length) {
+            const index = labelAt(labels, snapshot.board, x, y);
+            if (index >= 0) return { index };
+        }
+        pointer.set((x / b.width) * 2 - 1, 1 - (y / b.height) * 2);
         ray.setFromCamera(pointer, camera);
-        const hit = ray.intersectObjects([...lastPick, ...cardPick], true)[0];
+        let square;
+        if (!social) {
+            const boardTouch = ray.intersectObject(boardPlane)[0];
+            if (boardTouch) {
+                square = boardHit(boardTouch.uv, snapshot, targets);
+                if (square.direct) return square;
+            }
+        }
+        const objects = cardPick.length ? [...lastPick, ...cardPick] : lastPick;
+        const hit = ray.intersectObjects(objects, true)[0];
         if (hit) {
             let obj = hit.object;
             while (obj && obj.userData.index === undefined && obj.userData.card === undefined)
                 obj = obj.parent;
-            if (obj?.userData.card) {
-                if (obj.userData.enabled) pickCard?.(obj.userData.card);
-                return;
-            }
-            if (obj) {
-                pick(obj.userData.index);
-                return;
-            }
+            if (obj) return obj.userData;
         }
-        const boardHit = ray.intersectObject(boardPlane)[0];
-        if (boardHit && !social) {
-            const { x, y } = boardHit.uv;
-            const cols = snapshot.cols,
-                rows = snapshot.rows;
-            pick(
-                Math.min(rows - 1, Math.floor((1 - y) * rows)) * cols +
-                    Math.min(cols - 1, Math.floor(x * cols))
-            );
+        return square;
+    }
+
+    function pointerUp(event) {
+        const hit = hitAt(event);
+        if (hit?.card) {
+            if (hit.enabled) pickCard?.(hit.card);
+            return;
+        }
+        if (hit?.index != null) pick(hit.index);
+    }
+
+    const canvas = renderer.domElement;
+
+    function cancelHold() {
+        clearTimeout(holdTimer);
+        if (drag?.reading) {
+            onHold(null);
+            drag.reading = false;
         }
     }
-    const canvas = renderer.domElement;
+
     function pointerDown(e) {
         if (!e.isPrimary || e.button !== 0) return;
         drag = {
@@ -732,9 +759,20 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             y: e.clientY,
             yaw,
             pitch: pitchOffset,
+            centerX: crop?.x,
+            centerY: crop?.y,
             moved: false
         };
         canvas.setPointerCapture(e.pointerId);
+        if (!social || !onHold || e.pointerType === 'mouse') return;
+        // 查看和落子共用命中结果。长按只读，松手不投票也不出牌。
+        holdTimer = setTimeout(() => {
+            if (!drag || drag.moved || drag.id !== e.pointerId) return;
+            const hit = hitAt(e);
+            if (!hit) return;
+            drag.reading = true;
+            onHold(e, hit);
+        }, 380);
     }
 
     function pointerMove(e) {
@@ -742,7 +780,14 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         const dx = e.clientX - drag.x,
             dy = e.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+        cancelHold();
         drag.moved = true;
+        if (crop) {
+            crop.x = drag.centerX - (dx * 2) / (host.clientWidth * crop.scale);
+            crop.y = drag.centerY + (dy * 2) / (host.clientHeight * crop.scale);
+            resize();
+            return;
+        }
         const yawLimit = id === 'kingdoms' ? 0.22 : 0.37;
         yaw = THREE.MathUtils.clamp(drag.yaw - dx * 0.003, -yawLimit, yawLimit);
         pitchOffset = THREE.MathUtils.clamp(drag.pitch + dy * 0.09, -5, 11);
@@ -751,9 +796,10 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
 
     function pointerEnd(e) {
         if (drag?.id !== e.pointerId) return;
-        const moved = drag.moved;
+        const tap = !drag.moved && !drag.reading;
+        cancelHold();
         drag = null;
-        if (!moved && e.type === 'pointerup') pointerUp(e);
+        if (tap && e.type === 'pointerup') pointerUp(e);
     }
 
     canvas.addEventListener('pointerdown', pointerDown);
@@ -762,7 +808,7 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
     canvas.addEventListener('pointerup', pointerEnd);
     const observer = new ResizeObserver(resize);
     observer.observe(host);
-    let portraits, panels;
+    let panels;
     if (id === 'kingdoms') {
         loadCardPanels().then((image) => {
             if (!image || disposed) return;
@@ -774,11 +820,12 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             draw();
         });
     }
-    if (social) {
+    function loadSheet(url, crest) {
         const sheet = new Image();
         sheet.onload = () => {
             if (disposed) return;
-            portraits = sheet;
+            if (crest) sheets.crests = sheet;
+            else sheets.portraits = sheet;
             if (!snapshot) return;
             for (const [key, map] of textures) {
                 if (key === 'board') continue;
@@ -789,13 +836,15 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
             }
             const previous = snapshot;
             snapshot = null;
-            update(previous, targets, selected, hand);
+            update(previous, targets, selected, hand, suggestion, false, fast);
         };
-        sheet.src = id === 'kingdoms' ? generalSheet : portraitSheet;
+        sheet.src = url;
     }
 
     function dispose() {
         disposed = true;
+        cancelHold();
+        moves?.dispose();
         observer.disconnect();
         cancelAnimationFrame(frame);
         canvas.removeEventListener('pointerup', pointerEnd);
@@ -815,7 +864,44 @@ export function createTableScene(host, game, pick, onSeats, pickCard) {
         update,
         dispose,
         showCue,
+        hitAt,
+        setStudio(enabled) {
+            // 原街机房按需搭建。切换场景不重开对局，也不重置相机和正在播放的技能。
+            if (enabled && !furnished) {
+                buildGameRoom(room, game, Math.max(w, h), keep, draw, theme);
+                furnished = true;
+            }
+            room.visible = enabled;
+            renderer.setClearColor(theme?.base ?? '#24232a', enabled ? 1 : 0);
+            draw();
+        },
+        setZoom(enlarged, focusIndex) {
+            drag = null;
+            if (enlarged) {
+                const anchor =
+                    focusIndex ??
+                    selected ??
+                    suggestion?.source ??
+                    suggestion?.target ??
+                    snapshot.event?.at;
+                const focus =
+                    guidePoint(anchor)?.point ??
+                    new THREE.Vector3(0, 0, snapshot.four ? h * 0.35 : 0);
+                const point = focus.project(camera);
+                const scale = THREE.MathUtils.clamp((w * 48) / host.clientWidth, 1.65, 3.2);
+                // 当前相机可能已放大，先将选中点还原到全盘坐标再重新居中。
+                if (crop) {
+                    point.x = crop.x + point.x / crop.scale;
+                    point.y = crop.y + point.y / crop.scale;
+                }
+                crop = { x: point.x, y: point.y, scale };
+            } else crop = null;
+            resize();
+        },
         resetView() {
+            cancelHold();
+            crop = null;
+            drag = null;
             yaw = 0;
             pitchOffset = 0;
             resize();

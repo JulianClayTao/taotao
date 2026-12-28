@@ -30,6 +30,164 @@ function pivot(actor, x, y, z, roll, size, gripX, gripY) {
 }
 
 export const skillMotions = {
+    弦鸣(actor, i, t) {
+        const pull = beat(t, 0.03, 0.34);
+        if (!i) {
+            stance(actor, -0.42 - 0.2 * pull, 0, -0.09, -0.06 * pull);
+            actor.scale.x *= 1 + 0.22 * pulse(t, 0, 0.57);
+            return;
+        }
+        const shoot = beat(t, 0.24 + i * 0.1, 0.6 + i * 0.1);
+        const side = i === 1 ? 1 : -1;
+        stance(
+            actor,
+            -0.26 - 0.6 * pull + 2.15 * shoot,
+            side * (0.12 + 0.36 * shoot),
+            0.16 + i * 0.09,
+            side * 0.14,
+            0.72
+        );
+    },
+
+    筹边(actor, i, t) {
+        if (!i) {
+            stance(actor, 0, -0.16, -0.35, -0.08, 0.93);
+            actor.scale.x *= 0.16 + 1.15 * beat(t, 0, 0.43);
+            return;
+        }
+        const side = i === 1 ? -1 : 1;
+        const choose = beat(t, 0.48, 0.9);
+        const reveal = beat(t, 0.08 * i, 0.52);
+        stance(
+            actor,
+            side * 0.68 * reveal,
+            0.22 + 0.4 * side * choose,
+            0.28 + 0.14 * side * choose,
+            -0.19 * side,
+            0.5 + 0.14 * side * choose,
+            PI * (1 - reveal)
+        );
+    },
+
+    断辎(actor, i, t) {
+        const cut = beat(t, 0.21, 0.51);
+        if (!i) {
+            pivot(
+                actor,
+                -0.79 + 0.38 * cut,
+                0.36 - cut,
+                0.38,
+                0.48 - 1.17 * cut,
+                1.07,
+                -0.57,
+                -0.57
+            );
+            return;
+        }
+        const side = i === 1 ? -1 : 1;
+        const scatter = beat(t, 0.42, 0.95);
+        stance(
+            actor,
+            side * (0.26 + 0.74 * scatter),
+            0.35 * sin(PI * scatter) - 0.45 * scatter,
+            -0.08,
+            -side * (0.08 + scatter),
+            0.58,
+            side * PI * scatter
+        );
+    },
+
+    铁壁(actor, i, t) {
+        const rise = beat(t, 0, 0.42);
+        const hit = pulse(t, 0.49, 0.81);
+        if (i === 1) {
+            stance(actor, 0, -0.84 + 0.98 * rise, -0.34 - 0.2 * hit, 0, 1.05);
+            return;
+        }
+        const side = i - 1;
+        stance(
+            actor,
+            side * (1.58 - 0.93 * rise),
+            -0.19,
+            0.26 - 0.29 * hit,
+            -side * 0.05,
+            0.73,
+            side * (0.89 - 0.54 * rise)
+        );
+    },
+
+    并锋(actor, i, t) {
+        const side = i ? 1 : -1;
+        const strike = beat(t, 0.05 + 0.29 * i, 0.54 + 0.29 * i);
+        const sweep = sin(PI * strike);
+        const roll = 0.8 + side * (1.82 * strike - 0.89);
+        pivot(
+            actor,
+            -side * (0.91 - 0.62 * sweep),
+            -0.52 + 0.28 * sweep,
+            0.41 * i,
+            roll,
+            1.07,
+            -0.54,
+            -0.54
+        );
+    },
+
+    易粟(actor, i, t) {
+        const swap = beat(t, 0.13, 0.82);
+        if (i === 2) {
+            stance(actor, 0, -0.5 + 0.61 * swap, -0.55, 0.13 * (1 - 2 * swap), 0.82);
+            return;
+        }
+        const angle = PI * (i + swap);
+        stance(
+            actor,
+            0.94 * cos(angle),
+            0.69 * sin(angle),
+            0.26 + 0.21 * sin(angle),
+            0.24 * cos(angle),
+            0.64,
+            TAU * swap
+        );
+    },
+
+    聚众(actor, i, t) {
+        const side = i - 1;
+        const rally = beat(t, 0.22 * Math.abs(side), 0.78);
+        if (!side) {
+            stance(actor, 0, -0.38 + 0.87 * rally, 0.36, 0, 0.46 + 0.29 * rally, TAU * rally);
+            return;
+        }
+        pivot(
+            actor,
+            side * 0.7,
+            -1.28 + 0.59 * rally,
+            -0.24,
+            side * (0.68 - 0.88 * rally),
+            0.84,
+            -0.53,
+            -0.75
+        );
+    },
+
+    归雁(actor, i, t) {
+        const soar = beat(t, 0.1, 0.86);
+        if (!i) {
+            stance(actor, 0, -0.48 + 0.56 * soar, 0.36, 0.18 * (1 - soar), 0.48 + 0.28 * soar);
+            return;
+        }
+        const side = i === 1 ? 1 : -1;
+        const arc = sin(PI * soar);
+        stance(
+            actor,
+            side * (1.4 - 0.74 * soar),
+            -0.33 + 0.69 * soar + 0.52 * arc,
+            -0.24,
+            side * PI * soar,
+            0.49 + 0.24 * arc
+        );
+    },
+
     武圣(actor, i, t) {
         const draw = beat(t, 0, 0.28),
             cut = beat(t, 0.26, 0.57),

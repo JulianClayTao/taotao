@@ -1,8 +1,12 @@
+import { command } from './siege.js';
 import { forms, strike, respond, useForm } from './combat.js';
 import { trick, delays, canStrike, groupTricks, trickTargets } from './tricks.js';
 import { prepare, useSkill, drawPhase, activeSkills } from './generals.js';
+import { stratagem } from './stratagem.js';
 import { red, handKey, cardLabel } from './KingdomTable.js';
 import { delayNames, attackNames, equipmentSlot } from '../../../config/kingdomsArmy.js';
+
+const discardScores = { 桃: -3, 闪: 0 };
 
 function actions(table, i) {
     const s = table.seats[i],
@@ -20,7 +24,7 @@ function actions(table, i) {
         attacks.push({ name: '杀', lord: true, cost: [], label: '发动激将', skill: '激将' });
     for (const a of attacks) {
         if (
-            table.attacks &&
+            table.attacks >= table.attackLimit(i) &&
             !table.has(i, '咆哮') &&
             (s.equip.武器?.name !== '诸葛连弩' || a.cost.includes(s.equip.武器))
         )
@@ -147,7 +151,7 @@ function* playCard(table, i, a) {
     if (a.lord) {
         table.skill(i, '激将');
         let supplied = null;
-        for (const k of table.order((i + 1) % 5)) {
+        for (const k of table.order((i + 1) % table.seats.length)) {
             if (k !== i && table.seats[k].faction === '蜀')
                 supplied = yield* respond(table, k, '杀', i, true, false, physical);
             if (supplied) break;
@@ -167,6 +171,7 @@ function* playCard(table, i, a) {
     );
     if (attackNames.includes(name)) {
         if (table.attacks && table.has(i, '咆哮')) table.skill(i, '咆哮');
+        if (table.attacks === 1 && table.has(i, '并锋')) table.skill(i, '并锋', undefined, j);
         table.attacks++;
         table.usedSlash = true;
         const bonus = Number(table.bare) + Number(table.boost);
@@ -174,7 +179,9 @@ function* playCard(table, i, a) {
         for (const target of targets) {
             if (table.has(i, '马术') && table.distance(i, target, true) > table.range(i))
                 table.skill(i, '马术');
-            yield* strike(table, i, target, attackName, physical, bonus);
+            const bow = table.bowAttack(i, target, table.distance(i, target), table.attacks);
+            if (bow) table.skill(i, '弦鸣', undefined, target);
+            yield* strike(table, i, target, attackName, physical, bonus + Number(bow));
         }
     } else if (name === '酒') {
         table.boost = true;
@@ -195,7 +202,12 @@ function* playCard(table, i, a) {
         }
         yield* trick(table, i, name, targets, physical, second);
     }
-    if (j != null && table.seats[j].role === '主公' && !['桃', '铁索连环'].includes(name))
+    if (
+        table.legacy &&
+        j != null &&
+        table.seats[j].role === '主公' &&
+        !['桃', '铁索连环'].includes(name)
+    )
         s.reputation -= 1;
     table.discard.push(...physical);
 }
@@ -213,14 +225,25 @@ export function* runTurns(table) {
         table.given = 0;
         table.used = new Set();
         table.failedLord = false;
+        if (table.strategy && table.round % 2 === 1) yield* stratagem(table);
+        if (table.siege) yield* command(table, i);
+        if (table.result) break;
+        if (!s.alive) {
+            table.turn = table.order((i + 1) % table.seats.length)[0];
+            continue;
+        }
         yield* prepare(table, i);
         const skip = yield* delays(table, i);
-        if (!skip.draw && s.alive && !table.result) yield* drawPhase(table, i);
+        if (!skip.draw && s.alive && !table.result) {
+            if (table.siege && i === 1) table.draw(i, table.siege.fury ? 2 : 1);
+            yield* drawPhase(table, i);
+        }
         table.inPlay = !skip.play;
         while (!skip.play && s.alive && !table.result) {
             const a = yield* table.ask(i, '出牌', actions(table, i));
             if (a.name === '结束') break;
             yield* playCard(table, i, a);
+            table.observe(i, a.target, a.name);
         }
         table.inPlay = false;
         if (s.alive && !table.result && s.hand.length > s.hp) {
@@ -234,13 +257,15 @@ export function* runTurns(table) {
                         source: handKey(c),
                         name: '弃牌',
                         label: '弃 ' + cardLabel(c),
-                        score: c.name === '桃' ? -3 : c.name === '闪' ? 0 : 1
+                        score: discardScores[c.name] ?? 1
                     }))
                 );
                 yield* table.move(i, [a.card]);
             }
         }
         if (s.alive && !table.result && (yield* table.invoke(i, '闭月'))) table.draw(i, 1);
-        if (!table.result) table.turn = table.order((i + 1) % 5)[0];
+        if (!table.legacy && !table.result && table.round >= 360)
+            table.result = '和局 · 360 回合未分胜负';
+        if (!table.result) table.turn = table.order((i + 1) % table.seats.length)[0];
     }
 }

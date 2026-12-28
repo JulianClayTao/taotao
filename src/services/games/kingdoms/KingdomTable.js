@@ -6,7 +6,13 @@ import {
     lordSkills,
     weaponRange
 } from '../../../config/kingdomsArmy.js';
-import { roles } from '../../../config/kingdomsDeck.js';
+import {
+    roles,
+    teamRoles,
+    aidActions,
+    courtRoles,
+    hostileActions
+} from '../../../config/kingdomsDeck.js';
 import { journal, shuffled } from '../../../utils/games/session.js';
 
 export function cardLabel(c) {
@@ -20,14 +26,30 @@ export function handKey(c) {
 export const red = (c) => c.suit === '♥' || c.suit === '♦';
 
 export class KingdomTable {
-    constructor(hero, mode) {
-        const ids = shuffled(roles),
-            pool = shuffled(generals);
+    constructor(hero, mode, random = Math.random, setup = {}) {
+        this.random = random;
+        this.variant = setup.variant ?? 'identity';
+        this.legacy = !!setup.legacy;
+        this.teamed = Object.hasOwn(teamRoles, this.variant);
+        const identity = this.variant === 'court' ? courtRoles : roles;
+        const ids = this.teamed ? teamRoles[this.variant] : shuffled(identity, random);
+        if (!this.teamed && setup.role) {
+            const index = ids.indexOf(setup.role);
+            if (index > 0) [ids[0], ids[index]] = [ids[index], ids[0]];
+        }
+        const pool = shuffled(this.legacy ? generals.slice(0, 25) : generals, random);
         const pos = pool.findIndex((row) => row[0] === hero);
         if (pos > 0) [pool[0], pool[pos]] = [pool[pos], pool[0]];
+        this.strategy = this.variant === 'stratagem' ? { active: [null, null], rounds: [] } : null;
+        this.siege = null;
+        if (this.variant === 'siege') {
+            this.siege = { wind: 0, orders: 1, round: 0, shields: [], fury: false, signal: null };
+            const ally = pool.findIndex(([name]) => name === setup.partner);
+            if (ally >= 0) [pool[2], pool[ally]] = [pool[ally], pool[2]];
+        }
         this.seats = ids.map((role, i) => {
             const [name, skills, hp, faction] = pool[i];
-            const max = hp + Number(role === '主公');
+            const max = hp + Number(role === '主公') + (role === '守将' ? 4 : 0);
             return {
                 name,
                 role,
@@ -44,8 +66,8 @@ export class KingdomTable {
                 reputation: 0
             };
         });
-        this.turn = ids.indexOf('主公');
-        this.deck = shuffled(armyDeck(mode));
+        this.turn = this.teamed ? Number(setup.side === 1) : ids.indexOf('主公');
+        this.deck = shuffled(armyDeck(mode), random);
         this.discard = [];
         this.log = journal();
         this.cues = [];
@@ -55,10 +77,22 @@ export class KingdomTable {
         this.revealed = [];
         this.dying = null;
         this.seats.forEach((_, i) => this.draw(i, 4));
+        if (this.siege) this.draw(1, 2);
+    }
+
+    signal(effect, at, text) {
+        this.log.record(text, at, effect);
+        this.siege.signal = { effect, at, serial: ++this.serial };
+    }
+
+    attackLimit(i) {
+        if (this.siege?.fury && i === 1) return 2;
+        return this.has(i, '并锋') ? 2 : 1;
     }
 
     order(from = this.turn) {
-        return Array.from({ length: 5 }, (_, n) => (from + n) % 5).filter(
+        const length = this.seats.length;
+        return Array.from({ length }, (_, n) => (from + n) % length).filter(
             (i) => this.seats[i].alive
         );
     }
@@ -85,7 +119,7 @@ export class KingdomTable {
 
     take() {
         if (!this.deck.length) {
-            this.deck = shuffled(this.discard);
+            this.deck = shuffled(this.discard, this.random);
             this.discard = [];
         }
         return this.deck.pop();
@@ -117,9 +151,15 @@ export class KingdomTable {
         );
     }
 
+    bowAttack(i, target, distance, sequence) {
+        if (sequence !== 1 || !this.has(i, '弦鸣')) return false;
+        return distance >= 2 || this.seats[target].hand.length >= 4;
+    }
+
     range(i, exclude = []) {
         const w = this.seats[i].equip.武器;
-        return !w || exclude.includes(w) ? 1 : weaponRange[w.name];
+        const reach = !w || exclude.includes(w) ? 1 : weaponRange[w.name];
+        return this.has(i, '弦鸣') ? Math.max(3, reach) : reach;
     }
 
     items(i) {
@@ -127,13 +167,34 @@ export class KingdomTable {
         return [...s.hand, ...Object.values(s.equip)];
     }
 
+    observe(i, j, name) {
+        if (this.teamed || this.legacy || j == null || i === j) return;
+        const actor = this.seats[i];
+        const target = this.seats[j];
+        const weight = target.role === '主公' ? 1.65 : Math.tanh(target.reputation) * 0.72;
+        let change = 0;
+        if (hostileActions.includes(name)) change = -weight;
+        if (aidActions.includes(name)) change = weight;
+        actor.reputation = Math.max(-4, Math.min(4, actor.reputation + change));
+    }
+
     attitude(i, j) {
         if (i === j) return 1;
         const a = this.seats[i],
             b = this.seats[j];
+        if (this.teamed) return a.role === b.role ? 1 : -1;
         if (a.role === '内奸' && this.order().length === 2) return -1;
         if (b.role === '主公') return a.role === '反贼' ? -1 : 1;
         const loyalty = Math.tanh(b.reputation);
+        if (a.role === '内奸' && !this.legacy) {
+            // 控场阶段保护主公，压制公开行为占优的一方，终局再与主公对决。
+            const balance = this.order().reduce((sum, seat) => {
+                const p = this.seats[seat];
+                const stance = p.role === '主公' ? 1 : Math.tanh(p.reputation);
+                return sum + stance * p.hp;
+            }, 0);
+            return balance > 2 ? -loyalty : loyalty;
+        }
         return (a.role === '反贼' ? -1 : 1) * loyalty;
     }
 
@@ -222,7 +283,7 @@ export class KingdomTable {
             options.push({ name: c.name, card: c, label: cardLabel(c), score: 2 });
         const a = yield* this.ask(actor, '选择牌区', options);
         if (!a) return;
-        const c = a.card ?? s.hand[Math.floor(Math.random() * s.hand.length)];
+        const c = a.card ?? s.hand[Math.floor(this.random() * s.hand.length)];
         yield* this.move(target, [c], destination);
     }
 }

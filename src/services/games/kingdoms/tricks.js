@@ -61,7 +61,7 @@ function* canceled(table, i, target, name) {
             if (!action) continue;
             yield* useForm(table, j, action, target, table.discard);
             parity = !parity;
-            start = (j + 1) % 5;
+            start = (j + 1) % table.seats.length;
             played = true;
             break;
         }
@@ -212,7 +212,7 @@ export function* delays(table, i) {
                 continue;
             }
             const next = table
-                .order((i + 1) % 5)
+                .order((i + 1) % table.seats.length)
                 .find(
                     (j) => j !== i && !table.seats[j].delay.some((other) => other.name === '闪电')
                 );

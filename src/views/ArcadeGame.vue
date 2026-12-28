@@ -12,5 +12,5 @@
     import { arcadeGames } from '@/config/arcadeGames';
 
     const route = useRoute();
-    const game = computed(() => arcadeGames.find((item) => route.path === '/games/' + item.id));
+    const game = computed(() => arcadeGames.find((item) => route.name === item.routeName));
 </script>
