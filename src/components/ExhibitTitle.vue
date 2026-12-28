@@ -27,7 +27,7 @@
     });
     const emit = defineEmits(['activate']);
     const label = computed(
-        () => ({ tools: '启动测绘扫描', learn: '放飞纸鸢', games: '启动街机连击' })[props.kind]
+        () => ({ tools: '启动测绘扫描', learn: '放飞纸鸢', games: '点亮星门投影' })[props.kind]
     );
 </script>
 <style scoped lang="scss">

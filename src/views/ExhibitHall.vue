@@ -142,8 +142,8 @@
                                 @activate="hallAction.illuminate('title')"
                             />
                             <p>{{
-                                failed && section.kind === 'learn'
-                                    ? '跟着小兔读古诗、做实验，一起去闯关。'
+                                failed
+                                    ? (section.fallbackHint ?? section.description)
                                     : section.hint
                             }}</p>
                             <ExhibitEntrance
@@ -199,6 +199,7 @@
 
     import { tools, toolSection } from '@/config/tools';
     import { lessons } from '@/config/learning';
+    import tableArt from '@/assets/boardgames/table.webp';
 
     const props = defineProps({ returnTrip: { type: Object, default: null } });
     const sections = [
@@ -228,6 +229,7 @@
             description: '小兔编程 · 趣味数学 · 自由绘画',
             hint: '翻开字卡，认一认「鸟」。点蓝鸟，帮它拼好翅膀。',
             fallback: '/exhibits/bird.webp',
+            fallbackHint: '跟着小兔读古诗、做实验，一起去闯关。',
             actions: [
                 ['word', '翻字卡'],
                 ['puzzle', '拼翅膀']
@@ -237,14 +239,14 @@
             kind: 'games',
             name: '游戏',
             path: '/games',
-            title: '卡带街机',
-            enter: '进入游戏厅',
+            title: '桌游馆',
+            enter: '进入桌游馆',
             hue: '#d9a8ff',
             description: '武将卡牌 · 棋类对弈 · 桌游',
-            hint: '拨动摇杆换一张卡带，按红键开关屏幕，选好游戏就能开局。',
-            fallback: '/exhibits/arcade.webp',
+            hint: '点骰子换游戏，点棋子调灯光，选好就开局。',
+            fallback: tableArt,
             actions: [
-                ['swap', '换卡带'],
+                ['swap', '换游戏'],
                 ['play', '启动游戏']
             ]
         }

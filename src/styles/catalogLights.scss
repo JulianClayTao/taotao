@@ -24,12 +24,6 @@
     }
 }
 
-@property --catalog-beam-angle {
-    syntax: '<angle>';
-    inherits: false;
-    initial-value: 180deg;
-}
-
 @property --slot-radius {
     syntax: '<length>';
     inherits: true;
@@ -88,7 +82,7 @@
     --entry-ink: #ffc775;
 }
 [data-entry-zone='games'] {
-    --entry-ink: #d59cff;
+    --entry-ink: #f3b951;
 }
 
 // 起点与目标页沿用同一种灯饰，装饰不会截获下一次点击。
@@ -138,14 +132,6 @@
             border-radius: 50%;
         }
     }
-    &[data-entry-zone='games'] {
-        border-radius: 25%;
-        rotate: -10deg;
-        box-shadow:
-            -3px 2px #72dfdc,
-            3px -2px #fc97c3,
-            0 0 17px #bb6cec88;
-    }
 }
 [data-entry-receiver] {
     position: relative;
@@ -192,65 +178,5 @@
         &::before {
             background: #fff1c9;
         }
-    }
-    &[data-entry-zone='games'] {
-        box-shadow: 0 3px #62dcd6;
-        &::before {
-            border-radius: 0;
-            clip-path: polygon(0 0, 100% 50%, 0 100%);
-            background: #ffdb96;
-        }
-    }
-}
-
-@keyframes catalog-rim-trace {
-    from,
-    to {
-        background-image: conic-gradient(
-            from var(--catalog-beam-angle),
-            transparent 0deg 218deg,
-            var(--ui-accent) 294deg 318deg,
-            var(--ui-contact) 336deg 348deg,
-            #fffbea 352deg 359deg,
-            transparent 360deg
-        );
-    }
-
-    to {
-        --catalog-beam-angle: 540deg;
-    }
-}
-
-// 卡带和网格卡各自定义轮廓，外沿使用同一束灯光。
-.catalog-rim {
-    &::after {
-        content: '';
-        position: absolute;
-        inset: -4px;
-        pointer-events: none;
-        background-color: color-mix(in srgb, var(--ui-accent) 46%, var(--ui-base));
-        opacity: var(--rim-power, 0);
-    }
-
-    @mixin power-on {
-        --rim-power: 1;
-        z-index: 1;
-
-        @media (prefers-reduced-motion: no-preference) {
-            &::after {
-                animation: catalog-rim-trace 1350ms linear 100ms;
-            }
-        }
-    }
-
-    @media (hover: hover) {
-        &:hover {
-            @include power-on;
-        }
-    }
-
-    &:focus-visible,
-    &:active {
-        @include power-on;
     }
 }

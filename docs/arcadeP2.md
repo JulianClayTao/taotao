@@ -1,6 +1,6 @@
 # 七款单机游戏 P2
 
-从游戏厅点一张卡带，按「玩法设置」切换赛制。三国杀的入口叫「点将开局」。七款游戏共 31 种玩法，包含原有的 32 道残局和死活题。标题区的「每日战书」可以直接选一封战书开局。开始新局会替换这款游戏未完成的对局，其他游戏不受影响。
+从桌游馆选择一款游戏，按「玩法设置」切换赛制。三国杀的入口叫「点将开局」。七款游戏共 31 种玩法，包含原有的 32 道残局和死活题。标题区的「每日战书」可以直接选一封战书开局。开始新局会替换这款游戏未完成的对局，其他游戏不受影响。
 
 ## 七张新桌
 
@@ -28,7 +28,7 @@
 
 ## 对局模块
 
-- [游戏注册表](../src/config/gameRegistry.js)统一管理卡带、路由、玩法、场景名称和规则摘要。[图片入口](../src/config/arcadeGames.js)按游戏标识匹配本地资源。纯逻辑的[引擎入口](../src/services/games/gameEngines.js)与图片和界面分离。
+- [游戏注册表](../src/config/gameRegistry.js)统一管理游戏、路由、玩法、场景名称和规则摘要。[图片入口](../src/config/arcadeGames.js)按游戏标识匹配本地资源。纯逻辑的[引擎入口](../src/services/games/gameEngines.js)与图片和界面分离。
 - [对局控制](../src/hooks/useArcadeSession.js)负责加载、暂停、计时、切后台、回放和释放资源。[对局引擎](../src/services/games/ArcadeSession.js)在 [Worker](../src/workers/arcadeWorker.js) 内重建棋谱、计算合法选项，交给[行动建议](../src/services/games/TurnAdvisor.js)选择提示、代打和电脑应手。相同位置和选中范围复用判断，过期回复丢弃。
 - [行动筛选](../src/utils/games/tableInput.js)处理手牌、席位、棋格与查气。[3D 棋台](../src/services/games/tableScene.js)负责场景、镜头与拾取，[棋子与席位](../src/services/games/tablePieces.js)、[动作演出](../src/services/games/moveEffects.js)、[棋面纹理](../src/utils/games/boardFinish.js)和[远景](../src/components/games/ArenaScenery.vue)各自负责绘制。快速模式与系统减少动态效果偏好均保留静态指示。关闭 WebGL 可用平面棋台和席位。
 - [存档与战绩](../src/utils/games/arcadeRecords.js)仍按游戏写入 `taotao.arcade.<id>`。原有一版、二版记录继续按对应的动作顺序还原。新增的战书配置与悔棋数为可选字段。[挑战进度](../src/utils/games/arcadeProgress.js)与[题目](../src/config/arcadeTrials.js)独立于回放列表。已发布的战书编号、初始局面和种子算法应保持稳定。

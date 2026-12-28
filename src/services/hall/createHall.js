@@ -4,7 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 import { buildFox } from './fox.js';
 import { buildBird } from './bird.js';
-import { buildArcade } from './arcade.js';
+import { buildBoardTable } from './boardTable.js';
 import { block, material } from './primitives.js';
 import { buildStageLights } from './stageLights.js';
 import { createPlaque } from './exhibitPlaque.js';
@@ -73,7 +73,7 @@ export function createHall(host, exhibits, games, lost) {
         let model;
         if (index === 0) model = buildFox(target);
         if (index === 1) model = buildBird(target);
-        if (index === 2) model = buildArcade(target, games, wake);
+        if (index === 2) model = buildBoardTable(target, games, wake);
         // 学习展台的书封直接承托立体场景。
         if (index !== 1) {
             const plinth = material(index === 0 ? '#202d47' : '#392f49', 0.52);
@@ -303,7 +303,7 @@ export function createHall(host, exhibits, games, lost) {
             }
             if (tap?.id !== e.pointerId) return;
             const distance = Math.hypot(e.clientX - tap.x, e.clientY - tap.y);
-            // 按下后摇杆和键帽会移出原来的射线，轻点仍作用在按下的那个部件。
+            // 按下后的部件可能移出原来的射线，轻点仍作用在按下的那个部件。
             const part = tap.release ? tap.part : hitPart(view, e);
             releaseTap();
             if (distance > 5 || e.button !== 0) return;

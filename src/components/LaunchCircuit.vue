@@ -1,9 +1,8 @@
 <template>
-    <!-- 电路使用视口坐标，跨过独立滚动的目录直到固定卡槽 -->
+    <!-- 电路使用视口坐标，跨过独立滚动的目录直到工具库标志 -->
     <Teleport to="body">
         <svg
             class="launch-circuit"
-            :class="{ 'model-circuit': model }"
             :viewBox="`0 0 ${viewport.width} ${viewport.height}`"
             preserveAspectRatio="none"
             aria-hidden="true"
@@ -15,15 +14,6 @@
                 <path ref="pulse" class="pulse" :d="wire" pathLength="1" />
             </g>
             <g :transform="`translate(${end.x} ${end.y})`">
-                <image
-                    v-if="cover"
-                    :href="cover"
-                    x="-34"
-                    y="-21"
-                    width="68"
-                    height="42"
-                    preserveAspectRatio="xMidYMid slice"
-                />
                 <circle ref="receiver" class="receiver" r="21" />
             </g>
         </svg>
@@ -36,19 +26,17 @@
     import { TOOL_INSERT_MS, TOOL_TRAVEL_MS } from '@/config/tools';
 
     const props = defineProps({
-        model: Boolean,
         start: { type: Object, required: true },
         end: { type: Object, required: true },
         rail: { type: Number, required: true },
-        viewport: { type: Object, required: true },
-        cover: { type: String, default: '' }
+        viewport: { type: Object, required: true }
     });
 
     const animations = [];
     const trail = ref(null);
     const pulse = ref(null);
     const receiver = ref(null);
-    const emit = defineEmits(['arrived', 'complete']);
+    const emit = defineEmits(['complete']);
 
     const wire = computed(() => {
         const { start, end, rail } = props;
@@ -64,7 +52,6 @@
         animations.push(head, trail.value.animate({ strokeDashoffset: ['1', '0'] }, travel));
         try {
             await head.finished;
-            emit('arrived');
             const flash = receiver.value.animate(
                 [
                     { opacity: 1, transform: 'scale(.35)' },
@@ -89,9 +76,7 @@
 
 <style lang="scss" scoped>
     .launch-circuit {
-        &.model-circuit {
-            --ui-contact: #99e6cd;
-        }
+        --ui-contact: #99e6cd;
         position: fixed;
         inset: 0;
         z-index: 10;

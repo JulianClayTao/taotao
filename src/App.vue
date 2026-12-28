@@ -7,24 +7,15 @@
     >
         <!-- 品牌标识与工具页返回入口 -->
         <header
-            v-if="shownRoute.meta.directory || shownRoute.meta.section === 'games'"
+            v-if="showDirectoryHeader || showMatchHeader"
             class="app-header"
             :class="{
-                'catalog-header': shownRoute.name === 'games',
-                'workshop-header': ['tools', 'learn'].includes(shownRoute.name),
+                'workshop-header': showDirectoryHeader,
                 'school-header': shownRoute.name === 'learn'
             }"
         >
             <ReturnLink
-                v-if="shownRoute.name === 'games'"
-                v-panel-press
-                to="/"
-                class="logo section-brand panel-control"
-                aria-label="返回首页大厅"
-                ><BrandMarquee
-            /></ReturnLink>
-            <ReturnLink
-                v-else-if="shownRoute.meta.directory"
+                v-if="shownRoute.meta.directory"
                 to="/"
                 class="section-brand"
                 aria-label="返回首页大厅"
@@ -41,11 +32,7 @@
             />
 
             <!-- 品牌和返回键在左侧，分区表盘在导轨右端 -->
-            <span
-                v-if="['tools', 'learn'].includes(shownRoute.name)"
-                class="workshop-track"
-                aria-hidden="true"
-            ></span>
+            <span v-if="showDirectoryHeader" class="workshop-track" aria-hidden="true"></span>
             <DigitalClock v-if="shownRoute.meta.directory" :variant="shownRoute.name" />
         </header>
 
@@ -71,10 +58,8 @@
 
     import BrandSeal from '@/components/BrandSeal.vue';
     import ReturnLink from '@/components/ReturnLink.vue';
-    import BrandMarquee from '@/components/BrandMarquee.vue';
     import DigitalClock from '@/components/DigitalClock.vue';
 
-    import { vPanelPress } from '@/utils/panelPress';
     import { createEntryBurst, playSlotTransition } from '@/services/revealWorkspace';
     import '@/styles/catalogLights.scss';
 
@@ -84,6 +69,11 @@
     const backLink = shallowRef(null);
     const returnTrip = shallowRef(null);
 
+    const showDirectoryHeader = computed(() => ['tools', 'learn'].includes(shownRoute.value.name));
+    const showMatchHeader = computed(() => {
+        const { section, directory } = shownRoute.value.meta;
+        return section === 'games' && !directory;
+    });
     const backPath = computed(() =>
         shownRoute.value.meta.directory ? '/' : '/' + (shownRoute.value.meta.section ?? 'tools')
     );
@@ -92,7 +82,7 @@
             ({
                 '/': '返回大厅',
                 '/learn': '返回学习馆',
-                '/games': '返回游戏厅',
+                '/games': '返回桌游馆',
                 '/tools': '返回工具库'
             })[backPath.value]
     );
@@ -103,11 +93,7 @@
             return;
         }
         returnTrip.value = null;
-        if (
-            !['games', 'tools'].includes(to.name) ||
-            from.meta.section !== to.name ||
-            from.meta.directory
-        ) {
+        if (to.name !== 'tools' || from.meta.section !== to.name || from.meta.directory) {
             shownRoute.value = to;
             return;
         }
@@ -127,7 +113,7 @@
     const navigationAction = {
         async showHall(to, kind, onCleanup) {
             const link = backLink.value?.$el ?? document.querySelector('.workspace-return');
-            const source = document.activeElement?.closest('.app-header a[href="/"]') ?? link;
+            const source = document.activeElement?.closest('a[href="/"]') ?? link;
             const box = source?.getBoundingClientRect();
             const keyboard = source?.matches(':focus-visible');
             const origin = box && { x: box.left + box.width / 2, y: box.top + box.height / 2 };
@@ -204,12 +190,6 @@
             }
         }
 
-        &:has(> .catalog-header) {
-            background:
-                radial-gradient(ellipse at 84% 100%, #112c38, transparent 54%),
-                linear-gradient(155deg, #0e1d2a, var(--ui-base) 60%);
-        }
-
         .app-header {
             height: 56px;
             background: var(--ui-base);
@@ -219,46 +199,9 @@
             padding: 0 clamp(12px, 2vw, 28px);
             flex-shrink: 0;
 
-            &.catalog-header {
-                height: clamp(58px, calc(12.6vw + 10px), 100px);
-                padding-inline: var(--catalog-inset);
-                gap: 18px;
-                background: transparent;
-                border: none;
-
-                &::after {
-                    content: '';
-                    flex: 1;
-                    height: 4px;
-                    border-block: 1px solid var(--ui-line);
-                    order: 1;
-                }
-
-                > .clock {
-                    order: 2;
-                }
-
-                @media (max-width: 420px) {
-                    gap: 8px;
-                    justify-content: space-between;
-
-                    &::after {
-                        display: none;
-                    }
-                }
-            }
-
             a:focus-visible {
                 outline: 2px solid var(--ui-accent);
                 outline-offset: 3px;
-            }
-
-            &.catalog-header .section-brand {
-                display: flex;
-                align-items: center;
-                width: clamp(138px, 40vw, 274px);
-                min-width: 0;
-                min-height: 44px;
             }
 
             .back-link {

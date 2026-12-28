@@ -9,13 +9,18 @@ const routes = [
         name: 'Home',
         component: () => import('@/views/ExhibitHall.vue')
     },
-    ...['tools', 'games'].map((section) => ({
-        path: '/' + section,
-        name: section,
-        meta: { section, directory: true },
-        props: { section },
+    {
+        path: '/tools',
+        name: 'tools',
+        meta: { section: 'tools', directory: true },
         component: () => import('@/views/Home.vue')
-    })),
+    },
+    {
+        path: '/games',
+        name: 'games',
+        meta: { section: 'games', directory: true },
+        component: () => import('@/views/GameHall.vue')
+    },
     {
         path: '/learn',
         name: 'learn',

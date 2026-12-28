@@ -82,7 +82,7 @@
     );
     const items = computed(() => ({ tools: finishes, learn: flowers, games: lamps })[props.kind]);
     const title = computed(
-        () => ({ tools: '材质试样', learn: '种一座小花园', games: '街机打灯台' })[props.kind]
+        () => ({ tools: '材质试样', learn: '种一座小花园', games: '桌游灯光' })[props.kind]
     );
     const sideLabel = computed(
         () =>

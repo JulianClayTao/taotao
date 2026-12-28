@@ -1,26 +1,15 @@
 <template>
-    <div class="home-shell" :class="{ laboratory: section === 'tools' }">
-        <!-- 固定的三维背景与独立滚动的工具目录 -->
-        <CatalogScene
-            v-if="section === 'games'"
-            ref="catalogScene"
-            :anchor="cartridgeSlot"
-            :covers="previewCovers"
-            :insert-path="insertPath"
-            @settled="previewAction.power"
-        />
-        <CabinetSides v-if="section === 'games'" :tool="previewCovers[0]" :launching="!!launch" />
+    <div class="home-shell laboratory">
         <div class="home-page">
             <div class="gallery">
                 <!-- 模型工具库标题、搜索与分类导航 -->
-                <header v-if="section === 'tools'" class="model-bar" :inert="!!launch">
+                <header class="model-bar" :inert="!!launch">
                     <h1 data-entry-receiver
-                        ><span ref="cartridgeSlot" class="model-port" aria-hidden="true"
-                            ><Box /></span
+                        ><span ref="modelPort" class="model-port" aria-hidden="true"><Box /></span
                         >模型工具库</h1
                     >
                 </header>
-                <aside v-if="section === 'tools'" class="model-sidebar" :inert="!!launch">
+                <aside class="model-sidebar" :inert="!!launch">
                     <label class="model-search"
                         ><el-icon><Search /></el-icon
                         ><input
@@ -44,35 +33,12 @@
                     </div>
                 </aside>
 
-                <!-- 游戏厅标题、卡带预览与搜索 -->
-                <header v-else class="gallery-header" :inert="!!launch">
-                    <h1 data-entry-receiver>
-                        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                            <path fill="currentColor" d="M2 3H23L29 9V27H26V30H2Z" />
-                            <path class="label-window" d="M6 6H20L24 10V19H6Z" />
-                            <path class="label-mark" d="M9 9H18V12H9ZM9 14H15V16H9Z" />
-                            <path class="contacts" d="M8 24H23" stroke-dasharray="3 1" />
-                        </svg>
-                        游戏厅
-                    </h1>
-                    <span ref="cartridgeSlot" class="cartridge-slot" aria-hidden="true"></span>
-                    <label class="tool-search">
-                        <el-icon aria-hidden="true"><Search /></el-icon>
-                        <input
-                            v-model="keyword"
-                            type="search"
-                            placeholder="搜索游戏名称或玩法"
-                            aria-label="搜索游戏名称或玩法"
-                        />
-                    </label>
-                </header>
-
                 <!-- 仅结果区滚动，控制面板始终可见 -->
                 <section
                     ref="results"
                     class="gallery-results"
                     :class="{ launching: launch }"
-                    :aria-label="section === 'games' ? '游戏目录' : '工具目录'"
+                    aria-label="工具目录"
                     tabindex="0"
                     @click.capture="launchAction.open"
                 >
@@ -83,26 +49,13 @@
                     </div>
 
                     <!-- 模型工具使用正交预览缩略图 -->
-                    <ModelDirectory
-                        v-else-if="section === 'tools'"
-                        :tools="visibleTools"
-                        @preview="previewAction.select"
-                    />
-
-                    <!-- 街机卡带展架 -->
-                    <PosterWall v-else :tools="visibleTools" @preview="previewAction.select" />
+                    <ModelDirectory v-else :tools="visibleTools" />
                 </section>
             </div>
         </div>
 
-        <!-- 从启动箭头到工具库标志或游戏卡槽的通电过程 -->
-        <LaunchCircuit
-            v-if="launch"
-            :model="section === 'tools'"
-            v-bind="launch.circuit"
-            @arrived="insertPath = launch.path"
-            @complete="launchAction.enter"
-        />
+        <!-- 从启动箭头到工具库标志的通电过程 -->
+        <LaunchCircuit v-if="launch" v-bind="launch.circuit" @complete="launchAction.enter" />
     </div>
 </template>
 
@@ -111,32 +64,22 @@
     import { useRouter, loadRouteLocation } from 'vue-router';
     import { Box, Search } from '@element-plus/icons-vue';
 
-    import PosterWall from '@/components/PosterWall.vue';
-    import CabinetSides from '@/components/CabinetSides.vue';
-    import CatalogScene from '@/components/CatalogScene.vue';
     import LaunchCircuit from '@/components/LaunchCircuit.vue';
     import ModelDirectory from '@/components/ModelDirectory.vue';
 
     import { tools, toolSection, TOOL_INSERT_MS, categoryOptions } from '@/config/tools';
-    import { getToolCover } from '@/utils/toolCover';
     import { revealWorkspace } from '@/services/revealWorkspace';
 
-    const props = defineProps({ section: { type: String, required: true } });
-
-    const entries = tools.filter((tool) => toolSection(tool) === props.section);
+    const entries = tools.filter((tool) => toolSection(tool) === 'tools');
     const toolCategories = categoryOptions(entries, '全部工具');
-    const catalogScene = ref(null);
-    const cartridgeSlot = ref(null);
+    const modelPort = ref(null);
     const results = ref(null);
     const router = useRouter();
     const catalogHistory = router.options.history;
     const returnPosition = catalogHistory.state.catalogPosition;
-    const insertPath = ref('');
     const launch = ref(null);
     let arrowAnimation;
     const keyword = ref(returnPosition?.keyword ?? '');
-    const previewPath = ref(returnPosition?.path ?? '');
-    const previousPath = ref('');
     const selectedCategory = ref(returnPosition?.category ?? '');
 
     const visibleTools = computed(() => {
@@ -147,15 +90,6 @@
                 field?.toLowerCase().includes(query)
             );
         });
-    });
-
-    const previewCovers = computed(() => {
-        const available = visibleTools.value;
-        const front = available.find((tool) => tool.path === previewPath.value) ?? available[0];
-        const back =
-            available.find((tool) => tool !== front && tool.path === previousPath.value) ??
-            available.find((tool) => tool !== front);
-        return [front, back].filter(Boolean);
     });
 
     onMounted(() => {
@@ -180,37 +114,6 @@
         arrowAnimation?.cancel();
     });
 
-    const previewAction = {
-        select(path) {
-            if (launch.value) return;
-            const front = previewCovers.value[0];
-            if (front?.path === path) return;
-            arrowAnimation?.cancel();
-            previousPath.value = front?.path ?? '';
-            previewPath.value = path;
-        },
-
-        power(path) {
-            if (launch.value || path !== previewCovers.value[0]?.path) return;
-            const arrow = results.value?.querySelector(
-                `[data-tool-path="${CSS.escape(path)}"] .tool-launch`
-            );
-            arrowAnimation?.cancel();
-            arrowAnimation = arrow?.animate(
-                [
-                    {},
-                    {
-                        backgroundColor: 'var(--ui-contact)',
-                        boxShadow: '0 0 7px var(--ui-contact)',
-                        offset: 0.22
-                    },
-                    {}
-                ],
-                { duration: 390, easing: 'ease-out' }
-            );
-        }
-    };
-
     const launchAction = {
         open(event) {
             const link = event.target.closest('a[data-tool-path]');
@@ -228,27 +131,23 @@
                 return;
             }
             const path = link.dataset.toolPath;
-            const slot = cartridgeSlot.value.getBoundingClientRect();
-            const target = catalogScene.value?.getLaunchPoint();
+            const slot = modelPort.value.getBoundingClientRect();
             // 快照随这条工具库历史记录保存，工具页刷新后也能按原位置返回。
             catalogHistory.replace(catalogHistory.location, {
                 catalogPosition: {
                     keyword: keyword.value,
                     category: selectedCategory.value,
                     path,
-                    slotX: target && slot.width ? (target.x - slot.left) / slot.width : 0.5,
-                    slotY: target && slot.height ? (target.y - slot.top) / slot.height : 0.5,
                     top: results.value.scrollTop
                 }
             });
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
             event.preventDefault();
-            previewAction.select(path);
             const arrow = link.querySelector('.tool-launch');
             const source = (arrow ?? link).getBoundingClientRect();
             const area = results.value.getBoundingClientRect();
-            const header = cartridgeSlot.value.closest('header').getBoundingClientRect();
+            const header = modelPort.value.closest('header').getBoundingClientRect();
             const viewport = { width: window.innerWidth, height: window.innerHeight };
             // 大卡片的箭头可能在滚动区外，电流从用户实际能看到的位置出发。
             const arrowY = source.top + source.height / 2;
@@ -266,13 +165,9 @@
                 ready: loadRouteLocation(router.resolve(path)).catch(() => {}),
                 circuit: {
                     start,
-                    end: target ?? { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 },
+                    end: { x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 },
                     rail: Math.min(viewport.width - 4, Math.max(start.x + 4, header.right + 10)),
-                    viewport,
-                    cover:
-                        props.section === 'games' && !target
-                            ? getToolCover(previewCovers.value[0])
-                            : ''
+                    viewport
                 }
             };
             arrowAnimation?.cancel();
@@ -295,10 +190,9 @@
             try {
                 await pending.ready;
                 if (launch.value !== pending) return;
-                await revealWorkspace(router, pending.path, pending.circuit.end, props.section);
+                await revealWorkspace(router, pending.path, pending.circuit.end, 'tools');
             } finally {
                 launch.value = null;
-                insertPath.value = '';
                 arrowAnimation?.cancel();
             }
         }
@@ -313,10 +207,10 @@
 
     const returnAction = {
         getReturnPoint() {
-            const slot = cartridgeSlot.value.getBoundingClientRect();
+            const slot = modelPort.value.getBoundingClientRect();
             return {
-                x: slot.left + slot.width * (returnPosition?.slotX ?? 0.5),
-                y: slot.top + slot.height * (returnPosition?.slotY ?? 0.5)
+                x: slot.left + slot.width / 2,
+                y: slot.top + slot.height / 2
             };
         },
 
@@ -325,8 +219,6 @@
                 return;
             const link = results.value.querySelector(`[data-tool-path="${CSS.escape(path)}"]`);
             if (!link) return;
-            previewAction.select(path);
-            previewAction.power(path);
             link.animate(
                 [
                     { boxShadow: 'inset 0 0 0 2px var(--ui-contact)' },
@@ -387,126 +279,6 @@
             }
         }
 
-        .gallery-header {
-            display: grid;
-            grid-template-columns: auto minmax(0, 1fr) minmax(215px, 23%);
-            align-items: center;
-            gap: 12px;
-            margin-inline: var(--catalog-gutter);
-            padding: 14px clamp(14px, 2vw, 30px);
-            border: 1px solid var(--ui-line);
-            border-top: 2px solid #428691;
-            border-radius: 9px;
-            background:
-                repeating-linear-gradient(120deg, transparent 0 15px, #74d2dd09 15px 16px),
-                linear-gradient(105deg, #193244ed, #101e2c0d 48% 64%, #101e2ccc);
-            box-shadow: inset 0 1px #84c9e21a;
-
-            .cartridge-slot {
-                height: clamp(100px, 8.8vw, 134px);
-                min-width: 0;
-            }
-
-            h1 {
-                position: relative;
-                isolation: isolate;
-                display: inline-flex;
-                align-items: center;
-                gap: 12px;
-                padding: 9px 22px 13px 14px;
-                font-size: clamp(28px, 3vw, 44px);
-                font-style: oblique 6deg;
-                font-weight: 900;
-                letter-spacing: 0.04em;
-                line-height: 1.2;
-                color: var(--ui-text);
-                text-shadow: 2px 3px var(--ui-line);
-
-                &::before {
-                    content: '';
-                    position: absolute;
-                    z-index: -1;
-                    inset: 0;
-                    clip-path: polygon(
-                        9px 0,
-                        100% 0,
-                        100% calc(100% - 12px),
-                        calc(100% - 12px) 100%,
-                        0 100%,
-                        0 9px
-                    );
-                    background: linear-gradient(112deg, var(--ui-selected), var(--ui-base) 90%);
-                    box-shadow:
-                        inset 3px 0 var(--ui-accent),
-                        inset 0 1px var(--ui-line),
-                        inset 0 -3px var(--ui-line);
-                }
-
-                svg {
-                    width: 0.84em;
-                    height: 0.84em;
-                    color: var(--ui-accent);
-                    transform: rotate(-7deg);
-
-                    .label-window {
-                        fill: var(--ui-base);
-                    }
-
-                    .label-mark {
-                        fill: var(--ui-text);
-                    }
-
-                    .contacts {
-                        stroke: var(--ui-contact);
-                        stroke-width: 4;
-                    }
-                }
-            }
-
-            .tool-search {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                padding: 0 12px;
-                border: 1px solid var(--ui-line);
-                border-radius: 4px;
-                background: var(--ui-base);
-                box-shadow: inset 0 1px 2px #0005;
-                color: var(--ui-accent);
-
-                &:focus-within {
-                    outline: 2px solid var(--ui-accent);
-                    outline-offset: 2px;
-                }
-
-                input {
-                    width: 100%;
-                    min-width: 0;
-                    height: 40px;
-                    border: 0;
-                    outline: 0;
-                    background: transparent;
-                    color: var(--ui-text);
-                    font: inherit;
-                    font-size: 13px;
-
-                    &::placeholder {
-                        color: var(--ui-muted);
-                    }
-                }
-            }
-        }
-
-        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-            :deep(.tool-poster) {
-                transition: transform 150ms ease-out;
-
-                &:hover {
-                    transform: scale(1.02);
-                }
-            }
-        }
-
         .empty-state {
             padding: 72px 12px;
             border-top: 1px solid var(--ui-line);
@@ -527,37 +299,6 @@
         button:focus-visible {
             outline: 2px solid var(--ui-accent);
             outline-offset: 2px;
-        }
-
-        @media (max-width: 680px) {
-            .gallery-header {
-                grid-template-columns: auto minmax(0, 1fr);
-                padding: 12px;
-                gap: 10px;
-
-                h1 {
-                    gap: 6px;
-                    padding: 7px 11px 9px 8px;
-                }
-                .cartridge-slot {
-                    height: clamp(70px, 20vw, 88px);
-                }
-                .tool-search {
-                    grid-column: 1/-1;
-                    input {
-                        height: 36px;
-                    }
-                }
-            }
-        }
-
-        @media (max-height: 560px) {
-            .gallery-header {
-                padding-block: 5px;
-                .cartridge-slot {
-                    height: 52px;
-                }
-            }
         }
     }
 </style>

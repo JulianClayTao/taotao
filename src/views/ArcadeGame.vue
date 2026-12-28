@@ -1,5 +1,5 @@
 <template>
-    <!-- 每张卡带独立创建和释放整局游戏 -->
+    <!-- 切换游戏时创建新对局并释放旧场景 -->
     <ArcadeMatch v-if="game" :key="game.id" :game="game" />
 </template>
 

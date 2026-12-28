@@ -1,6 +1,6 @@
 <template>
-    <!-- 与顶部卡带共用封面 -->
-    <div class="artwork" :class="{ illustrated: tool.cartridgeArt }" aria-hidden="true">
+    <!-- 模型预览空状态使用工具封面 -->
+    <div class="artwork" :class="{ illustrated: tool.cover }" aria-hidden="true">
         <img :src="getToolCover(tool)" alt="" :loading="eager ? 'eager' : 'lazy'" />
     </div>
 </template>
@@ -34,7 +34,6 @@
 
         &.illustrated img {
             object-fit: cover;
-            image-rendering: pixelated;
         }
     }
 </style>

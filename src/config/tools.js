@@ -1,5 +1,5 @@
-import { arcadeGames } from '@/config/arcadeGames';
-import mahjongArt from '@/assets/arcade/mahjong.webp';
+import { gameRegistry } from '@/config/gameRegistry';
+import mahjongCover from '@/assets/boardgames/mahjong.webp';
 
 export const TOOL_INSERT_MS = 200;
 export const TOOL_TRAVEL_MS = 700;
@@ -92,19 +92,21 @@ export const tools = [
         routeName: 'MahjongGame',
         component: () => import('@/views/MahjongGame.vue'),
         category: '游戏',
-        cartridgeArt: mahjongArt,
-        posterColor: '#7caf92'
+        group: '麻将',
+        highlights: '捉鸡 · 血战 · 推倒胡',
+        cover: mahjongCover
     },
-    ...arcadeGames.map((game) => ({
+    ...Object.values(gameRegistry).map((game) => ({
         name: game.name,
         description: game.description,
         path: game.path,
         routeName: game.routeName,
         component: () => import('@/views/ArcadeGame.vue'),
         category: '游戏',
-        cartridgeArt: game.art,
-        screenArt: game.backdrop,
-        posterColor: game.accent
+        group: game.social ? '策略推理' : '经典棋类',
+        highlights: game.edition.replaceAll(' / ', ' · '),
+        keywords: game.modes.map((mode) => mode.name + ' ' + mode.text).join(' '),
+        cover: new URL(`../assets/boardgames/${game.id}.webp`, import.meta.url).href
     }))
 ];
 

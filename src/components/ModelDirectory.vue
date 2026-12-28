@@ -7,8 +7,6 @@
             class="model-item"
             :to="tool.path"
             :data-tool-path="tool.path"
-            @pointerenter="emit('preview', tool.path)"
-            @focus="emit('preview', tool.path)"
         >
             <div class="viewport">
                 <ModelSpecimen :kind="tool.specimen" />
@@ -27,7 +25,6 @@
     import ModelSpecimen from './ModelSpecimen.vue';
 
     defineProps({ tools: { type: Array, required: true } });
-    const emit = defineEmits(['preview']);
 </script>
 <style scoped lang="scss">
     .model-directory {
