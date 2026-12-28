@@ -51,33 +51,17 @@
                 :style="{ '--tone': item.ink, '--light': item.tint }"
                 @click.capture="emit('open', $event, item.url)"
             >
-                <svg v-if="item.id === 'music'" viewBox="0 0 90 90" aria-hidden="true">
-                    <g fill="#a358ce" stroke="#793486" stroke-width="2">
-                        <path d="M22 67V19L73 8V60H65V29L30 37V67Z" />
-                        <ellipse cx="18" cy="68" rx="15" ry="11" />
-                        <ellipse cx="61" cy="60" rx="15" ry="11" />
-                    </g>
-                    <path d="M38 49l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z" fill="#f49922" />
-                </svg>
-                <svg v-else-if="item.id === 'hobbies'" viewBox="0 0 90 90" aria-hidden="true">
-                    <g
-                        v-for="(fill, i) in ['#ffb743', '#4ca9c7']"
-                        :key="i"
-                        :transform="i ? 'translate(62 54) scale(.84)' : 'translate(30 32)'"
-                    >
-                        <g :fill="fill" stroke="#285568" stroke-width="2">
-                            <path
-                                d="M-6 -29H6L8 -22L15 -18L22 -20L29 -8L22 -3V4L29 9L22 21L15 18L8 22L6 29H-6L-8 22L-15 18L-22 21L-29 9L-22 4V-3L-29 -8L-22 -20L-15 -18L-8 -22Z"
-                            />
-                            <circle r="12" fill="#e9f9ef" />
-                        </g>
-                    </g>
-                </svg>
-                <LessonToy v-else :index="item.toy" />
-                <div
-                    ><b>{{ item.name }} <span data-entry-point>›</span></b
-                    ><small>{{ item.aim }}</small></div
-                >
+                <b>{{ item.name }}</b>
+                <small>{{ item.aim }}</small>
+                <span
+                    class="toy"
+                    data-entry-point
+                    aria-hidden="true"
+                    :style="{ backgroundPosition: toyPositions[item.id] }"
+                ></span>
+                <span class="enter" aria-hidden="true"
+                    ><el-icon><Right /></el-icon
+                ></span>
             </RouterLink>
         </div>
     </section>
@@ -88,8 +72,7 @@
 <script setup>
     import { ref, computed, defineAsyncComponent } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
-
-    import LessonToy from '../LessonToy.vue';
+    import { Right } from '@element-plus/icons-vue';
 
     import { lessons } from '@/config/learning';
     import { goals, paths, years, outcomes, validYear } from '@/config/curriculum/paths';
@@ -97,6 +80,17 @@
     import { journeys } from '@/config/curriculum/journeys';
     import { readYearStars } from '@/services/learning/lessonLog';
 
+    // 图集两行四列，按学科定位，调整入口顺序时插画仍跟随对应学科。
+    const toyPositions = {
+        english: 'left top',
+        reading: '33.333% top',
+        numbers: '66.667% top',
+        laboratory: 'right top',
+        projects: 'left bottom',
+        music: '33.333% bottom',
+        art: '66.667% bottom',
+        hobbies: 'right bottom'
+    };
     const mathGoals = [
         '从实物学数与形',
         '用十格理解进退位',
@@ -167,8 +161,7 @@
     .year-lab {
         margin-top: clamp(12px, 2vh, 22px);
         .year-heading,
-        .years,
-        .subject {
+        .years {
             display: flex;
             align-items: center;
             gap: 8px;
@@ -262,61 +255,125 @@
         .subjects {
             display: grid;
             grid-template-columns: repeat(8, minmax(0, 1fr));
-            gap: 12px;
+            gap: clamp(10px, 0.85vw, 14px);
         }
         .subject {
-            color: var(--tone);
-            border-radius: var(--curve);
-            padding: 10px 8px;
-            gap: 6px;
-            flex-direction: column;
-            text-align: center;
-            background: linear-gradient(
-                125deg,
-                var(--light),
-                color-mix(in srgb, var(--light) 52%, white)
+            --surface: linear-gradient(
+                155deg,
+                white 10%,
+                color-mix(in srgb, var(--light) 55%, white)
             );
-            box-shadow: 0 3px color-mix(in srgb, var(--tone) 15%, white);
-            svg {
-                width: clamp(54px, 8vh, 83px);
-                flex-shrink: 0;
-                filter: drop-shadow(0 3px 2px #28382d14);
+            --hill: color-mix(in srgb, var(--tone) 9%, var(--light));
+            display: grid;
+            grid-template-columns: 1fr auto;
+            grid-template-rows: auto 1fr auto;
+            row-gap: 4px;
+            padding: clamp(11px, 0.9vw, 14px);
+            padding-bottom: 9px;
+            border: 1px solid color-mix(in srgb, var(--tone) 14%, white);
+            border-radius: 13px;
+            color: var(--tone);
+            box-shadow:
+                0 2px 0 #28483e0a,
+                0 4px 10px #28483e06;
+            background:
+                radial-gradient(ellipse 84% 39% at -7% 118%, var(--hill) 98%, transparent),
+                radial-gradient(ellipse 103% 38% at 103% 104%, var(--light) 98%, transparent),
+                var(--surface);
+
+            b,
+            small {
+                grid-column: 1/-1;
             }
             b {
-                display: flex;
-                gap: 5px;
-                justify-content: center;
-                font-size: clamp(18px, 1.5vw, 24px);
-                line-height: 1.1;
-            }
-            div {
-                flex: 1;
+                font-size: clamp(19px, 1.45vw, 22px);
+                line-height: 1.22;
+                letter-spacing: 0.03em;
+                color: color-mix(in srgb, var(--tone) 70%, #132b37);
             }
             small {
-                display: block;
-                text-wrap: balance;
-                font-size: clamp(12px, 1vw, 15px);
+                // 给年级目标预留两行，切换年级时插画位置不变。
+                min-height: 2.84em;
+                color: #476068;
+                font-size: clamp(13px, 0.99vw, 14px);
                 line-height: 1.42;
-                margin-top: 5px;
+                text-wrap: balance;
             }
-            &:hover {
-                outline: 2px solid var(--tone);
+            .toy {
+                grid-area: 3/2;
+                width: clamp(62px, 4.9vw, 76px);
+                aspect-ratio: 1;
+                margin-right: -4px;
+                background-image: url('@/assets/learning/subjectToys.webp');
+                background-size: 400% 200%;
+                background-repeat: no-repeat;
+                mask-image: radial-gradient(closest-corner, #000 69%, transparent 96%);
+            }
+            .enter {
+                grid-area: 3/1;
+                align-self: end;
+                display: grid;
+                place-items: center;
+                width: 30px;
+                aspect-ratio: 1;
+                margin-bottom: 4px;
+                border-radius: 50%;
+                background: #ffffffeb;
+                box-shadow: 0 1px 4px #18463e14;
+                font-size: 18px;
+            }
+            &:focus-visible {
+                outline: 3px solid var(--tone);
+                outline-offset: 2px;
+            }
+            &:is(:hover, :focus-visible) {
+                border-color: color-mix(in srgb, var(--tone) 50%, white);
+                box-shadow: 0 6px 14px #214e4614;
+                .enter {
+                    background: var(--tone);
+                    color: white;
+                }
+            }
+            @media (prefers-reduced-motion: no-preference) {
+                .toy,
+                .enter {
+                    transition: transform 0.24s ease;
+                }
+                &:is(:hover, :focus-visible) {
+                    .toy {
+                        transform: translateY(-2px) rotate(5deg);
+                    }
+                    .enter {
+                        transform: translateX(2px);
+                    }
+                }
+                &:active {
+                    transform: scale(0.98);
+                }
             }
         }
-        @media (max-width: 1000px) {
+        @media (max-width: 1140px) {
             .subjects {
-                gap: 6px;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
             }
             .subject {
-                padding: 8px;
-                flex-direction: column;
-                text-align: center;
-                svg {
-                    width: 58px;
+                grid-template-rows: auto auto;
+                column-gap: 5px;
+                padding-block: 15px;
+                background:
+                    radial-gradient(ellipse 43% 106% at 105% 98%, var(--light) 98%, transparent),
+                    var(--surface);
+                .enter {
+                    display: none;
                 }
-                b {
-                    justify-content: center;
-                    gap: 4px;
+                b,
+                small {
+                    grid-column: 1;
+                }
+                .toy {
+                    width: clamp(48px, 6vw, 68px);
+                    grid-area: 1/2/3;
+                    align-self: center;
                 }
             }
         }
@@ -346,19 +403,24 @@
                 }
             }
             .subjects {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 8px;
             }
             .subject {
-                padding: 7px 4px;
-                border-radius: 12px;
-                svg {
-                    width: 42px;
+                display: flex;
+                flex-direction: column-reverse;
+                gap: 5px;
+                align-items: center;
+                padding: 8px 3px;
+                border-radius: 10px;
+                background:
+                    radial-gradient(ellipse 108% 53% at 16% 2%, var(--light) 98%, transparent),
+                    var(--surface);
+                .toy {
+                    width: clamp(40px, 11.8vw, 58px);
+                    margin: 0;
                 }
                 b {
-                    font-size: 15px;
-                    span {
-                        display: none;
-                    }
+                    font-size: clamp(14px, 3.9vw, 17px);
                 }
                 small {
                     display: none;

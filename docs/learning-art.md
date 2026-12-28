@@ -12,6 +12,27 @@
 A single production-ready transparent game sprite atlas, landscape 4:3, arranged as exactly 4 columns by 3 rows, twelve equally sized circular-footprint empty-background cells in a strict invisible grid. The center of every isolated object is exactly at its cell center. Each sprite occupies about 78% of the square cell, entirely visible with clear gutters. NO drawn grid, no shared scenery, no backplates, no stickers, no text, no lettering, no watermarks. Gorgeous, joyful children's learning world. All twelve are high-end soft 3D stop-motion clay and painted wood toys, warm bounce lighting from upper left, slight top-down three-quarter view, pillowy rounded edges, rich colors, tiny tactile details, soft ambient occlusion, adorable faces, extremely readable silhouettes when small. No pixel art. Each toy is a separate little sculptural scene. Row 1 left to right: (1) an open golden treasure chest with shining gold star and jewel on tiny grassy tuft, (2) a charming cream rabbit in teal overalls behind two chunky colorful programming blocks marked with white direction arrows, (3) three chunky interlocking playful orange blue and yellow jigsaw puzzle pieces, (4) tiny blue and cream rocket on puffy exhaust beside a peach ringed planet. Row 2 left to right: (1) a little orange kitten peeking out of a red open storybook, (2) Chinese poetry scene with traditional red Chinese pavilion, pale green mountains and pink blossom tree, (3) a colorful wooden abacus with red teal and yellow beads, (4) a honey-colored artist palette with bright blobs of paint and two paintbrushes. Row 3 left to right: (1) a bright red rounded mailbox with a white envelope and tiny mint computer keyboard in front, (2) a smiling sunflower sprouting on a grassy patch and a bright blue butterfly, (3) large happy white bunny with long ears and peach cheeks reading a teal picture book, (4) a small adorable golden yellow schoolhouse with red roof and a bell. Preserve the exact order. Genuine transparent RGBA background.
 ```
 
+## 成长实验室学科入口
+
+[`src/assets/learning/subjectToys.webp`](../src/assets/learning/subjectToys.webp) 是内置 imagegen 生成的透明图集，压缩后为 896 × 448 像素。上排依次是英语、语文、数学、科学，下排依次是实践、音乐、绘画、兴趣社。[`YearShelf.vue`](../src/components/learning/curriculum/YearShelf.vue) 根据学科 ID 定位插画，切换年级时单独更新目标文字。
+
+生成提示词
+
+```text
+Use case: illustration-story. Asset for an actual children's learning app. Create ONE professional transparent SPRITE ATLAS, very wide landscape aspect ratio 2:1, with EXACTLY EIGHT separate easy-to-read toy miniatures in 4 columns and 2 rows, all on transparent alpha. Imagine a perfectly regular, invisible grid of 8 square cells. Center every object within its own cell. The centers are at 12.5%,37.5%,62.5%,87.5% of the canvas width and at 25% and 75% canvas height. Each object fills about 79% of its cell. Plenty of empty clear gaps. All eight should be equally prominent, cohesive, tactile 3D stop-motion animation props of matte colored clay with sweet rounded edges, very soft ambient occlusion, tiny crafted details, plump silhouettes. A premium, sunny child's picture book, warm side light from upper left, soft highlights, slight top-down three-quarter view. Each prop group has one strong distinct silhouette, designed to remain readable at 70px.
+TOP ROW, exactly in reading order:
+1. English: three chunky rounded alphabet play cubes stacked in a little pyramid, a yellow A block sits on a sky-blue B block and an orange-red C block, bold raised white letters A B C on their fronts.
+2. Reading: a cheerful orange kitten face with little paws peeking over an open cherry red storybook, smiling with eyes closed.
+3. Math: a front-facing honey-colored wooden counting abacus with three rows of rounded red, turquoise and yellow beads, stable angled feet.
+4. Science: a bulb-shaped glass flask with a short neck and bright bubbling turquoise potion, a couple of large cyan bubbles above, a small purple test tube leaning against its side.
+BOTTOM ROW, exactly in reading order:
+5. Projects: a tiny model house built out of colorful chunky wooden building blocks, red triangular roof and golden arch doorway, a teal cube alongside it.
+6. Music: a round red toy drum with gold rims, blue triangular trim and two wooden mallets with red ball ends lying across the top.
+7. Art: a golden artist palette dotted with chunky blobs of red, purple, teal, yellow and blue paint with two colorful handled paintbrushes sticking out.
+8. Hobbies: a cute handmade turquoise toy biplane with a yellow nose and coral toy propeller, facing viewer left and climbing a little, a clear bold silhouette.
+Only these 8 separate toy sculptures. Transparent background throughout. No drawn grid, no borders, no panels, no plaques or labels, no floor or shadows beyond the footprint. Nothing cropped, no extra decorations, no letters apart from the exact A B C on the blocks, no watermarks.
+```
+
 ## 山谷场景
 
 [`src/assets/learning/hills.webp`](../src/assets/learning/hills.webp)
