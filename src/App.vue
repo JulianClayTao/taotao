@@ -1,9 +1,13 @@
 <template>
-    <div class="app-container">
+    <!-- 每个页面独立持有滚动位置，工具目录横向滚动后进入工作区仍从左侧开始。 -->
+    <div
+        :key="shownRoute.name"
+        class="app-container"
+        :class="{ 'desktop-tools': shownRoute.meta.section === 'tools' }"
+    >
         <!-- 品牌标识与工具页返回入口 -->
         <header
             v-if="shownRoute.meta.directory || shownRoute.meta.section === 'games'"
-            :key="shownRoute.name"
             class="app-header"
             :class="{
                 'catalog-header': shownRoute.name === 'games',
@@ -53,7 +57,6 @@
             <router-view v-slot="{ Component }" :route="shownRoute">
                 <component
                     :is="Component"
-                    :key="shownRoute.name"
                     ref="page"
                     v-bind="shownRoute.name === 'Home' ? { returnTrip } : {}"
                 />
@@ -191,6 +194,15 @@
         display: flex;
         flex-direction: column;
         background: var(--ui-backdrop);
+
+        &.desktop-tools {
+            overflow-x: auto;
+
+            > .app-header,
+            > .app-main {
+                min-width: 960px;
+            }
+        }
 
         &:has(> .catalog-header) {
             background:
@@ -357,37 +369,32 @@
                         width: clamp(126px, 13vw, 174px);
                     }
                     @media (max-width: 620px) {
+                        --seal-size: 27px;
+                        gap: 8px;
+                        .back-link {
+                            min-height: 36px;
+                            padding-inline: 8px;
+                        }
                         .clock {
+                            margin-left: auto;
                             width: clamp(108px, 29vw, 144px);
+                        }
+                        .workshop-track {
+                            display: none;
+                        }
+                    }
+                    @media (max-width: 375px) {
+                        .workshop-brand {
+                            gap: 4px;
+                        }
+                        .workshop-brand b {
+                            display: none;
                         }
                     }
                 }
                 @media (prefers-reduced-motion: no-preference) {
                     &:has(.back-link:is(:hover, :focus-visible)) .workshop-track::after {
                         animation: workshop-return 650ms ease-out;
-                    }
-                }
-                @media (max-width: 620px) {
-                    --seal-size: 27px;
-                    gap: 8px;
-                    .back-link {
-                        min-height: 36px;
-                        padding-inline: 8px;
-                    }
-                    .clock {
-                        margin-left: auto;
-                        width: clamp(104px, 28vw, 150px);
-                    }
-                    .workshop-track {
-                        display: none;
-                    }
-                }
-                @media (max-width: 375px) {
-                    .workshop-brand {
-                        gap: 4px;
-                    }
-                    .workshop-brand b {
-                        display: none;
                     }
                 }
             }

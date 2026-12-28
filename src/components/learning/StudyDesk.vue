@@ -1,5 +1,5 @@
 <template>
-    <!-- 和书架共用目录，练习入口在切换书架视图后仍可用 -->
+    <!-- 书架顶部的每日练习和成长记录 -->
     <nav class="study-desk" aria-label="学习计划">
         <RouterLink class="daily" to="/learn/adventure?practice=daily">
             <b>{{ complete ? '今日完成' : '每日五题' }}</b>

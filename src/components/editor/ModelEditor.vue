@@ -18,8 +18,7 @@
                     :disabled="!state.ready"
                     @click="fileAction.open()"
                 >
-                    <el-icon><UploadFilled /></el-icon
-                    ><span>导入<span class="wide-word">模型</span></span>
+                    <el-icon><UploadFilled /></el-icon><span>导入模型</span>
                 </button>
                 <button
                     class="export-button"
@@ -30,10 +29,7 @@
                     @click="fileAction.save"
                 >
                     <el-icon><Download /></el-icon
-                    ><span
-                        >{{ state.exporting ? '导出中' : '导出'
-                        }}<span v-if="!state.exporting" class="wide-word">模型</span></span
-                    >
+                    ><span>{{ state.exporting ? '导出中' : '导出模型' }}</span>
                 </button>
             </div>
         </header>
@@ -335,7 +331,7 @@
             position: absolute;
             top: 6px;
             left: 100%;
-            width: min(220px, calc(100vw - 96px));
+            width: 220px;
             max-height: calc(100% - 84px);
             overflow: auto;
             border: 1px solid var(--ui-line);
@@ -365,17 +361,6 @@
                 }
                 &:enabled:hover {
                     border-color: var(--ui-accent);
-                }
-            }
-            @media (max-width: 560px) {
-                gap: 4px;
-                margin-inline-end: 4px;
-                button {
-                    padding: 7px 6px;
-                    gap: 3px;
-                }
-                .wide-word {
-                    display: none;
                 }
             }
         }

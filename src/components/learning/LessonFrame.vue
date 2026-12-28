@@ -1,11 +1,11 @@
 <template>
     <!-- 学习馆和课堂共用居中边界，课堂保留各自的操作栏 -->
-    <section class="school" :class="directory ? ['directory', layout] : 'activity'">
+    <section class="school" :class="directory ? 'directory' : 'activity'">
         <div class="sheet">
             <header class="lesson-heading">
                 <ReturnLink v-if="!directory" inline to="/learn" label="返回学习馆" />
 
-                <!-- 目录标题、搜索与布局选择 -->
+                <!-- 学习馆搜索与课堂闯关入口 -->
                 <h1 v-if="directory" data-entry-receiver><LessonToy :index="11" />{{ title }}</h1>
                 <h1 v-else>{{ title }}</h1>
                 <button
@@ -17,23 +17,11 @@
                     <span aria-hidden="true">★</span> 闯关
                 </button>
                 <div v-if="directory" class="directory-search"><slot name="settings" /></div>
-                <div v-if="directory" class="view-switch" role="group" aria-label="目录布局">
-                    <button
-                        v-for="option in layouts"
-                        :key="option.value"
-                        type="button"
-                        :aria-pressed="layout === option.value"
-                        @click="layoutAction.select(option.value)"
-                    >
-                        <el-icon aria-hidden="true"><component :is="option.icon" /></el-icon
-                        >{{ option.label }}
-                    </button>
-                </div>
             </header>
             <slot v-if="!directory" name="settings" />
 
-            <!-- 目录按所选视图展示，课程正文和辅助区随屏宽排列 -->
-            <slot v-if="directory" :layout="layout" />
+            <!-- 目录展示书架，课程正文和辅助区随屏宽排列 -->
+            <slot v-if="directory" />
             <div v-else class="lesson-spread">
                 <div class="lesson-main"><slot /></div>
                 <aside class="lesson-side" :aria-label="toolsLabel">
@@ -47,9 +35,8 @@
     </section>
 </template>
 <script setup>
-    import { ref, watch, onBeforeMount, defineAsyncComponent } from 'vue';
+    import { ref, watch, defineAsyncComponent } from 'vue';
     import { useRoute } from 'vue-router';
-    import { Grid, List, Notebook } from '@element-plus/icons-vue';
 
     import LessonToy from './LessonToy.vue';
     import ReturnLink from '@/components/ReturnLink.vue';
@@ -66,18 +53,11 @@
         temporary: Boolean,
         toolsLabel: { type: String, default: '工具' }
     });
-    const layouts = [
-        { value: 'shelf', label: '书架', icon: Notebook },
-        { value: 'grid', label: '卡片', icon: Grid },
-        { value: 'list', label: '列表', icon: List }
-    ];
-    const storageKey = 'taotao.learn.layout';
     const ChallengeDesk = defineAsyncComponent(() => import('./challenges/ChallengeDesk.vue'));
     const route = useRoute();
     const course = route.name;
     const hasChallenge = Object.hasOwn(challengePaths, course);
     const playing = ref(false);
-    const layout = ref(layouts[0].value);
 
     watch(
         () => props.bookmark,
@@ -88,28 +68,6 @@
         },
         { immediate: true }
     );
-
-    onBeforeMount(() => {
-        if (!props.directory) return;
-        try {
-            const saved = localStorage.getItem(storageKey);
-            if (layouts.some((option) => option.value === saved)) layout.value = saved;
-        } catch {
-            // 浏览器禁用存储时使用默认版式。
-        }
-    });
-
-    const layoutAction = {
-        select(value) {
-            if (layout.value === value) return;
-            layout.value = value;
-            try {
-                localStorage.setItem(storageKey, value);
-            } catch {
-                // 当前页内仍可自由切换。
-            }
-        }
-    };
 </script>
 <style scoped lang="scss">
     @use '@/styles/classroom';
@@ -213,37 +171,7 @@
                 }
                 .directory-search {
                     margin-left: auto;
-                    width: min(300px, 28vw);
-                }
-            }
-            .view-switch {
-                display: flex;
-                padding: 4px;
-                gap: 3px;
-                border-radius: calc(var(--control-radius) + 4px);
-                background: #dfefea;
-                button {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 5px;
-                    padding: 6px clamp(12px, 1.2vw, 19px);
-                    min-height: 38px;
-                    color: #385f60;
-                    background: transparent;
-                    font-size: 15px;
-                    font-weight: 700;
-                    border: 0;
-                    border-radius: var(--control-radius);
-                    white-space: nowrap;
-                    &:is(:hover, :focus-visible) {
-                        background: #ffffffa8;
-                    }
-                    &[aria-pressed='true'] {
-                        background: #fff;
-                        color: var(--accent);
-                        box-shadow: 0 2px 6px #124d4321;
-                    }
+                    width: min(380px, 42vw);
                 }
             }
             @media (max-width: 760px) {
@@ -261,17 +189,6 @@
                     .directory-search {
                         width: min(100%, 320px);
                     }
-                    .view-switch {
-                        grid-column: span 2;
-                        justify-self: stretch;
-                        padding: 3px;
-                        button {
-                            flex: 1;
-                            min-height: 36px;
-                            padding: 6px 10px;
-                            font-size: 14px;
-                        }
-                    }
                 }
             }
             @media (max-height: 500px) and (min-width: 560px) {
@@ -282,14 +199,6 @@
                         svg {
                             width: 32px;
                         }
-                    }
-                    .view-switch button {
-                        font-size: 13px;
-                        padding: 4px 9px;
-                        min-height: 32px;
-                    }
-                    .directory-search {
-                        width: 28vw;
                     }
                 }
             }

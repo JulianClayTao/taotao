@@ -454,23 +454,5 @@
                 }
             }
         }
-        @media (max-width: 760px) {
-            overflow: auto;
-            padding: 8px;
-            .studio-layout {
-                height: auto;
-                display: flex;
-                flex-direction: column;
-            }
-            .view-panel {
-                height: clamp(300px, 58vh, 560px);
-                flex: none;
-            }
-            .inspector {
-                align-self: stretch;
-                max-height: none;
-                overflow: visible;
-            }
-        }
     }
 </style>

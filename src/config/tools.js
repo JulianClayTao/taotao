@@ -1,23 +1,8 @@
-import { Cpu, Grid, List, FolderOpened } from '@element-plus/icons-vue';
-
 import { arcadeGames } from '@/config/arcadeGames';
 import mahjongArt from '@/assets/arcade/mahjong.webp';
 
 export const TOOL_INSERT_MS = 200;
 export const TOOL_TRAVEL_MS = 700;
-
-export const toolLayouts = [
-    { value: 'poster', label: '卡带', icon: Cpu },
-    { value: 'grid', label: '卡片', icon: Grid },
-    { value: 'list', label: '列表', icon: List }
-];
-
-// 保留已有布局的存储值，旧的海报偏好在模型目录中对应按用途分组。
-export const modelLayouts = [
-    { value: 'grid', label: '网格', icon: Grid },
-    { value: 'poster', label: '分组', icon: FolderOpened },
-    { value: 'list', label: '列表', icon: List }
-];
 
 export const tools = [
     {

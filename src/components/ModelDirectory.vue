@@ -1,84 +1,40 @@
 <template>
-    <!-- 分组与其他视图共用工具注册项及原生导航链接 -->
-    <div class="model-directory" :class="layout">
-        <section v-for="group in groups" :key="group.name" class="model-group">
-            <h2 v-if="group.name" class="group-title"
-                >{{ group.name }}<small>{{ group.items.length }}</small></h2
-            >
-            <div class="items">
-                <RouterLink
-                    v-for="tool in group.items"
-                    :key="tool.path"
-                    class="model-item"
-                    :to="tool.path"
-                    :data-tool-path="tool.path"
-                    @pointerenter="emit('preview', tool.path)"
-                    @focus="emit('preview', tool.path)"
-                >
-                    <div class="viewport">
-                        <ModelSpecimen :kind="tool.specimen" />
-                        <span v-if="layout === 'grid' && tool.format" class="format">{{
-                            tool.format
-                        }}</span>
-                    </div>
-                    <div class="detail">
-                        <span v-if="!group.name" class="category">{{ tool.category }}</span>
-                        <h3>{{ tool.name }}</h3>
-                        <p>{{ tool.description }}</p>
-                        <span v-if="layout !== 'grid' && tool.format" class="format">{{
-                            tool.format
-                        }}</span>
-                    </div>
-                    <span class="tool-launch" aria-hidden="true">↗</span>
-                </RouterLink>
+    <!-- 工具网格共用注册项与原生导航链接 -->
+    <div class="model-directory grid">
+        <RouterLink
+            v-for="tool in tools"
+            :key="tool.path"
+            class="model-item"
+            :to="tool.path"
+            :data-tool-path="tool.path"
+            @pointerenter="emit('preview', tool.path)"
+            @focus="emit('preview', tool.path)"
+        >
+            <div class="viewport">
+                <ModelSpecimen :kind="tool.specimen" />
+                <span v-if="tool.format" class="format">{{ tool.format }}</span>
             </div>
-        </section>
+            <div class="detail">
+                <span class="category">{{ tool.category }}</span>
+                <h3>{{ tool.name }}</h3>
+                <p>{{ tool.description }}</p>
+            </div>
+            <span class="tool-launch" aria-hidden="true">↗</span>
+        </RouterLink>
     </div>
 </template>
 <script setup>
-    import { computed } from 'vue';
-
     import ModelSpecimen from './ModelSpecimen.vue';
 
-    const props = defineProps({
-        tools: { type: Array, required: true },
-        layout: { type: String, required: true }
-    });
+    defineProps({ tools: { type: Array, required: true } });
     const emit = defineEmits(['preview']);
-    const groups = computed(() => {
-        if (props.layout !== 'poster') return [{ name: '', items: props.tools }];
-        const categories = new Map();
-        for (const tool of props.tools) {
-            if (!categories.has(tool.category)) categories.set(tool.category, []);
-            categories.get(tool.category).push(tool);
-        }
-        return Array.from(categories, ([name, items]) => ({ name, items }));
-    });
 </script>
 <style scoped lang="scss">
     .model-directory {
         --edge: #30444f;
-        .items {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
-            gap: 16px;
-        }
-        .model-group + .model-group {
-            margin-top: 28px;
-        }
-        .group-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin: 0 0 12px;
-            color: #deecee;
-            font-size: 18px;
-            font-weight: 600;
-            small {
-                font: 12px monospace;
-                color: #91c9bd;
-            }
-        }
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+        gap: 16px;
         .model-item {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
@@ -164,60 +120,6 @@
             border-radius: 7px;
             color: #a4d7cb;
             font: 18px/1 sans-serif;
-        }
-        &.list,
-        &.poster {
-            .items {
-                grid-template-columns: 1fr;
-                gap: 8px;
-            }
-            .model-item {
-                grid-template-columns: 94px minmax(0, 1fr) auto;
-                grid-template-rows: 1fr;
-                align-items: center;
-                min-height: 90px;
-            }
-            .viewport {
-                grid-column: auto;
-                align-self: stretch;
-                height: auto;
-                border-bottom: 0;
-                border-right: 1px solid var(--edge);
-            }
-            .format {
-                position: static;
-                display: block;
-                width: fit-content;
-                margin-top: 7px;
-            }
-            .detail {
-                padding: 12px 6px 12px 16px;
-            }
-            .tool-launch {
-                align-self: center;
-                margin: 0 16px;
-            }
-            .category {
-                margin: 0;
-            }
-            .detail p {
-                margin-top: 3px;
-            }
-        }
-        &.poster .items {
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
-        }
-        @media (max-width: 550px) {
-            .items {
-                gap: 12px;
-            }
-            &.list .model-item,
-            &.poster .model-item {
-                grid-template-columns: 70px minmax(0, 1fr) auto;
-            }
-            .detail h3 {
-                font-size: 17px;
-            }
         }
     }
 </style>

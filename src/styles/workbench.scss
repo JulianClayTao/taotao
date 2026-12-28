@@ -342,17 +342,6 @@
                 border-radius: 0 0 12px 0;
                 border-top: 0;
             }
-            @media (max-width: 560px) {
-                padding: 4px;
-                .editor-bar {
-                    .render-status {
-                        display: none;
-                    }
-                    h3 {
-                        padding-inline-start: 8px;
-                    }
-                }
-            }
         }
 
         > .config-panel,
@@ -463,31 +452,6 @@
             }
             .view-tabs {
                 white-space: nowrap;
-            }
-        }
-
-        @media (max-width: 760px) {
-            &:not(.editor) {
-                display: flex;
-                flex-direction: column;
-                overflow-y: auto;
-                padding: 8px;
-                > .config-panel,
-                > .side-panel,
-                > .progress-panel {
-                    flex: none;
-                    overflow: visible;
-                }
-                > .preview-panel,
-                > .canvas-area {
-                    order: -1;
-                    flex: none;
-                    height: clamp(280px, 55vh, 540px);
-                }
-                .canvas-area .face-count-badge {
-                    bottom: auto;
-                    top: 12px;
-                }
             }
         }
     }

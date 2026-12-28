@@ -285,9 +285,6 @@
                     outline: 2px solid var(--ui-accent);
                 }
             }
-            @media (max-width: 680px) {
-                grid-template-columns: 1fr;
-            }
         }
     }
 </style>
