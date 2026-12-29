@@ -1,9 +1,42 @@
 import { paths } from './curriculum/paths.js';
+import bodyBook from '../assets/learning/bodyBook.svg';
 import atlasBook from '../assets/learning/atlasBook.svg';
 import buildBook from '../assets/learning/buildBook.svg';
+import oceanBook from '../assets/learning/oceanBook.svg';
 import spaceBook from '../assets/learning/spaceBook.svg';
+import fossilBook from '../assets/learning/fossilBook.svg';
 
 export const lessons = [
+    {
+        id: 'fossil',
+        name: '恐龙考古馆',
+        path: '/learn/fossil',
+        artwork: { cover: fossilBook, tint: '#e2f4bf', ink: '#406820' },
+        focus: '90 关 · 挖掘与复原',
+        description: '刷开土层、拼出骨架，在史前时间轴上辨认 30 种恐龙。',
+        keywords: '恐龙 三角龙 霸王龙 骨架 化石 挖掘 考古 侏罗纪 三叠纪 白垩纪 复原 博物馆',
+        component: () => import('@/components/learning/explore/FossilHall.vue')
+    },
+    {
+        id: 'body',
+        name: '人体探秘馆',
+        path: '/learn/body',
+        artwork: { cover: bodyBook, tint: '#ffe3dd', ink: '#ad3e54' },
+        focus: '90 关 · 身体探秘',
+        description: '旋转分层人体模型，探索器官分工，跟着氧气和食物旅行。',
+        keywords: '人体 身体 器官 大脑 眼睛 心脏 肺 消化 骨骼 肌肉 免疫 呼吸 血液 循环 健康',
+        component: () => import('@/components/learning/explore/BodyHall.vue')
+    },
+    {
+        id: 'ocean',
+        name: '深海探险馆',
+        path: '/learn/ocean',
+        artwork: { cover: oceanBook, tint: '#cdf1ff', ink: '#086487' },
+        focus: '90 关 · 潜艇探险',
+        description: '驾驶潜水艇，打开探照灯观察海底生物，守护珊瑚家园。',
+        keywords: '海洋 海底 海沟 珊瑚 海龟 潜水 鲸鱼 水母 生态 深度 潜水艇 环保',
+        component: () => import('@/components/learning/explore/OceanHall.vue')
+    },
     {
         id: 'world',
         name: '世界探索馆',

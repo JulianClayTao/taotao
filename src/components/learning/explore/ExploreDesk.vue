@@ -26,6 +26,15 @@
                 <span>{{ position + 1 }}</span
                 ><h2>{{ task.prompt }}</h2>
                 <button
+                    class="passport-open"
+                    :class="{ discovered: success }"
+                    aria-label="探险家护照"
+                    :title="success ? '查看本关收藏' : '探险家护照与收藏图鉴'"
+                    aria-haspopup="dialog"
+                    @click="deskAction.showBook"
+                    ><el-icon><Compass /></el-icon><b>{{ success ? '看收藏' : '护照' }}</b></button
+                >
+                <button
                     v-if="canSpeak"
                     aria-label="听题和讲解"
                     title="听题和讲解"
@@ -91,7 +100,7 @@
                         @click="deskAction.open(chapter, item)"
                     >
                         <span>{{ i + 1 }}</span
-                        >{{ item.title }}
+                        >{{ deskAction.label(item, i) }}
                         <el-icon
                             v-if="section.stars.includes(item.title)"
                             class="earned"
@@ -107,7 +116,7 @@
                     @change="deskAction.open(chapter, chapter.tasks[Number($event.target.value)])"
                 >
                     <option v-for="(item, i) in chapter.tasks" :key="item.title" :value="i"
-                        >{{ i + 1 }} · {{ item.title
+                        >{{ i + 1 }} · {{ deskAction.label(item, i)
                         }}{{ section.stars.includes(item.title) ? ' ★' : '' }}</option
                     >
                 </select>
@@ -117,11 +126,29 @@
             </div>
         </template>
     </LessonFrame>
+
+    <!-- 护照通过关卡键进入任务，不重新初始化同馆课程 -->
+    <ExplorerBook
+        v-if="passport"
+        :course="course"
+        :book="book"
+        :discovery="success"
+        @close="passport = false"
+        @open="deskAction.jump"
+    />
 </template>
+
 <script setup>
-    import { ref, computed } from 'vue';
-    import { useRoute } from 'vue-router';
-    import { Right, Switch, Headset, StarFilled, RefreshLeft } from '@element-plus/icons-vue';
+    import { ref, computed, onMounted, defineAsyncComponent } from 'vue';
+    import { useRoute, useRouter } from 'vue-router';
+    import {
+        Right,
+        Switch,
+        Compass,
+        Headset,
+        StarFilled,
+        RefreshLeft
+    } from '@element-plus/icons-vue';
 
     import LessonFrame from '../LessonFrame.vue';
 
@@ -139,7 +166,11 @@
 
     const levels = ['启蒙', '进阶', '挑战'];
 
-    const course = useRoute().name;
+    const ExplorerBook = defineAsyncComponent(() => import('./ExplorerBook.vue'));
+    const passport = ref(false);
+    const route = useRoute();
+    const router = useRouter();
+    const course = route.name;
     const lesson = lessons.find((item) => item.id === course);
     const chapters = exploreChapters(props.modes, Number(selectedYear()));
     const capacity = chapters.reduce((n, item) => n + item.keys.length, 0);
@@ -170,7 +201,32 @@
         return chapter.value.guide;
     });
 
+    onMounted(() => {
+        const { chapter, task, ...query } = route.query;
+        if (typeof chapter !== 'string' || typeof task !== 'string') return;
+        deskAction.jump({ chapter, key: task });
+        // 跨馆定位只使用一次，刷新时恢复孩子后来做到的关卡。
+        router.replace({ query, hash: route.hash });
+    });
+
     const deskAction = {
+        label(item, i) {
+            if (chapter.value.mode === 'dig' && !section.value.stars.includes(item.title))
+                return '发掘点 ' + (i + 1);
+            return item.title;
+        },
+
+        showBook() {
+            voiceAction.stop();
+            passport.value = true;
+        },
+
+        jump(link) {
+            const group = chapters.find((row) => row.id === link.chapter);
+            const item = group?.tasks.find((t) => t.title === link.key);
+            if (item) deskAction.open(group, item);
+        },
+
         listen() {
             const clue = task.value.clue || '';
             voiceAction.play(task.value.prompt + '。' + clue + feedback.value);
@@ -239,6 +295,7 @@
         }
     };
 </script>
+
 <style scoped lang="scss">
     .expedition.school.activity {
         --wash: #fff8e7;
@@ -258,6 +315,18 @@
             display: flex;
             flex-direction: column;
             gap: 3px;
+        }
+        &.body {
+            --wash: #fff5f0;
+            --ink: #573444;
+        }
+        &.fossil {
+            --wash: #fff6df;
+            --ink: #34422a;
+        }
+        &.ocean {
+            --wash: #eafffa;
+            --ink: #164961;
         }
         &.space {
             --ink: #302c58;
@@ -288,6 +357,27 @@
                 }
             }
             .question {
+                .passport-open {
+                    &.discovered {
+                        color: #7f4704;
+                        background: #ffdf80;
+                        box-shadow: inset 0 0 0 1px #f5bd45;
+                    }
+                    width: auto;
+                    color: var(--accent);
+                    background: var(--tint);
+                    padding-inline: 10px;
+                    b {
+                        font-size: 14px;
+                    }
+                    @media (max-width: 1050px), (max-height: 560px) {
+                        width: var(--tap);
+                        padding-inline: 3px;
+                        b {
+                            display: none;
+                        }
+                    }
+                }
                 > span {
                     border-radius: 50%;
                     width: 38px;

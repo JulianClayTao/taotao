@@ -24,6 +24,13 @@
                     <span v-if="!keyword.trim()" aria-live="polite"
                         >{{ visibleLessons.length }} 门</span
                     >
+                    <button
+                        v-if="showPassport"
+                        class="passport-entry"
+                        aria-haspopup="dialog"
+                        @click="passport = true"
+                        ><el-icon><Compass /></el-icon>探险家护照 <b>· 收藏图鉴</b></button
+                    >
                     <button v-if="keyword.trim()" @click="keyword = ''">全部课程</button>
                 </div>
 
@@ -32,7 +39,7 @@
                     v-if="keyword.trim()"
                     :keyword="keyword"
                     :saved="saved"
-                    :has-courses="!!visibleLessons.length"
+                    :has-courses="showPassport || !!visibleLessons.length"
                     @open="catalogAction.open"
                     @ready="catalogAction.restore"
                     @search="keyword = $event"
@@ -70,11 +77,13 @@
             </section>
         </template>
     </LessonFrame>
+    <!-- 打开护照时才加载六馆收藏 -->
+    <ExplorerBook v-if="passport" @close="passport = false" />
 </template>
 <script setup>
     import { ref, computed, onMounted, defineAsyncComponent } from 'vue';
     import { useRouter } from 'vue-router';
-    import { Right, Search } from '@element-plus/icons-vue';
+    import { Right, Search, Compass } from '@element-plus/icons-vue';
 
     import LessonToy from '@/components/learning/LessonToy.vue';
     import StudyDesk from '@/components/learning/StudyDesk.vue';
@@ -85,6 +94,10 @@
     import { useEntryPassage } from '@/hooks/useEntryPassage';
     import { paths } from '@/config/curriculum/paths';
 
+    const ExplorerBook = defineAsyncComponent(
+        () => import('@/components/learning/explore/ExplorerBook.vue')
+    );
+    const passport = ref(false);
     const TopicResults = defineAsyncComponent(
         () => import('@/components/learning/curriculum/TopicResults.vue')
     );
@@ -95,6 +108,9 @@
     const results = ref(null);
     const entryAction = useEntryPassage();
 
+    const showPassport = computed(() =>
+        ['探险家护照', '收藏图鉴', '我的展柜'].some((label) => label.includes(keyword.value.trim()))
+    );
     const visibleLessons = computed(() => {
         const query = keyword.value.trim().toLowerCase();
         if (!query) return lessons.filter((lesson) => !paths.some((item) => item.id === lesson.id));
@@ -186,6 +202,33 @@
             outline-offset: -3px;
         }
         .chapter {
+            .passport-entry {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 8px 12px;
+                color: #7a4716;
+                border: 1px solid #eed18c;
+                background: linear-gradient(145deg, #fff7da, #ffeaa7);
+                font-size: 15px;
+                font-weight: 800;
+                border-radius: 10px;
+                box-shadow: 0 2px 0 #e4c993;
+                white-space: nowrap;
+                .el-icon {
+                    font-size: 20px;
+                }
+                &:hover {
+                    background: #ffdf88;
+                }
+                @media (max-width: 650px) {
+                    font-size: 13px;
+                    padding: 6px 7px;
+                    b {
+                        display: none;
+                    }
+                }
+            }
             display: flex;
             align-items: center;
             gap: 10px;
