@@ -1,12 +1,34 @@
 import { paths } from './curriculum/paths.js';
+import whyBook from '../assets/learning/whyBook.svg';
 import bodyBook from '../assets/learning/bodyBook.svg';
 import atlasBook from '../assets/learning/atlasBook.svg';
 import buildBook from '../assets/learning/buildBook.svg';
+import makerBook from '../assets/learning/makerBook.svg';
 import oceanBook from '../assets/learning/oceanBook.svg';
 import spaceBook from '../assets/learning/spaceBook.svg';
 import fossilBook from '../assets/learning/fossilBook.svg';
 
 export const lessons = [
+    {
+        id: 'maker',
+        name: '小小创造家',
+        path: '/learn/maker',
+        artwork: { cover: makerBook, tint: '#c6f0dd', ink: '#166650' },
+        focus: '90 个项目 · 动手实践',
+        description: '在家做实验、做手工、搭工程，记录自己的猜想和作品。',
+        keywords: '动手 家庭实验室 创意手工坊 工程实践 实验笔记 科普 折纸 彩绘 小车 吸水',
+        component: () => import('@/components/learning/maker/MakerHall.vue')
+    },
+    {
+        id: 'why',
+        name: '十万个为什么',
+        path: '/learn/why',
+        artwork: { cover: whyBook, tint: '#ffebb7', ink: '#834a17' },
+        focus: '300 问 · 原理探索',
+        description: '动动模型，翻开答案，带着生活里的问题动手验证。',
+        keywords: '问答 百科 科普 好奇 生活 发现 原理 光影 力学 为什么',
+        component: () => import('@/components/learning/maker/MakerHall.vue')
+    },
     {
         id: 'fossil',
         name: '恐龙考古馆',

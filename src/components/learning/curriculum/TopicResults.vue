@@ -52,6 +52,7 @@
     import { useRouter } from 'vue-router';
 
     import { lessons } from '@/config/learning';
+    import { questions, activities, matchesTopic } from '@/config/maker/catalog';
     import { years, validYear } from '@/config/curriculum/paths';
     import { findTopics } from '@/utils/learning/topicSearch';
 
@@ -69,7 +70,29 @@
         Number.isInteger(initial?.limit) && initial.limit >= pageSize ? initial.limit : pageSize
     );
     const emit = defineEmits(['open', 'ready', 'search']);
-    const matches = computed(() => findTopics(props.keyword));
+    const matches = computed(() => {
+        const results = findTopics(props.keyword);
+        for (const [id, items] of [
+            ['maker', activities],
+            ['why', questions]
+        ]) {
+            for (const item of items) {
+                if (!matchesTopic(item, props.keyword)) continue;
+                const { year, title } = item;
+                const isWhy = id === 'why';
+                results.push({
+                    id,
+                    year,
+                    title,
+                    subject: isWhy ? '十万个为什么' : '小小创造家',
+                    label: years[year],
+                    excerpt: item.group.name + ' · ' + (isWhy ? item.project.title : item.supply),
+                    link: { name: id, query: { topic: item.id } }
+                });
+            }
+        }
+        return results;
+    });
     const counts = computed(() => {
         const totals = years.map(() => 0);
         for (const item of matches.value) totals[item.year]++;

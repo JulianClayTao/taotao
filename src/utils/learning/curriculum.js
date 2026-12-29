@@ -1,6 +1,7 @@
 import { calendarDay } from './coach.js';
 import { restoreGarden } from './garden.js';
 import { validDraft } from './hobbies.js';
+import { drawingRecord } from './drawingRecord.js';
 import { shuffled } from '../games/session.js';
 import { art, music } from '../../config/curriculum/arts.js';
 import { years } from '../../config/curriculum/paths.js';
@@ -47,22 +48,7 @@ function restore(keys, saved, units, grade) {
         }
         if (typeof row.tune === 'string' && /^[0-7]{4,8}$/.test(row.tune)) item.tune = row.tune;
         if ([72, 96, 120].includes(row.tempo)) item.tempo = row.tempo;
-        if (typeof row.note === 'string') item.note = row.note.slice(0, 360);
-        if (Number.isInteger(row.height) && row.height >= 240 && row.height <= 1000) {
-            item.height = row.height;
-        }
-        if (Array.isArray(row.lines))
-            item.lines = row.lines
-                .slice(0, 60)
-                .filter(
-                    (line) =>
-                        Number.isInteger(line?.color) &&
-                        line.color >= 0 &&
-                        line.color < 6 &&
-                        typeof line.d === 'string' &&
-                        line.d.length <= 4000 &&
-                        /^M[0-9 L,]+$/.test(line.d)
-                );
+        Object.assign(item, drawingRecord(row));
         if (Number.isInteger(row.checks) && row.checks >= 0 && row.checks <= 7)
             item.checks = row.checks;
         records[key] = item;

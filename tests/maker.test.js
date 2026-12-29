@@ -1,0 +1,162 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    levels,
+    themes,
+    questions,
+    workshops,
+    activities,
+    matchesTopic,
+    starterLevel,
+    projectQuestions
+} from '../src/config/maker/catalog.js';
+import {
+    newRound,
+    hasCounts,
+    readShelf,
+    saveShelf,
+    countLimit,
+    readRounds,
+    saveRounds,
+    readDrawing,
+    saveDrawing,
+    compareCounts
+} from '../src/services/learning/makerLog.js';
+
+function setupStorage(t) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    const values = new Map();
+    Object.defineProperty(globalThis, 'localStorage', {
+        configurable: true,
+        value: {
+            getItem: (key) => values.get(key) ?? null,
+            setItem: (key, value) => values.set(key, value)
+        }
+    });
+    t.after(() => {
+        if (previous) Object.defineProperty(globalThis, 'localStorage', previous);
+        else delete globalThis.localStorage;
+    });
+}
+
+test('三个工坊各有 30 个项目，每个模型有 3 档难度、两种观察条件', () => {
+    assert.equal(workshops.length, 3);
+    assert.deepEqual(
+        workshops.map((w) => w.groups.length),
+        [5, 5, 5]
+    );
+    assert.deepEqual(
+        themes.map((g) => g.id),
+        [
+            'wick',
+            'float',
+            'shadow',
+            'sound',
+            'mix',
+            'fold',
+            'weave',
+            'print',
+            'paint',
+            'wheel',
+            'bridge',
+            'ramp',
+            'tower',
+            'lever',
+            'drop'
+        ]
+    );
+    assert.equal(activities.length, 90);
+    for (const group of themes) {
+        assert.equal(new Set(group.modes).size, 2);
+        assert.ok([0, 1].includes(group.observe.answer));
+        assert.ok(group.observe.prompt.endsWith('？') && group.observe.hint);
+        for (const key of ['name', 'measure', 'action', 'demo', 'safety', 'materials'])
+            assert.ok(group[key].trim());
+        const rows = activities.filter((v) => v.group === group);
+        assert.deepEqual(
+            levels.map((_, n) => rows.filter((v) => v.level === n).length),
+            [2, 2, 2]
+        );
+    }
+    assert.deepEqual([...new Set(activities.map((v) => v.year))].sort(), [0, 1, 2, 3, 4, 5, 6]);
+    for (const v of activities) {
+        assert.equal(starterLevel(v.year), v.level);
+        assert.ok(v.supply && v.prompt.endsWith('？'));
+        assert.equal(v.steps.length, 3);
+        assert.equal(new Set(v.options).size, 2);
+        if (v.seconds) assert.ok([3, 10, 20, 30].includes(v.seconds));
+        assert.ok(v.steps.every((s) => s.trim().length > 0));
+    }
+});
+
+test('300 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
+    assert.equal(questions.length, 300);
+    for (const list of [activities, questions]) {
+        assert.equal(new Set(list.map((v) => v.id)).size, list.length);
+        assert.equal(new Set(list.map((v) => v.title)).size, list.length);
+    }
+    for (const project of activities) {
+        const related = projectQuestions(project);
+        assert.ok([3, 4].includes(related.length));
+        for (const q of related) {
+            assert.equal(q.project, project);
+            assert.ok(q.title.endsWith('？') && q.answer.trim());
+            assert.ok(matchesTopic(q, project.title));
+            assert.ok(matchesTopic(q, q.title));
+        }
+    }
+    assert.ok(matchesTopic(activities[0], '塑料片  纸巾'));
+    assert.equal(questions.find((q) => matchesTopic(q, '潜艇为什么'))?.project.title, '小盖子变船');
+});
+
+test('项目完成进度和科普阅读进度相互独立，读取时去重并清理失效标识', (t) => {
+    setupStorage(t);
+    const id = activities[0].id;
+    assert.equal(saveShelf('maker', { done: [id, id, 'retired'], last: 'retired' }), true);
+    assert.equal(saveShelf('why', { done: [id], last: questions[0].id }), true);
+    assert.deepEqual(readShelf('maker', activities), { done: [id], last: null });
+    assert.deepEqual(readShelf('why', questions), { done: [], last: questions[0].id });
+});
+
+test('实测数量区分空格和零，数值相同与不确定也能记录，改进不覆盖上一轮', (t) => {
+    setupStorage(t);
+    const bridge = activities.find((v) => v.group.id === 'bridge');
+    assert.ok(hasCounts(bridge));
+    assert.equal(compareCounts([null, 0]), -1);
+    assert.equal(compareCounts([3, 0]), 0);
+    assert.equal(compareCounts([0, 2]), 1);
+    assert.equal(compareCounts([0, 0]), 2);
+    const round = {
+        ...newRound(),
+        guess: 0,
+        checks: 7,
+        finished: true,
+        step: 3,
+        counts: [0, 0],
+        result: 2
+    };
+    const uncertain = { ...round, counts: [null, null], result: 3, change: '换一种折法' };
+    const pending = { ...newRound(), step: 1, guess: 1, checks: 3 };
+    assert.ok(saveRounds(bridge.id, [round, uncertain, pending]));
+    assert.deepEqual(readRounds(bridge), [round, uncertain, pending]);
+    saveRounds(bridge.id, [null, { ...round, counts: [countLimit(bridge) + 1, -1] }]);
+    const [clean] = readRounds(bridge);
+    assert.equal(clean.finished, false);
+    assert.equal(clean.result, -1);
+    assert.deepEqual(clean.counts, [null, null]);
+    assert.deepEqual(readRounds(activities[0]), [newRound()]);
+});
+
+test('笔记按轮次隔离并沿用画板的笔迹校验，存储不可写时返回失败', (t) => {
+    setupStorage(t);
+    const stroke = { color: 1, d: 'M1 2 L3 4' };
+    assert.ok(saveDrawing('bridge.0', { note: '纸桥', lines: [stroke, { ...stroke, d: 'bad' }] }));
+    assert.deepEqual(readDrawing('bridge.0'), { note: '纸桥', lines: [stroke] });
+    assert.deepEqual(readDrawing('bridge.1'), {});
+    localStorage.setItem = () => {
+        throw new Error('quota');
+    };
+    assert.equal(saveDrawing('bridge.0', {}), false);
+    assert.equal(saveRounds(activities[0].id, [newRound()]), false);
+});
