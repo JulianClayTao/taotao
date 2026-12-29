@@ -54,7 +54,8 @@
                         @click.capture="catalogAction.open($event, lesson.path)"
                     >
                         <div class="art" aria-hidden="true">
-                            <LessonToy :index="lesson.artwork.toy" />
+                            <img v-if="lesson.artwork.cover" :src="lesson.artwork.cover" alt="" />
+                            <LessonToy v-else :index="lesson.artwork.toy" />
                         </div>
                         <div class="copy">
                             <h3>{{ lesson.name }}</h3>
@@ -279,7 +280,9 @@
                     width: 11px;
                     height: 11px;
                 }
+                img,
                 svg {
+                    object-fit: contain;
                     width: 88%;
                     height: 86%;
                     position: absolute;
@@ -338,13 +341,13 @@
                 transition:
                     box-shadow 0.22s ease,
                     transform 0.22s ease;
-                .art svg {
+                .art :is(svg, img) {
                     transition: transform 0.3s cubic-bezier(0.25, 0.95, 0.5, 1.45);
                 }
                 &:is(:hover, :focus-visible) {
                     transform: translateY(-3px);
                     box-shadow: 0 10px 24px #2844391c;
-                    .art svg {
+                    .art :is(svg, img) {
                         transform: translateY(-3%) rotate(-5deg) scale(1.04);
                     }
                 }

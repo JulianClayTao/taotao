@@ -1,6 +1,41 @@
 import { paths } from './curriculum/paths.js';
+import atlasBook from '../assets/learning/atlasBook.svg';
+import buildBook from '../assets/learning/buildBook.svg';
+import spaceBook from '../assets/learning/spaceBook.svg';
 
 export const lessons = [
+    {
+        id: 'world',
+        name: '世界探索馆',
+        path: '/learn/world',
+        artwork: { cover: atlasBook, tint: '#d1f5e7', ink: '#146854' },
+        focus: '54 关 · 环球旅行',
+        description: '转动地球仪，找出地标、动物家园和环球航线。',
+        keywords:
+            '地理 大洲 国家 亚洲 非洲 欧洲 大洋洲 南极洲 北美洲 南美洲 海洋 动物 地图 旅行 熊猫 企鹅 长城 金字塔 航线 赤道 经纬度',
+        component: () => import('@/components/learning/explore/WorldHall.vue')
+    },
+    {
+        id: 'space',
+        name: '宇宙探索馆',
+        path: '/learn/space',
+        artwork: { cover: spaceBook, tint: '#e3e0ff', ink: '#6141a2' },
+        focus: '60 关 · 行星与月相',
+        description: '探访八颗行星，拨动月相，比较公转。',
+        keywords:
+            '天文 宇宙 太阳系 月亮 月球 地球 公转 轨道 水星 金星 火星 木星 土星 天王星 海王星',
+        component: () => import('@/components/learning/explore/SpaceHall.vue')
+    },
+    {
+        id: 'engineer',
+        name: '小小工程师',
+        path: '/learn/engineer',
+        artwork: { cover: buildBook, tint: '#ffebc6', ink: '#9a4d10' },
+        focus: '54 关 · 搭桥与搬运',
+        description: '搭桥让卡车过河，操作滑轮吊车，搭斜坡搬运货物。',
+        keywords: '物理 工程 建造 承重 预算 机械 滑轮 斜面 省力 桥梁',
+        component: () => import('@/components/learning/explore/EngineerHall.vue')
+    },
     {
         id: 'adventure',
         artwork: { toy: 0, tint: '#fff0bf', ink: '#a95a15' },
