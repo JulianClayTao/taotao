@@ -73,7 +73,9 @@
     }
     .brand {
         display: block;
-        color: #efffff;
+        --hue: var(--brand, #386aea);
+        --seal-size: 46px;
+        color: var(--wordmark, #172748);
         text-decoration: none;
         border-radius: 5px;
         .lockup {
@@ -86,7 +88,7 @@
             gap: 3px;
             strong {
                 font:
-                    italic 900 clamp(29px, 2.25vw, 39px)/0.9 Georgia,
+                    italic 900 clamp(26px, 2.25vw, 36px)/0.9 Georgia,
                     serif;
                 letter-spacing: -0.07em;
                 span {
@@ -97,7 +99,7 @@
                 display: flex;
                 align-items: center;
                 gap: 7px;
-                color: #c5d5da;
+                color: var(--signature, #586884);
                 font:
                     600 10px/1.2 'Microsoft YaHei',
                     sans-serif;
@@ -140,7 +142,7 @@
             .lockup {
                 gap: 7px;
             }
-            --seal-size: 41px;
+            --seal-size: 34px;
         }
     }
 </style>

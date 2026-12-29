@@ -1,13 +1,13 @@
 <template>
-    <!-- 原生按钮承接输入，凸字仍由展台的三维铭牌绘制 -->
+    <!-- 标题按键与当前展品联动 -->
     <h2 class="exhibit-title" :class="kind"
         ><button
             type="button"
             :title="label"
             :aria-label="title + '，' + label"
             @click="emit('activate')"
-            >{{ title }}<i class="indicator" aria-hidden="true"></i
-            ><i
+            >{{ title
+            }}<i
                 v-if="cue?.kind === kind"
                 :key="cue.at"
                 class="imprint"
@@ -18,17 +18,13 @@
     ></h2>
 </template>
 <script setup>
-    import { computed } from 'vue';
-
-    const props = defineProps({
+    defineProps({
         kind: { type: String, required: true },
         title: { type: String, required: true },
         cue: { type: Object, default: null }
     });
+    const label = '点亮展品';
     const emit = defineEmits(['activate']);
-    const label = computed(
-        () => ({ tools: '启动测绘扫描', learn: '放飞纸鸢', games: '点亮星门投影' })[props.kind]
-    );
 </script>
 <style scoped lang="scss">
     .exhibit-title {
@@ -43,45 +39,19 @@
             letter-spacing: inherit;
             cursor: pointer;
             &:focus-visible {
-                outline: 2px solid var(--hue);
+                outline: 2px solid var(--accent);
                 outline-offset: 4px;
             }
-            &:hover .indicator,
-            &:focus-visible .indicator {
-                opacity: 1;
-                filter: drop-shadow(0 0 4px var(--hue));
+            &:hover,
+            &:focus-visible {
+                color: var(--accent);
             }
-        }
-        .indicator {
-            position: absolute;
-            left: calc(100% + 7px);
-            top: 16%;
-            width: 0.19em;
-            height: 0.19em;
-            background: var(--hue);
-            opacity: 0.68;
-            pointer-events: none;
-        }
-        &.tools .indicator {
-            background: radial-gradient(
-                circle,
-                var(--hue) 0 18%,
-                transparent 20% 45%,
-                var(--hue) 48% 60%,
-                transparent 62%
-            );
-        }
-        &.learn .indicator {
-            clip-path: polygon(50% 0, 100% 35%, 50% 100%, 0 35%);
-        }
-        &.games .indicator {
-            clip-path: polygon(54% 0, 95% 0, 64% 39%, 92% 39%, 19% 100%, 38% 54%, 9% 54%);
         }
         .imprint {
             pointer-events: none;
             position: absolute;
             inset: 0;
-            color: var(--hue);
+            color: var(--accent);
             font-style: normal;
             &::before {
                 content: attr(data-ink);
@@ -118,7 +88,7 @@
         }
         62% {
             clip-path: inset(0 0 0 12%);
-            text-shadow: 0 0 12px var(--hue);
+            text-shadow: 0 0 12px var(--accent);
         }
         100% {
             opacity: 0;

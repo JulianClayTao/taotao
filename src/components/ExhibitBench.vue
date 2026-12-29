@@ -1,7 +1,8 @@
 <template>
     <!-- 装饰层让出所有指针事件，鼠标仍可直接操作三维展品 -->
-    <canvas ref="art" class="bench-art" aria-hidden="true"></canvas>
+    <canvas v-if="decorated" ref="art" class="bench-art" aria-hidden="true"></canvas>
     <button
+        v-if="decorated"
         class="corner-control"
         type="button"
         :aria-label="cornerLabel"
@@ -10,6 +11,7 @@
         @click="benchAction.preview"
     ></button>
     <button
+        v-if="decorated"
         class="side-control"
         type="button"
         :aria-label="sideLabel"
@@ -19,12 +21,22 @@
         @click="benchAction.cycle"
     ></button>
 
+    <!-- 关闭装饰时，仍在山坡上展示种下的花朵 -->
+    <div v-if="kind === 'learn' && !decorated" class="garden" aria-hidden="true">
+        <i
+            v-for="(flower, index) in flowers"
+            v-show="planted.includes(index)"
+            :key="flower.id"
+            class="petal"
+            :style="{ '--sample': flower.color }"
+        ></i>
+    </div>
+
     <!-- 每个展区的小实验使用原生按钮，选区切换时保留实验进度 -->
     <div class="bench-row">
         <div class="bench" :class="kind" role="group" :aria-label="title">
             <header
-                ><span>{{ title }}</span
-                ><i aria-hidden="true"></i>
+                ><span>{{ title }}</span>
                 <output v-if="kind === 'learn'">{{ planted.length }} / 3</output>
             </header>
             <div class="samples">
@@ -37,13 +49,15 @@
                     :aria-pressed="kind === 'learn' ? planted.includes(index) : selected === index"
                     @click="benchAction.use(index)"
                 >
-                    <i class="token" aria-hidden="true"></i><span>{{ item.label }}</span>
+                    <i class="token" :class="{ petal: kind === 'learn' }" aria-hidden="true"></i
+                    ><span>{{ item.label }}</span>
                 </button>
             </div>
         </div>
-        <!-- 热区与绘图共用同一尺寸，紧凑布局把投影收进实验台 -->
+        <!-- 投影热区与绘图共用同一尺寸 -->
         <button
             ref="projection"
+            v-if="decorated"
             class="projection-control"
             type="button"
             :aria-label="projectionLabel"
@@ -53,14 +67,14 @@
     </div>
 </template>
 <script setup>
-    import { ref, watch, computed, nextTick, onMounted, onBeforeUnmount } from 'vue';
+    import { ref, watch, computed } from 'vue';
 
     import { lamps, flowers, finishes } from '@/config/exhibitBench';
-    import { paintBench } from '@/services/hall/benchArt';
 
     const props = defineProps({
         kind: { type: String, required: true },
         cue: { type: Object, default: null },
+        paint: { type: Function, default: null },
         active: Boolean,
         loading: Boolean
     });
@@ -69,11 +83,12 @@
     const projection = ref(null);
     const selected = ref(props.kind === 'tools' ? 0 : -1);
     const planted = ref([]);
-    let observer, media;
+    let media;
     let frame = 0;
     let started = -Infinity;
     let layout, resetTimer;
     const emit = defineEmits(['use', 'project']);
+    const decorated = computed(() => !!props.paint && props.active);
     const projectionLabel = computed(
         () =>
             ({ tools: '扫描狐狸全息投影', learn: '唤起纸鸢与蝴蝶', games: '启动星门双炮台' })[
@@ -82,7 +97,7 @@
     );
     const items = computed(() => ({ tools: finishes, learn: flowers, games: lamps })[props.kind]);
     const title = computed(
-        () => ({ tools: '材质试样', learn: '种一座小花园', games: '桌游灯光' })[props.kind]
+        () => ({ tools: '材质试样', learn: '种花', games: '桌游灯光' })[props.kind]
     );
     const sideLabel = computed(
         () =>
@@ -92,45 +107,40 @@
         () => ({ tools: '展开分层图', learn: '吹动小白云', games: '点亮霓虹箭头' })[props.kind]
     );
 
+    // 仅当前展区开启特效时才创建画布和布局观察器。
     watch(
-        () => props.active,
-        async (active) => {
-            started = -Infinity;
-            cancelAnimationFrame(frame);
-            if (active) {
-                await nextTick();
-                benchAction.resize();
-            }
-        }
+        decorated,
+        (enabled, previous, onCleanup) => {
+            if (!enabled) return;
+            media = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const observer = new ResizeObserver(benchAction.resize);
+            observer.observe(art.value);
+            observer.observe(projection.value);
+            media.addEventListener('change', benchAction.draw);
+            onCleanup(() => {
+                observer.disconnect();
+                media.removeEventListener('change', benchAction.draw);
+                cancelAnimationFrame(frame);
+                clearTimeout(resetTimer);
+                started = -Infinity;
+            });
+        },
+        { flush: 'post' }
     );
+
     watch(
         () => props.cue,
         () => {
-            if (props.active) benchAction.draw();
+            if (decorated.value) benchAction.draw();
         }
     );
-    onMounted(() => {
-        media = window.matchMedia('(prefers-reduced-motion: reduce)');
-        observer = new ResizeObserver(benchAction.resize);
-        observer.observe(art.value);
-        observer.observe(projection.value);
-        media.addEventListener('change', benchAction.draw);
-    });
-    onBeforeUnmount(() => {
-        observer?.disconnect();
-        media?.removeEventListener('change', benchAction.draw);
-        cancelAnimationFrame(frame);
-        clearTimeout(resetTimer);
-    });
+
     const benchAction = {
         resize() {
-            if (!props.active || !projection.value) return;
+            if (!decorated.value || !projection.value) return;
             const base = art.value.getBoundingClientRect();
             const hit = projection.value.getBoundingClientRect();
-            const heading = art.value
-                .closest('.workbench')
-                .querySelector('h2')
-                .getBoundingClientRect();
+            const heading = art.value.closest('.bay').querySelector('h2').getBoundingClientRect();
             const scale = hit.width / 146;
             layout = {
                 x: hit.left - base.left + hit.width / 2,
@@ -140,12 +150,14 @@
             };
             benchAction.draw();
         },
+
         preview(event) {
             if (event.type === 'pointerenter' && (event.pointerType === 'touch' || event.buttons))
                 return;
             started = performance.now();
             benchAction.draw();
         },
+
         cycle() {
             benchAction.use((selected.value + 1) % items.value.length);
         },
@@ -162,6 +174,7 @@
             } else {
                 emit('use', items.value[index].id);
             }
+            if (!decorated.value) return;
             started = performance.now();
             benchAction.draw();
         },
@@ -170,7 +183,7 @@
             cancelAnimationFrame(frame);
             clearTimeout(resetTimer);
             const canvas = art.value;
-            if (!props.active || !canvas?.clientWidth || !canvas.clientHeight) return;
+            if (!decorated.value || !canvas?.clientWidth || !canvas.clientHeight) return;
             const ratio = Math.min(window.devicePixelRatio || 1, 2);
             const w = canvas.clientWidth,
                 h = canvas.clientHeight;
@@ -192,7 +205,7 @@
                     if (media.matches) resetTimer = setTimeout(benchAction.draw, SHOW_MS - age);
                 }
             }
-            paintBench(
+            props.paint(
                 ctx,
                 w,
                 h,
@@ -214,7 +227,7 @@
         position: absolute;
         inset: 0;
         width: 100%;
-        height: 100%;
+        height: var(--stage-height);
         pointer-events: none;
     }
     .bench-row {
@@ -224,9 +237,9 @@
     }
     .projection-control {
         position: absolute;
-        left: 45.4%;
-        top: 61%;
-        width: min(11.87%, 196px);
+        left: 44.5%;
+        top: calc(var(--stage-height) * 0.62);
+        width: min(10%, 16vh, 156px);
         aspect-ratio: 146 / 210;
         transform: translate(-50%, -62.86%);
         border: 1px solid transparent;
@@ -239,16 +252,6 @@
         &:focus-visible {
             border-color: color-mix(in srgb, var(--hue) 52%, transparent);
             background: color-mix(in srgb, var(--hue) 4%, transparent);
-        }
-    }
-    @media (max-width: 1240px) {
-        .projection-control {
-            position: relative;
-            left: auto;
-            top: auto;
-            transform: none;
-            width: clamp(48px, 6vw, 66px);
-            flex: none;
         }
     }
     .corner-control,
@@ -267,88 +270,80 @@
     }
     .side-control {
         right: 5.6%;
-        top: 57%;
+        top: calc(var(--stage-height) * 0.57);
         width: clamp(48px, 8%, 140px);
         height: clamp(70px, 24%, 175px);
         transform: translate(50%, -50%);
     }
     .corner-control {
         left: 5.1%;
-        top: calc(min(8.5%, 42px) - 12px);
+        top: calc(min(var(--stage-height) * 0.085, 42px) - 12px);
         width: min(13%, 209px);
         height: 35px;
     }
-    .bench {
-        position: relative;
-        z-index: 2;
-        margin: 0 8px;
-        width: fit-content;
-        max-width: calc(100% - 16px);
-        padding: 10px 14px 12px;
-        background: linear-gradient(105deg, #142830e8, #102129b8);
-        border: 1px solid color-mix(in srgb, var(--hue) 30%, transparent);
-        border-radius: 4px 15px 4px 4px;
-        box-shadow: inset 2px 0 color-mix(in srgb, var(--hue) 66%, transparent);
-        header,
-        .samples,
-        button {
-            display: flex;
-            align-items: center;
-        }
-        header {
-            gap: 12px;
-            color: var(--hue);
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0.1em;
-            i {
-                height: 3px;
-                flex: 1;
-                background: repeating-linear-gradient(90deg, var(--hue) 0 1px, transparent 1px 6px);
-                opacity: 0.48;
+
+    .petal {
+        display: block;
+        width: 9px;
+        height: 9px;
+        margin-inline: 6px;
+        border-radius: 50%;
+        background: #fdaf24;
+        box-shadow:
+            0 -6px var(--sample),
+            6px -1px var(--sample),
+            4px 6px var(--sample),
+            -4px 6px var(--sample),
+            -6px -1px var(--sample);
+    }
+    .garden {
+        pointer-events: none;
+        position: absolute;
+        right: 6%;
+        top: calc(var(--stage-height) - 56px);
+        display: flex;
+        gap: 24px;
+        .petal {
+            position: relative;
+            scale: 1.75;
+            &::after {
+                content: '';
+                position: absolute;
+                width: 3px;
+                height: 17px;
+                top: 14px;
+                left: 3px;
+                background: #40834a;
+                border-radius: 2px;
             }
+            &:nth-child(2) {
+                scale: 2.2;
+                top: -8px;
+            }
+        }
+    }
+    .bench {
+        display: flex;
+        align-items: center;
+        gap: clamp(8px, 1.2vw, 20px);
+        white-space: nowrap;
+        header {
+            font-weight: 700;
+            color: var(--ink);
             output {
-                font: 11px monospace;
+                margin-left: 8px;
+                font-size: 13px;
+                color: var(--accent);
             }
         }
         .samples {
-            gap: 8px;
-            margin-top: 7px;
-            flex-wrap: wrap;
+            display: flex;
+            gap: var(--button-gap);
         }
-        button {
-            appearance: none;
-            gap: 7px;
-            min-height: 34px;
-            padding: 3px 9px;
-            border: 1px solid #728b944a;
-            border-radius: 5px;
-            background: #0b1922;
-            color: #d5dfe3;
-            font: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            &[aria-pressed='true'],
-            &:hover,
-            &:focus-visible {
-                color: white;
-                border-color: var(--sample);
-                background: color-mix(in srgb, var(--sample) 15%, #0b1922);
-            }
-            &:focus-visible {
-                outline: 2px solid var(--hue);
-                outline-offset: 2px;
-            }
-            &:active {
-                transform: translateY(2px);
-            }
-            .token {
-                display: block;
-                width: 19px;
-                height: 19px;
-                flex: none;
-            }
+        .token:not(.petal) {
+            display: block;
+            width: 21px;
+            height: 21px;
         }
         &.tools .token {
             border-radius: 50%;
@@ -367,62 +362,17 @@
         &.tools button:nth-child(3) .token {
             background: radial-gradient(circle at 32% 25%, #f1b997, #b27359 70%, #84574a);
         }
-        &.learn {
-            border-radius: 20px;
-            background: #ffffffdc;
-            border: 1px solid white;
-            box-shadow: 0 5px 18px #47694920;
-            header {
-                color: #38615c;
-                font-size: 14px;
-                i {
-                    background: #87b4a3;
-                    height: 1px;
-                }
-                output {
-                    font: bold 13px system-ui;
-                }
-            }
-            button {
-                border-radius: 24px;
-                border: 1px solid #dae9e0;
-                background: white;
-                color: #2e5155;
-                &:hover,
-                &:focus-visible,
-                &[aria-pressed='true'] {
-                    background: #e0f4df;
-                    color: #215e4c;
-                    border-color: #5b9e7d;
-                }
-            }
-            .token {
-                position: relative;
-                width: 9px;
-                height: 9px;
-                margin-inline: 5px;
-                border-radius: 100%;
-                background: #fbb945;
-                box-shadow:
-                    0 -5px var(--sample),
-                    5px -1px var(--sample),
-                    3px 5px var(--sample),
-                    -3px 5px var(--sample),
-                    -5px -1px var(--sample);
-            }
+        &.games .token {
+            border-radius: 50%;
+            background: var(--sample);
+            box-shadow:
+                inset 1px 2px 3px #ffffff85,
+                inset -1px -3px 5px #0002;
         }
-        &.games {
-            background: linear-gradient(110deg, #30283e, #191d2b);
-            border-radius: 12px 4px;
-            .token {
-                border-radius: 50%;
-                background: var(--sample);
-                border: 3px solid #20202c;
-                outline: 1px solid var(--sample);
-                box-shadow:
-                    inset 1px 2px #ffffff85,
-                    inset -1px -3px #0004;
-            }
+    }
+    @media (min-width: 761px) and (max-width: 1080px) {
+        .bench header {
+            display: none;
         }
     }
     @media (max-width: 760px) {
@@ -438,12 +388,31 @@
             width: 51px;
             height: 68px;
         }
+        .projection-control {
+            left: 12%;
+            width: min(16%, 74px);
+        }
+        .garden {
+            right: 5%;
+            top: calc(var(--stage-height) - 52px);
+            gap: 10px;
+            transform: scale(0.74);
+            transform-origin: right center;
+            z-index: 1;
+        }
         .bench {
-            margin: 0 4px;
-            padding: 8px 10px;
-            button {
-                min-height: 38px;
+            .token:not(.petal) {
+                width: 18px;
+                height: 18px;
             }
+            header output {
+                margin-left: 4px;
+            }
+        }
+    }
+    @media (max-width: 380px) {
+        .bench header {
+            display: none;
         }
     }
 </style>

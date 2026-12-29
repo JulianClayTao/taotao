@@ -7,7 +7,6 @@ import { buildBird } from './bird.js';
 import { buildBoardTable } from './boardTable.js';
 import { block, material } from './primitives.js';
 import { buildStageLights } from './stageLights.js';
-import { createPlaque } from './exhibitPlaque.js';
 
 export function createHall(host, exhibits, games, lost) {
     const renderer = new THREE.WebGLRenderer({
@@ -40,13 +39,15 @@ export function createHall(host, exhibits, games, lost) {
         width = 0,
         height = 0,
         disposed = false;
+
     function wake() {
         if (disposed || document.hidden) return;
         needsDraw = true;
-        drawUntil = performance.now() + 900;
+        drawUntil = performance.now() + (motion.matches ? 0 : 900);
         if (!frame) frame = requestAnimationFrame(draw);
     }
-    const views = exhibits.map(({ area, legend, hue }, index) => {
+
+    const views = exhibits.map(({ area, hue }, index) => {
         const scene = new THREE.Scene();
         scene.environment = reflection.texture;
         scene.environmentIntensity = 0.65;
@@ -95,9 +96,6 @@ export function createHall(host, exhibits, games, lost) {
         return {
             area,
             orbit,
-            plaque: createPlaque(legend, reflection.texture, hue),
-            legend,
-            legendRect: null,
             scene,
             target,
             display,
@@ -109,39 +107,29 @@ export function createHall(host, exhibits, games, lost) {
             zoomTarget: 1,
             camera,
             model,
-            rect: null,
             hoverPointer: null,
             hover: 0,
             hot: false
         };
     });
+    let current = views[0];
+
     function listen(el, type, handler, capture = false) {
         el.addEventListener(type, handler, capture);
         cleanup.push(() => el.removeEventListener(type, handler, capture));
     }
+
     function resize() {
         wake();
-        const base = host.getBoundingClientRect();
-        if (width !== host.clientWidth || height !== host.clientHeight) {
-            width = host.clientWidth;
-            height = host.clientHeight;
-            renderer.setSize(width, height, false);
-        }
+        // 展品和画布共用一个网格单元，切换分区只替换当前镜头。
+        if (width === host.clientWidth && height === host.clientHeight) return;
+        width = host.clientWidth;
+        height = host.clientHeight;
+        if (!width || !height) return;
+        renderer.setSize(width, height, false);
+        const aspect = width / height;
+        const h = Math.max(4.22, 4.25 / Math.max(0.1, aspect));
         for (const view of views) {
-            const rect = view.area.getBoundingClientRect();
-            const legend = view.legend.getBoundingClientRect();
-            const viewport = (b) => ({
-                x: b.left - base.left,
-                y: height - (b.bottom - base.top),
-                w: b.width,
-                h: b.height
-            });
-            view.rect = viewport(rect);
-            view.legendRect = viewport(legend);
-            if (!rect.width || !rect.height) continue;
-            view.plaque.resize(legend);
-            const aspect = rect.width / Math.max(1, rect.height);
-            const h = Math.max(4.22, 4.25 / Math.max(0.1, aspect));
             Object.assign(view.camera, {
                 top: h / 2,
                 bottom: -h / 2,
@@ -151,6 +139,7 @@ export function createHall(host, exhibits, games, lost) {
             view.camera.updateProjectionMatrix();
         }
     }
+
     function hitPart(view, e) {
         const b = view.area.getBoundingClientRect();
         pointer.set(
@@ -178,6 +167,7 @@ export function createHall(host, exhibits, games, lost) {
             tap?.release?.();
             tap = null;
         }
+
         function finishDrag() {
             if (!drag) return;
             const { id, handle } = drag;
@@ -187,6 +177,7 @@ export function createHall(host, exhibits, games, lost) {
             area.classList.remove('is-dragging');
             wake();
         }
+
         function moveHandle(e) {
             const dx = e.clientX - drag.x;
             const dy = e.clientY - drag.y;
@@ -209,18 +200,6 @@ export function createHall(host, exhibits, games, lost) {
             area.classList.remove('can-activate');
             wake();
         });
-        for (const event of [
-            'pointerover',
-            'pointerout',
-            'pointerdown',
-            'pointerup',
-            'click',
-            'focusin',
-            'focusout',
-            'keydown',
-            'keyup'
-        ])
-            listen(view.legend, event, wake);
         // 在 OrbitControls 捕获鼠标前分配本次手势；命中编辑轴时由展品独占到松开。
         listen(
             area,
@@ -314,77 +293,55 @@ export function createHall(host, exhibits, games, lost) {
             }
         });
     }
+
     function draw(now) {
         frame = 0;
         if (disposed || document.hidden) return;
-        // 展品、键帽和镜头都静止时释放渲染循环；输入或贴图就绪会重新唤醒。
-        if (
-            !needsDraw &&
-            now > drawUntil &&
-            (motion.matches ||
-                !views.some(
-                    (v) =>
-                        v.rect?.w &&
-                        (v.hot ||
-                            v.arrival < 1 ||
-                            now - v.signalAt < 640 ||
-                            v.lights.isAnimating() ||
-                            Math.abs(v.zoomTarget - v.camera.zoom) > 0.001 ||
-                            v.model.isAnimating?.())
-                ))
-        )
-            return;
+        const view = current;
+        const { camera } = view;
+        // 指针悬停效果收尾后停止绘制，拖动、切换和贴图更新会再次唤醒。
+        if (!needsDraw && now > drawUntil) {
+            if (motion.matches) return;
+            const moving =
+                view.arrival < 1 ||
+                Math.abs(view.hover - Number(view.hot)) > 0.001 ||
+                Math.abs(view.zoomTarget - camera.zoom) > 0.001;
+            const playing =
+                now - view.signalAt < 640 ||
+                view.lights.isAnimating() ||
+                view.model.isAnimating?.();
+            if (!moving && !playing) return;
+        }
         frame = requestAnimationFrame(draw);
         if (now - previous < 32) return;
         needsDraw = false;
         const dt = Math.min((now - previous) / 1000, 0.08);
         previous = now;
         if (!motion.matches) elapsed += dt;
-        renderer.setScissorTest(false);
-        renderer.clear();
-        renderer.setScissorTest(true);
-        for (const view of views) {
-            const { rect, camera, plaque, legendRect } = view;
-            if (!rect?.w || !rect.h) continue;
-            const blend = motion.matches ? 1 : 1 - Math.exp(-dt * 10);
-            view.arrival = motion.matches ? 1 : Math.min(1, view.arrival + dt / 0.66);
-            const entry = (1 - view.arrival) ** 3;
-            view.display.rotation.y = entry * view.entranceTurn;
-            view.display.position.y = entry * view.entranceHeight;
-            view.lights.frame(dt, motion.matches, view.hover, view.arrival);
-            if (camera.zoom !== view.zoomTarget) {
-                camera.zoom = THREE.MathUtils.lerp(camera.zoom, view.zoomTarget, blend);
-                if (Math.abs(camera.zoom - view.zoomTarget) < 0.001) camera.zoom = view.zoomTarget;
-                camera.updateProjectionMatrix();
-            }
-            view.hover = THREE.MathUtils.lerp(view.hover, Number(view.hot), blend);
-            const progress = THREE.MathUtils.clamp((now - view.signalAt) / 640, 0, 1);
-            const signal = motion.matches ? 0 : Math.sin(Math.PI * progress);
-            view.model.frame(elapsed, view.hover, blend, dt, motion.matches, signal);
-            renderer.setViewport(rect.x, rect.y, rect.w, rect.h);
-            renderer.setScissor(rect.x, rect.y, rect.w, rect.h);
-            renderer.render(view.scene, camera);
-            // 动画或镜头移动时，静止的鼠标也按当前画面的可点击部件更新。
-            if (view.hoverPointer) {
-                view.area.classList.toggle(
-                    'can-activate',
-                    Boolean(hitPart(view, view.hoverPointer))
-                );
-            }
-            if (legendRect.w && legendRect.h) {
-                plaque.frame(blend);
-                renderer.setViewport(legendRect.x, legendRect.y, legendRect.w, legendRect.h);
-                renderer.setScissor(legendRect.x, legendRect.y, legendRect.w, legendRect.h);
-                renderer.render(plaque.scene, plaque.camera);
-            }
+        const blend = motion.matches ? 1 : 1 - Math.exp(-dt * 10);
+        view.arrival = motion.matches ? 1 : Math.min(1, view.arrival + dt / 0.66);
+        const entry = (1 - view.arrival) ** 3;
+        view.display.rotation.y = entry * view.entranceTurn;
+        view.display.position.y = entry * view.entranceHeight;
+        view.lights.frame(dt, motion.matches, view.hover, view.arrival);
+        if (camera.zoom !== view.zoomTarget) {
+            camera.zoom = THREE.MathUtils.lerp(camera.zoom, view.zoomTarget, blend);
+            if (Math.abs(camera.zoom - view.zoomTarget) < 0.001) camera.zoom = view.zoomTarget;
+            camera.updateProjectionMatrix();
+        }
+        view.hover = THREE.MathUtils.lerp(view.hover, Number(view.hot), blend);
+        const progress = THREE.MathUtils.clamp((now - view.signalAt) / 640, 0, 1);
+        const signal = motion.matches ? 0 : Math.sin(Math.PI * progress);
+        view.model.frame(elapsed, view.hover, blend, dt, motion.matches, signal);
+        renderer.render(view.scene, camera);
+        // 动画或镜头移动时，静止的鼠标也按当前画面的可点击部件更新。
+        if (view.hoverPointer) {
+            view.area.classList.toggle('can-activate', Boolean(hitPart(view, view.hoverPointer)));
         }
     }
+
     const observer = new ResizeObserver(resize);
     observer.observe(host);
-    for (const { area, legend } of views) {
-        observer.observe(area);
-        observer.observe(legend);
-    }
     listen(motion, 'change', wake);
     listen(document, 'visibilitychange', () => {
         cancelAnimationFrame(frame);
@@ -401,11 +358,13 @@ export function createHall(host, exhibits, games, lost) {
     resize();
     return {
         present(index) {
-            views[index].arrival = 0;
-            views[index].signalAt = -Infinity;
-            views[index].lights.pulse();
+            current = views[index];
+            current.arrival = 0;
+            current.signalAt = -Infinity;
+            current.lights.pulse();
             resize();
         },
+
         signalPort(index) {
             const view = views[index];
             const point = view.model.signalAnchor
@@ -417,17 +376,20 @@ export function createHall(host, exhibits, games, lost) {
                 y: b.top + THREE.MathUtils.clamp((1 - point.y) / 2, 0.06, 0.94) * b.height
             };
         },
+
         receive(index) {
             const view = views[index];
             view.signalAt = performance.now();
             view.lights.pulse();
             wake();
         },
+
         zoom(index, close) {
             views[index].zoomTarget = close ? 1.25 : 1;
             views[index].lights.pulse();
             wake();
         },
+
         act(index, action) {
             const view = views[index];
             if (action === 'reset') {
@@ -437,19 +399,20 @@ export function createHall(host, exhibits, games, lost) {
             view.lights.pulse();
             wake();
         },
+
         selectedGame() {
             return views.find((view) => view.model.selectedGame)?.model.selectedGame();
         },
+
         dispose() {
             disposed = true;
             cancelAnimationFrame(frame);
             observer.disconnect();
             cleanup.forEach((fn) => fn());
             const assets = new Set();
-            for (const { area, scene, model, orbit, plaque } of views) {
+            for (const { area, scene, model, orbit } of views) {
                 area.classList.remove('can-activate', 'is-dragging');
                 orbit.dispose();
-                plaque.dispose();
                 model.dispose?.();
                 scene.traverse((part) => {
                     if (part.geometry) assets.add(part.geometry);
