@@ -1,23 +1,11 @@
 <template>
     <!-- 年级入口与原来的自选专题独立并存 -->
     <section class="year-lab" aria-label="成长实验室">
-        <div class="year-heading"
-            ><h2>成长实验室 <small>试验区</small></h2>
-            <button class="choose-plan" aria-haspopup="dialog" @click="catalogAction.plan"
-                >我的路线</button
-            >
-            <button class="open-map" aria-haspopup="dialog" @click="mapOpen = true"
-                ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linejoin="round"
-                >
-                    <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" /></svg
-                >学习地图</button
-            >
+        <div class="year-heading">
+            <div class="year-title">
+                <h2>成长实验室 <small>试验区</small></h2>
+                <p>{{ goals[year] }} <span>· 56 课与项目</span></p>
+            </div>
             <div class="years" role="group" aria-label="选择年级">
                 <button
                     v-for="(name, i) in years"
@@ -26,20 +14,35 @@
                     @click="catalogAction.select(i)"
                     >{{ name }}</button
                 >
-            </div></div
-        >
-        <div class="trail"
-            ><p>{{ goals[year] }} <span>· 本阶段 56 课与项目</span></p>
+            </div>
+        </div>
+
+        <!-- 学习地图的常用入口，选择年级后沿用该年级的记录 -->
+        <nav class="shortcuts" :aria-label="years[year] + '学习安排'">
+            <button
+                v-for="item in shortcuts"
+                :key="item.id"
+                :class="item.id"
+                aria-haspopup="dialog"
+                @click="catalogAction.open(item.id)"
+            >
+                <el-icon aria-hidden="true"><component :is="item.icon" /></el-icon>
+                {{ item.label }}
+            </button>
             <RouterLink
                 :to="trailUrl"
                 class="subject-link"
                 @click.capture="emit('open', $event, trailUrl)"
-                >跨学科 · {{ trail.at(-1)[1] }}　{{ progress }}/5　{{
-                    progress === 5 ? '再体验' : '去探索'
-                }}
-                ›</RouterLink
-            ></div
-        >
+            >
+                <span>跨学科</span>
+                <b>{{ trail.at(-1)[1] }}</b>
+                <span class="marks" aria-hidden="true">
+                    <i v-for="(done, i) in solved" :key="i" :class="{ done }"></i>
+                </span>
+                <strong>{{ progress }}/{{ trail.length }}</strong>
+                <el-icon aria-hidden="true"><Right /></el-icon>
+            </RouterLink>
+        </nav>
 
         <!-- 返回时由学习馆恢复滚动位置和键盘焦点 -->
         <div class="subjects">
@@ -53,12 +56,7 @@
             >
                 <b>{{ item.name }}</b>
                 <small>{{ item.aim }}</small>
-                <span
-                    class="toy"
-                    data-entry-point
-                    aria-hidden="true"
-                    :style="{ backgroundPosition: toyPositions[item.id] }"
-                ></span>
+                <SubjectToy class="toy" data-entry-point :id="item.id" />
                 <span class="enter" aria-hidden="true"
                     ><el-icon><Right /></el-icon
                 ></span>
@@ -67,12 +65,20 @@
     </section>
 
     <!-- 按需加载全年级课表和作品，书架首屏不引入数学题库 -->
-    <YearMap v-if="mapOpen" :year="year" :initial="mapTab" @close="catalogAction.close" />
+    <YearMap
+        v-if="mapTab"
+        :year="year"
+        :tab="mapTab"
+        @select="catalogAction.open"
+        @close="catalogAction.close"
+    />
 </template>
 <script setup>
     import { ref, computed, defineAsyncComponent } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
-    import { Right } from '@element-plus/icons-vue';
+    import { Guide, Right, Picture, StarFilled, MapLocation } from '@element-plus/icons-vue';
+
+    import SubjectToy from './SubjectToy.vue';
 
     import { lessons } from '@/config/learning';
     import { goals, paths, years, outcomes, validYear } from '@/config/curriculum/paths';
@@ -80,17 +86,6 @@
     import { journeys } from '@/config/curriculum/journeys';
     import { readYearStars } from '@/services/learning/lessonLog';
 
-    // 图集两行四列，按学科定位，调整入口顺序时插画仍跟随对应学科。
-    const toyPositions = {
-        english: 'left top',
-        reading: '33.333% top',
-        numbers: '66.667% top',
-        laboratory: 'right top',
-        projects: 'left bottom',
-        music: '33.333% bottom',
-        art: '66.667% bottom',
-        hobbies: 'right bottom'
-    };
     const mathGoals = [
         '从实物学数与形',
         '用十格理解进退位',
@@ -100,17 +95,23 @@
         '方程、体积与可能性',
         '比例、圆与百分数'
     ];
+    const shortcuts = [
+        { id: 'plan', label: '我的路线', icon: Guide },
+        { id: 'courses', label: '学习地图', icon: MapLocation },
+        { id: 'review', label: '复习摘星', icon: StarFilled },
+        { id: 'works', label: '作品展', icon: Picture }
+    ];
+    const tabs = [...shortcuts.map((item) => item.id), 'journey', 'show'];
     const YearMap = defineAsyncComponent(() => import('./YearMap.vue'));
     const math = lessons.find((item) => item.id === 'numbers');
     const router = useRouter();
     const route = useRoute();
-    const initial = ['review', 'show', 'plan'].includes(route.query.map)
-        ? route.query.map
-        : 'courses';
-    const mapTab = ref(initial);
-    const mapOpen = ref(initial !== 'courses');
     const year = ref(Number(validYear(route.query.year) ? route.query.year : selectedYear()));
     const emit = defineEmits(['open']);
+    const mapTab = computed(() => {
+        const tab = route.query.map;
+        return tabs.includes(tab) ? tab : '';
+    });
     const trail = computed(() => journeys[year.value]);
     const solved = computed(() =>
         trail.value.map(([course, title]) => readYearStars(course, year.value).includes(title))
@@ -136,19 +137,24 @@
         return list;
     });
     const catalogAction = {
-        plan() {
-            mapTab.value = 'plan';
-            mapOpen.value = true;
-            router.replace({ query: { ...route.query, map: 'plan', year: String(year.value) } });
+        open(tab) {
+            const query = { ...route.query, map: tab, year: String(year.value) };
+            if (tab !== 'plan') delete query.focus;
+            if (tab !== 'works') delete query.subject;
+            router.replace({ query });
         },
+
         close() {
-            mapOpen.value = false;
-            mapTab.value = 'courses';
-            if (route.query.map)
-                router.replace({
-                    path: route.path,
-                    query: { ...route.query, map: undefined, year: undefined, focus: undefined }
-                });
+            saveYear(String(year.value));
+            router.replace({
+                query: {
+                    ...route.query,
+                    map: undefined,
+                    year: undefined,
+                    focus: undefined,
+                    subject: undefined
+                }
+            });
         },
 
         select(index) {
@@ -182,32 +188,102 @@
                 }
             }
         }
-        .choose-plan,
-        .open-map {
+        .year-title {
             display: flex;
             align-items: center;
-            gap: 5px;
-            background: #23668d;
-            color: white;
-            font: 700 14px/1.2 sans-serif;
-            min-height: 40px;
-            padding: 7px 14px;
-            cursor: pointer;
-            border-radius: var(--control-radius);
-            border: none;
-            margin-right: auto;
-            svg {
-                width: 18px;
-            }
-            &:hover {
-                background: #1c5477;
+            gap: 12px;
+            p {
+                font-size: 14px;
+                color: #486867;
+                margin: 0;
             }
         }
-        .choose-plan {
-            margin-right: 0;
-            background: #146f60;
-            &:hover {
-                background: #115346;
+        .shortcuts {
+            display: flex;
+            align-items: center;
+            gap: clamp(6px, 0.8vw, 14px);
+            padding: 6px;
+            margin: 12px 0;
+            border-radius: 13px;
+            background: #fefef9;
+            border: 1px solid #dce8dd;
+            box-shadow: 0 3px 8px #23472106;
+            button,
+            a {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 7px;
+                border: 0;
+                min-height: 42px;
+                padding: 8px clamp(10px, 1vw, 18px);
+                color: #21534d;
+                font:
+                    700 clamp(14px, 1.03vw, 16px)/1.35 'Microsoft YaHei',
+                    sans-serif;
+                border-radius: var(--control-radius);
+                white-space: nowrap;
+                cursor: pointer;
+                .el-icon {
+                    font-size: 19px;
+                }
+                &:hover,
+                &:focus-visible {
+                    box-shadow: inset 0 0 0 2px currentColor;
+                }
+            }
+            .plan {
+                background: #d8f2e8;
+                color: #106451;
+            }
+            .courses {
+                background: #e3f0ff;
+                color: #225e8e;
+            }
+            .review {
+                color: #884809;
+                background: #ffefcb;
+                .el-icon {
+                    color: #ce790a;
+                    font-size: 22px;
+                }
+            }
+            .works {
+                background: #f7e7f2;
+                color: #8c3e71;
+            }
+            .subject-link {
+                margin-left: auto;
+                min-width: 0;
+                gap: 12px;
+                color: #1b6256;
+                span:first-child {
+                    font-size: 13px;
+                    color: #526e69;
+                }
+                b {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+                strong {
+                    font: 700 14px/1.3 system-ui;
+                }
+                .el-icon {
+                    font-size: 16px;
+                }
+            }
+            .marks {
+                display: flex;
+                gap: 3px;
+                i {
+                    width: 12px;
+                    height: 7px;
+                    border-radius: 3px;
+                    background: #d5e7e1;
+                }
+                .done {
+                    background: #19846b;
+                }
             }
         }
         .years {
@@ -226,29 +302,54 @@
                 }
             }
         }
-        p {
-            font-size: 14px;
-            color: #46676b;
-            margin: 6px 0 10px;
-        }
-        .trail {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 4px;
-            margin: 6px 0 10px;
-            p {
-                margin: 0;
+        @media (max-width: 1270px) {
+            .year-title {
+                display: block;
+                p {
+                    margin-top: 4px;
+                    font-size: 13px;
+                }
             }
-            a {
-                border-radius: var(--control-radius);
-                color: #136553;
-                background: #ddf4e9;
-                font: 700 14px/1.4 sans-serif;
-                padding: 7px 14px;
-                &:hover {
-                    text-decoration: underline;
+        }
+        @media (max-width: 1080px) {
+            .year-title p span,
+            .shortcuts .marks {
+                display: none;
+            }
+            .shortcuts .subject-link {
+                gap: 6px;
+                padding-inline: 6px;
+            }
+        }
+        @media (max-width: 940px) {
+            .year-heading {
+                align-items: stretch;
+            }
+            .year-title {
+                display: flex;
+                justify-content: space-between;
+                width: 100%;
+            }
+            .years {
+                width: 100%;
+                button {
+                    flex: 1;
+                }
+            }
+            .shortcuts {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 5px;
+                .subject-link {
+                    grid-column: 1/-1;
+                    width: 100%;
+                    background: #f0f7ef;
+                    min-height: 36px;
+                    padding: 6px;
+                    gap: 9px;
+                }
+                .marks {
+                    display: flex;
                 }
             }
         }
@@ -302,12 +403,7 @@
             .toy {
                 grid-area: 3/2;
                 width: clamp(62px, 4.9vw, 76px);
-                aspect-ratio: 1;
                 margin-right: -4px;
-                background-image: url('@/assets/learning/subjectToys.webp');
-                background-size: 400% 200%;
-                background-repeat: no-repeat;
-                mask-image: radial-gradient(closest-corner, #000 69%, transparent 96%);
             }
             .enter {
                 grid-area: 3/1;
@@ -385,11 +481,28 @@
                     margin-right: auto;
                 }
             }
-            .choose-plan,
-            .open-map {
-                margin-right: 0;
-                font-size: 13px;
-                padding-inline: 9px;
+            .year-title {
+                gap: 6px;
+                h2 {
+                    flex: none;
+                }
+                p {
+                    font-size: 12px;
+                    margin: 0;
+                    text-align: right;
+                }
+            }
+            .shortcuts {
+                margin: 8px 0;
+                padding: 4px;
+                button {
+                    gap: 4px;
+                    padding: 6px 3px;
+                    font-size: 13px;
+                }
+                .subject-link {
+                    font-size: 13px;
+                }
             }
             .years {
                 width: 100%;
@@ -426,8 +539,19 @@
                     display: none;
                 }
             }
-            p {
-                font-size: 12px;
+        }
+        @media (max-width: 540px) {
+            .shortcuts {
+                button {
+                    flex-direction: column;
+                    gap: 3px;
+                    .el-icon {
+                        height: 22px;
+                    }
+                }
+                .marks i {
+                    width: 8px;
+                }
             }
         }
         @media (max-width: 350px) {
@@ -443,11 +567,11 @@
         }
         @media (max-width: 370px) {
             .year-heading h2 small,
-            .open-map svg {
+            .shortcuts .marks {
                 display: none;
             }
-            p span {
-                display: none;
+            .shortcuts button {
+                font-size: 12px;
             }
         }
     }

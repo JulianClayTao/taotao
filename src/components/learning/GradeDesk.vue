@@ -13,7 +13,11 @@
                     >
                 </div>
                 <div v-else class="run"
-                    ><strong>{{ roundName }} · {{ current + 1 }}/{{ queue.length }}</strong
+                    ><strong
+                        ><template v-if="starReview">★ 复习摘星</template
+                        ><template v-else
+                            >{{ roundName }} · {{ current + 1 }}/{{ queue.length }}</template
+                        ></strong
                     ><button @click="deskAction.exit">退出</button></div
                 >
                 <button v-if="canSpeak && sound" :title="speechError" @click="deskAction.listen">{{
@@ -233,7 +237,24 @@
     });
 
     const methodVisible = computed(() => hint.value || (!queue.value.length && !task.value.level));
+    const plan = computed(() => {
+        if (queue.value.length && task.value !== pendingReview) return;
+        const destination = routeHome(
+            route.query,
+            task.value.grade,
+            task.value.reviewId || task.value.key
+        );
+        if (!queue.value.length && destination?.query.map === 'review') return;
+        return destination;
+    });
+    const inReview = computed(() => plan.value?.query.map === 'review');
+    const starReview = computed(() => inReview.value && route.query.plan === 'stars');
+    const retryStar = computed(() => starReview.value && Boolean(miss.value || hint.value));
     const feedback = computed(() => {
+        if (starReview.value && solved.value) {
+            const result = retryStar.value ? '再独立做一次就能摘星。' : '★ 摘到星星啦！';
+            return result + task.value.reason;
+        }
         if (solved.value) return '✓ ' + task.value.reason;
         if (hint.value === 2) return solution.value + '。' + task.value.reason;
         if (miss.value) return '再想想。' + task.value.tip;
@@ -245,11 +266,9 @@
         if (hint.value === 2) return '看方法';
         return miss.value || methodVisible.value ? '看解法' : '学一学';
     });
-    const plan = computed(() => {
-        if (queue.value.length && task.value !== pendingReview) return;
-        return routeHome(route.query, task.value.grade, task.value.reviewId || task.value.key);
-    });
     const nextLabel = computed(() => {
+        if (retryStar.value) return '再试一次';
+        if (inReview.value) return '回到摘星页';
         if (plan.value) return '回我的路线';
         if (queue.value.length)
             return current.value + 1 === queue.value.length ? '看成绩' : '下一题';
@@ -312,6 +331,7 @@
         },
 
         exit() {
+            if (inReview.value) return router.push(plan.value);
             const { grade, lesson, level } = task.value;
             deskAction.open(grade, lesson, level);
         },
@@ -361,6 +381,10 @@
         },
 
         next() {
+            if (retryStar.value) {
+                deskAction.show(task.value);
+                return;
+            }
             if (plan.value) return router.push(plan.value);
             if (queue.value.length) {
                 if (current.value + 1 === queue.value.length) {

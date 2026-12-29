@@ -122,3 +122,5 @@ export const lessons = [
         component: () => import('@/components/learning/curriculum/YearLesson.vue')
     }))
 ];
+
+export const lessonArtwork = Object.fromEntries(lessons.map((item) => [item.id, item.artwork]));

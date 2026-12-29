@@ -26,8 +26,8 @@
                 :class="{ complete: item.done, current: locked && i === next }"
                 @click.capture="routeAction.depart"
                 :style="{
-                    '--light': artwork[item.link.name].tint,
-                    '--tone': artwork[item.link.name].ink
+                    '--light': lessonArtwork[item.link.name].tint,
+                    '--tone': lessonArtwork[item.link.name].ink
                 }"
             >
                 <em>{{ item.done ? '✓' : i + 1 }}</em>
@@ -59,12 +59,11 @@
 
     import LessonToy from '../LessonToy.vue';
 
-    import { lessons } from '@/config/learning';
+    import { lessonArtwork } from '@/config/learning';
     import { interests, studyRoute } from '@/utils/learning/studyRoute';
     import { readRoute, startRoute } from '@/services/learning/routeLog';
 
     const props = defineProps({ map: { type: Object, required: true } });
-    const artwork = Object.fromEntries(lessons.map((item) => [item.id, item.artwork]));
     const router = useRouter();
     const route = useRoute();
     const interest = ref(interests.find((item) => item.id === route.query.focus)?.id || 'mix');

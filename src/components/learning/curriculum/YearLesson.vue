@@ -167,7 +167,9 @@
                         ><button v-if="plan && gardenLink" @click="router.push(gardenLink)"
                             >设计花园</button
                         >
-                        <button v-if="unit.pattern" @click="deskAction.create">再创作</button>
+                        <button v-if="unit.pattern && !inReview" @click="deskAction.create"
+                            >再创作</button
+                        >
                         <button v-else @click="deskAction.again">再试一次</button>
                         <button class="sunny" @click="deskAction.next">{{ nextLabel }}</button></div
                     >
@@ -383,7 +385,12 @@
         travelling.value ? trail.value[stop.value][2] : unit.value.project || transfer[grade.value]
     );
     const nextKey = computed(() => nextLesson(section.value, chapter.value));
+    const plan = computed(() => routeHome(route.query, grade.value, section.value.at));
+    const inReview = computed(() => plan.value?.query.map === 'review');
+    const starReview = computed(() => inReview.value && route.query.plan === 'stars');
     const praise = computed(() => {
+        if (starReview.value && challenge.value && !helped.value) return '★ 摘到星星啦！';
+        if (inReview.value && !challenge.value) return '跟着学完啦！';
         if (unit.value.park) return '两版设计都达标啦！';
         if (creative) return '作品自评完成';
         return helped.value ? '跟着提示完成啦' : '独立完成啦！';
@@ -393,8 +400,8 @@
         const next = routeYears('projects')[grade.value].units.find((item) => item.park);
         return next ? lessonLink('projects', grade.value, next.title) : null;
     });
-    const plan = computed(() => routeHome(route.query, grade.value, section.value.at));
     const nextLabel = computed(() => {
+        if (inReview.value) return '回到摘星页';
         if (plan.value) return '回我的路线';
         if (route.query.mode === 'review' && route.query.topic === section.value.at)
             return '回学习地图';
@@ -406,6 +413,8 @@
     });
     const nextReview = computed(() => {
         if (creative) return '请家人看作品，听一条建议，再改一处。';
+        if (starReview.value && (helped.value || !challenge.value))
+            return '点「再试一次」，独立完成就能摘星。';
         const days = record.value.due - today.value;
         return days > 0
             ? days + ' 天后再来，看看还能不能自己完成。'
@@ -538,12 +547,14 @@
             today.value = calendarDay();
             if (!creative) {
                 const row = { ...record.value };
-                schedule(row, !helped.value, today.value);
+                // 摘星时允许先切回跟学，完成跟学后原题仍待独立挑战。
+                const independent = !helped.value && (!inReview.value || challenge.value);
+                schedule(row, independent, today.value);
                 deskAction.changeWork(row);
                 recordStudy(
                     id,
                     chapter.value.id + '-' + section.value.at,
-                    helped.value ? 'guided' : 'independent'
+                    independent ? 'independent' : 'guided'
                 );
             }
             progressAction.earn();
@@ -570,7 +581,10 @@
         next() {
             if (plan.value) return router.push(plan.value);
             if (route.query.mode === 'review' && route.query.topic === section.value.at) {
-                return router.push({ path: '/learn', query: { map: 'review' } });
+                return router.push({
+                    path: '/learn',
+                    query: { year: chapter.value.id, map: 'review' }
+                });
             }
             if (travelling.value) {
                 const index = stop.value + 1;

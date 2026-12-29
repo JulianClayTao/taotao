@@ -1,15 +1,28 @@
 <template>
     <!-- 课程地图和分享会共用同一份年级进度 -->
     <CodeDialog :title="heading" class="year-map" @close="emit('close')">
-        <StudyRoute v-if="tab === 'plan'" :map="map" @map="tab = 'courses'" />
+        <StudyRoute v-if="tab === 'plan'" :map="map" @map="emit('select', 'courses')" />
         <JourneyShow
             v-else-if="tab === 'show'"
             :stations="map.stations"
-            @back="tab = 'journey'"
+            @back="emit('select', 'journey')"
             @finish="emit('close')"
         />
         <template v-else>
-            <div class="summary">
+            <!-- 固定导航顺序，切换页签时保留焦点 -->
+            <div class="views" role="group" aria-label="选择地图内容">
+                <button
+                    v-for="item in views"
+                    :key="item.id"
+                    :aria-pressed="tab === item.id"
+                    @click="emit('select', item.id)"
+                >
+                    {{ item.name }}<span v-if="item.count !== undefined"> {{ item.count }}</span>
+                </button>
+            </div>
+
+            <!-- 年级进度与下一节推荐 -->
+            <div v-if="tab === 'courses' || tab === 'journey'" class="summary">
                 <LessonToy :index="10" />
                 <div>
                     <b>已经探索 {{ map.done }} / {{ map.total }} 课</b>
@@ -23,16 +36,6 @@
                         suggestion.title
                     }}</span></RouterLink
                 >
-            </div>
-            <div class="views" role="group" aria-label="选择地图内容">
-                <button
-                    v-for="item in views"
-                    :key="item.id"
-                    :aria-pressed="tab === item.id"
-                    @click="tab = item.id"
-                >
-                    {{ item.name }}<span v-if="item.count !== undefined"> {{ item.count }}</span>
-                </button>
             </div>
 
             <!-- 全部课程可按课名查找，也可以只看未完成的课 -->
@@ -78,66 +81,15 @@
                 >
             </template>
 
-            <!-- 复习列表按到期日排序，数学保留原题号 -->
-            <template v-else-if="tab === 'review'">
-                <div class="items" v-if="map.reviews.length">
-                    <RouterLink
-                        class="row"
-                        v-for="item in map.reviews"
-                        :key="item.name + item.title + item.detail"
-                        :to="item.link"
-                    >
-                        <em>{{ item.name }}</em>
-                        <div
-                            ><b>{{ item.title }}</b
-                            ><small>{{ item.detail }}</small></div
-                        ><span>再试试 ›</span>
-                    </RouterLink>
-                </div>
-                <div class="blank" v-else>
-                    <LessonToy :index="1" />
-                    <h3>今天没有待复习的课啦</h3>
-                    <p>可以挑一节新课，也可以邀请家人一起看作品。</p>
-                    <button @click="tab = 'courses'">去选课</button>
-                </div>
-                <small
-                    >这里收集本年级的数学错题，以及英语、阅读、科学、音乐、兴趣社中需要再练的课。独立完成后会移出今天的列表。</small
-                >
-            </template>
+            <!-- 复习摘星和自由重练共用当前年级的清单 -->
+            <ReviewRound
+                v-else-if="tab === 'review'"
+                :map="map"
+                @choose="emit('select', 'courses')"
+            />
 
             <!-- 直接回到对应课的画纸、作品本或旋律编辑器 -->
-            <template v-else-if="tab === 'works'">
-                <div class="items gallery" v-if="map.works.length">
-                    <RouterLink
-                        v-for="item in map.works"
-                        :key="item.name + item.title"
-                        :to="item.link"
-                    >
-                        <small
-                            >{{ item.name }}　{{
-                                item.record.tune || item.record.draft || item.record.garden
-                                    ? '继续创作'
-                                    : '打开作品'
-                            }}
-                            ›</small
-                        >
-                        <b>{{ item.title }}</b>
-                        <WorkPreview :record="item.record" />
-                        <p v-if="item.record.writing">{{ item.record.writing }}</p>
-                        <p v-if="item.record.note">{{ item.record.note }}</p>
-                        <p v-if="item.record.evidence?.length">{{ item.record.evidence.at(-1) }}</p>
-                    </RouterLink>
-                </div>
-                <div class="blank" v-else>
-                    <LessonToy :index="7" />
-                    <h3>把第一个发现留在这里吧</h3>
-                    <p>画一幅画、编一段旋律，或在作品本里记下观察。</p>
-                    <RouterLink class="go" :to="{ name: 'art', query: { year: String(year) } }"
-                        >去画一画 ›</RouterLink
-                    >
-                </div>
-                <small>只显示本机当前年级的作品，点开可以接着做。</small>
-            </template>
+            <WorkGallery v-else-if="tab === 'works'" :map="map" />
 
             <!-- 走过的站点可以回看，也允许从感兴趣的环节开始 -->
             <template v-else>
@@ -152,11 +104,11 @@
                 </div>
                 <div class="show-heading">
                     <h3>{{ map.stations.at(-1).title }} · 五站一起做</h3>
-                    <button class="go" @click="tab = 'show'">小小分享会 ›</button>
+                    <button class="go" @click="emit('select', 'show')">小小分享会 ›</button>
                 </div>
                 <div class="items">
                     <RouterLink
-                        class="row station"
+                        class="station"
                         v-for="(item, i) in map.stations"
                         :key="item.title"
                         :to="item.link"
@@ -178,7 +130,8 @@
     import LessonToy from '../LessonToy.vue';
     import StudyRoute from './StudyRoute.vue';
     import JourneyShow from './JourneyShow.vue';
-    import WorkPreview from './WorkPreview.vue';
+    import ReviewRound from './ReviewRound.vue';
+    import WorkGallery from './WorkGallery.vue';
     import CodeDialog from '../coding/CodeDialog.vue';
 
     import { calendarDay } from '@/utils/learning/coach';
@@ -186,8 +139,10 @@
     import { yearMap } from '@/services/learning/yearMap';
     import { findTopics } from '@/utils/learning/topicSearch';
 
-    const props = defineProps({ year: { type: Number, required: true }, initial: String });
-    const tab = ref(props.initial || 'courses');
+    const props = defineProps({
+        year: { type: Number, required: true },
+        tab: { type: String, required: true }
+    });
     const pending = ref(false);
     const keyword = ref('');
     const map = yearMap(props.year, calendarDay());
@@ -195,18 +150,21 @@
         map.reviews[0] ||
         map.stations.find((item) => !item.done) ||
         map.groups.flatMap((group) => group.lessons).find((item) => !item.done);
-    const emit = defineEmits(['close']);
+    const emit = defineEmits(['close', 'select']);
     const heading = computed(() => {
-        if (tab.value === 'show') return '小小分享会 · ' + map.stations.at(-1).title;
-        if (tab.value === 'plan') return map.name + ' · 我的路线';
+        if (props.tab === 'show') return '小小分享会 · ' + map.stations.at(-1).title;
+        if (props.tab === 'plan') return map.name + ' · 我的路线';
+        if (props.tab === 'works') return map.name + ' · 作品展';
+        if (props.tab === 'review') return map.name + ' · 复习摘星';
         return map.name + ' · 学习地图';
     });
     const views = computed(() => [
         { id: 'courses', name: '选课' },
-        { id: 'review', name: '复习', count: map.reviews.length },
+        { id: 'review', name: '复习摘星', count: map.reviews.length },
         { id: 'works', name: '作品展', count: map.works.length },
         { id: 'journey', name: '闯关' }
     ]);
+
     const groups = computed(() => {
         const term = keyword.value.trim();
         const found = new Set(
@@ -239,7 +197,7 @@
             display: flex;
             flex-direction: column;
             overflow: auto;
-            > * {
+            > :not(.gallery, .round) {
                 flex-shrink: 0;
             }
         }
@@ -354,12 +312,19 @@
         }
         .views {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: 0.9fr 1.25fr 1.1fr 0.9fr;
             gap: 5px;
             button {
                 padding: 6px 10px;
+                &[aria-pressed='true'] span {
+                    background: #ffffff29;
+                }
                 span {
-                    margin-left: 4px;
+                    margin-left: 6px;
+                    display: inline-block;
+                    padding: 2px 5px;
+                    border-radius: 6px;
+                    background: #14695f12;
                     font-size: 12px;
                 }
             }
@@ -412,13 +377,16 @@
                     }
                 }
             }
-            .row {
+            .station {
+                background: #e0f4e7;
                 display: flex;
                 gap: 10px;
                 align-items: center;
                 em {
                     background: white;
-                    border-radius: 12px;
+                    border-radius: 50%;
+                    width: 40px;
+                    text-align: center;
                     padding: 9px;
                     color: #205e93;
                     font-weight: 700;
@@ -431,45 +399,11 @@
                     color: #155f57;
                     font-weight: 700;
                 }
-                &.station {
-                    background: #e0f4e7;
-                    em {
-                        border-radius: 50%;
-                        width: 40px;
-                        text-align: center;
-                    }
-                }
-            }
-            &.gallery {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                align-items: start;
-                a {
-                    background: #fff5de;
-                    display: grid;
-                    gap: 4px;
-                    padding: 12px;
-                    overflow-wrap: anywhere;
-                }
-                p {
-                    display: -webkit-box;
-                    -webkit-line-clamp: 3;
-                    -webkit-box-orient: vertical;
-                    overflow: hidden;
-                }
             }
         }
         .blank {
             text-align: center;
             padding: 10px 0;
-            svg {
-                width: 93px;
-            }
-            p {
-                margin: 8px 0 14px;
-            }
-            button {
-                padding-inline: 12px;
-            }
         }
         @media (max-width: 670px) {
             --gap: 8px;
@@ -490,15 +424,22 @@
                     padding: 8px;
                 }
             }
-            .views button {
-                padding: 5px;
+            .views {
+                gap: 4px;
+                grid-template-columns: 0.7fr 1.4fr 1.22fr 0.7fr;
+                button {
+                    padding: 6px 2px;
+                    font-size: clamp(12px, 3.55vw, 15px);
+                    span {
+                        margin-left: 4px;
+                        padding: 2px 3px;
+                    }
+                }
             }
+
             .items {
                 .topics {
                     grid-template-columns: repeat(2, minmax(0, 1fr));
-                }
-                &.gallery {
-                    grid-template-columns: 1fr;
                 }
             }
         }

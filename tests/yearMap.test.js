@@ -5,7 +5,7 @@ import { gradeCourse } from '../src/config/primaryMath.js';
 import { gradeUnits } from '../src/utils/learning/gradePlan.js';
 import { yearMap } from '../src/services/learning/yearMap.js';
 import { routeYears } from '../src/utils/learning/curriculum.js';
-import { studyRoute } from '../src/utils/learning/studyRoute.js';
+import { routeHome, studyRoute, reviewRound } from '../src/utils/learning/studyRoute.js';
 import { readRoute, startRoute } from '../src/services/learning/routeLog.js';
 import { saveLesson } from '../src/services/learning/lessonLog.js';
 
@@ -292,4 +292,121 @@ test('小作家短文与笔记分开恢复，只有短文的作品也能从作�
     );
     assert.equal(yearMap(2, 10).works.length, 0);
     assert.equal(map.done, 0);
+});
+
+test('复习摘星优先到期课，穿插学科，不改变自由复习的顺序', (t) => {
+    const memory = localBook(t);
+    const [a, b, c] = routeYears('reading')[1].keys;
+    const [d] = routeYears('music')[1].keys;
+    saveLesson('reading', {
+        sections: {
+            1: {
+                stars: [a, c],
+                records: {
+                    [a]: { due: 7, stage: 1 },
+                    [b]: { due: 8, stage: 0 },
+                    [c]: { due: 13, stage: 2 }
+                }
+            }
+        }
+    });
+    saveLesson('music', { sections: { 1: { records: { [d]: { due: 14, stage: 1 } } } } });
+    const key = gradeUnits[1][1][0].key;
+    saveLesson('numbers', { sections: { [gradeCourse]: { review: [key + '#8', key + '#3'] } } });
+    const map = yearMap(1, 10);
+    const before = [...memory];
+    const topics = (rows) => rows.map((item) => item.link.query.topic);
+    assert.deepEqual(topics(reviewRound(map)), [a, key + '#8', b]);
+    assert.deepEqual(topics(map.reviews), [a, b, key + '#8', key + '#3']);
+    assert.deepEqual(map.upcoming, { day: 13, name: '语文', title: c });
+    // 数学按当天计，和音乐同日时维持地图的科目顺序。
+    assert.deepEqual(topics(reviewRound(yearMap(1, 14))), [a, key + '#8', d]);
+    assert.deepEqual(topics(reviewRound(yearMap(1, 15))), [a, d, key + '#8']);
+    assert.deepEqual(reviewRound(yearMap(2, 10)), []);
+    assert.deepEqual([...memory], before);
+    assert.ok(startRoute(map, 'stars', reviewRound(map)));
+    saveLesson('reading', {
+        sections: {
+            1: {
+                stars: [a, b],
+                records: {
+                    [a]: { due: 13, stage: 2 },
+                    [b]: { due: 10, stage: 0 }
+                }
+            }
+        }
+    });
+    const saved = readRoute(yearMap(1, 10), 'stars');
+    assert.deepEqual(
+        saved.map((item) => item.done),
+        [true, false, false]
+    );
+    assert.equal(saved[0].link, undefined);
+    assert.equal(saved[1].link.query.topic, key + '#8');
+    assert.equal(saved[2].link.query.topic, b);
+});
+
+test('摘星按题号逐颗点亮，保留原始难度和题号，下一轮只取剩余题目', (t) => {
+    localBook(t);
+    const key = gradeUnits[1][2][1].key;
+    const topics = [key + '#8', key + '#3', key, key + '#0'];
+    const record = (review) =>
+        saveLesson('numbers', { sections: { [gradeCourse]: { stars: [key], review } } });
+    record(topics);
+    const map = yearMap(1, 10);
+    assert.ok(startRoute(map, 'stars', reviewRound(map)));
+    assert.equal(readRoute(yearMap(1, 11), 'stars'), undefined);
+    assert.equal(readRoute(yearMap(2, 10), 'stars'), undefined);
+    assert.equal(readRoute(map, 'mix'), undefined);
+    for (let i = 0; i <= 3; i++) {
+        record(topics.slice(i));
+        const saved = readRoute(yearMap(1, 10), 'stars');
+        assert.equal(saved.length, 3);
+        assert.equal(saved.filter((item) => item.done).length, i);
+        assert.deepEqual(
+            saved.map((item) => item.detail),
+            ['进阶 · 练习 9', '进阶 · 练习 4', '进阶 · 例题']
+        );
+        assert.deepEqual(
+            saved.slice(i).map((item) => item.link.query.topic),
+            topics.slice(i, 3)
+        );
+    }
+    const updated = yearMap(1, 10);
+    assert.ok(startRoute(updated, 'stars', reviewRound(updated)));
+    const remaining = readRoute(updated, 'stars');
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0].link.query.topic, key + '#0');
+});
+
+test('摘星不接收重复题、失效存档或跨年级返回链接', (t) => {
+    const memory = localBook(t);
+    const key = gradeUnits[3][1][0].key;
+    const topic = key + '#2';
+    const entry = { id: 'numbers', topic, mode: 'review' };
+    const cache = 'taotao.learn.route.v1.3.stars';
+    saveLesson('numbers', { sections: { [gradeCourse]: { review: [topic] } } });
+    const map = yearMap(3, 10);
+    for (const entries of [
+        [entry, entry],
+        [{ ...entry, mode: 'work' }],
+        [{ ...entry, topic: key }],
+        [{ ...entry, topic: key + '#20' }]
+    ]) {
+        memory.set(cache, JSON.stringify({ day: 10, entries }));
+        assert.equal(readRoute(map, 'stars'), undefined);
+    }
+    const query = { plan: 'stars', mode: 'review', year: '3', topic };
+    assert.deepEqual(routeHome(query, 3, topic), {
+        path: '/learn',
+        query: { year: '3', map: 'review' }
+    });
+    assert.equal(routeHome({ ...query, plan: 'practice' }, 3, topic).query.map, 'review');
+    assert.equal(routeHome(query, 4, topic), undefined);
+    assert.equal(routeHome(query, 3, key), undefined);
+    assert.equal(routeHome({ ...query, mode: undefined }, 3, topic), undefined);
+    memory.set('taotao.learn.lesson.v1.numbers', '{');
+    const partial = yearMap(3, 10);
+    assert.equal(startRoute(partial, 'stars', reviewRound(map)), false);
+    assert.equal(readRoute(partial, 'stars'), undefined);
 });

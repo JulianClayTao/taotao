@@ -8,7 +8,7 @@ export function readRoute(map, focus) {
     if (!map.available) return;
     try {
         const saved = JSON.parse(localStorage.getItem(storageKey(map.year, focus)));
-        if (saved?.day === map.day) return routeStops(map, saved.entries);
+        if (saved?.day === map.day) return routeStops(map, saved.entries, focus);
     } catch {
         // 没有可用存档时仍可按当前年级选课。
     }

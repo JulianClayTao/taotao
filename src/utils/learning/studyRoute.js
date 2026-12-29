@@ -7,6 +7,12 @@ export const interests = [
     { id: 'invent', name: '艺术创作', courses: ['art', 'music', 'projects'] }
 ];
 
+export function mathReviewLabel(topic) {
+    const [key, variant] = topic.split('#');
+    const label = variant === undefined ? '例题' : '练习 ' + (Number(variant) + 1);
+    return key.split('-').at(-1) + ' · ' + label;
+}
+
 // 只读取当前年级的地图，保留原始错题号。不把复习、续作和选新课当作额外的完成记录。
 export function studyRoute(map, focus) {
     const interest = interests.find((item) => item.id === focus) || interests[0];
@@ -42,15 +48,36 @@ export function studyRoute(map, focus) {
     return [...chosen.values()].slice(0, 3);
 }
 
+// 先取最早到期的一项，尽量穿插不同学科。仅有数学错题时也能连续练三道。
+export function reviewRound(map) {
+    const chosen = [];
+    const subjects = new Set();
+    const extra = [];
+    for (const item of map.reviews) {
+        if (subjects.has(item.link.name)) {
+            if (extra.length < 2) extra.push(item);
+            continue;
+        }
+        subjects.add(item.link.name);
+        chosen.push(item);
+        if (chosen.length === 3) break;
+    }
+    return chosen.concat(extra.slice(0, 3 - chosen.length));
+}
+
 // 保存的只是站点，课程是否完成仍从地图判断。复习必须消掉指定的那一道错题。
-export function routeStops(map, entries) {
+export function routeStops(map, entries, focus) {
     if (!Array.isArray(entries) || !entries.length || entries.length > 3) return;
     const result = [];
-    const subjects = new Set();
+    const stars = focus === 'stars';
+    const visited = new Set();
     for (const entry of entries) {
-        if (!entry || typeof entry.topic !== 'string' || subjects.has(entry.id)) return;
-        subjects.add(entry.id);
+        if (!entry || typeof entry.id !== 'string' || typeof entry.topic !== 'string') return;
         const { id, topic, mode } = entry;
+        if (stars && mode !== 'review') return;
+        const identifier = stars ? id + '/' + topic : id;
+        if (visited.has(identifier)) return;
+        visited.add(identifier);
         const group = map.groups.find((item) => item.id === id);
         if (!group) return;
         if (mode && mode !== 'review' && mode !== 'work') return;
@@ -73,6 +100,18 @@ export function routeStops(map, entries) {
         let done = math ? lesson.earned.includes(key) : lesson.done;
         if (work) done = !lesson.hasSketch && Boolean(lesson.work?.draft);
         if (review) done = false;
+        if (stars) {
+            if (review) {
+                result.push({ ...review, name: group.name, done });
+                continue;
+            }
+            // 已完成的站点不再跳转。只有原题已移出复习，且课堂确有完成记录时才点亮。
+            if (!done || (!math && !lesson.nextDue)) return;
+            const detail = math ? mathReviewLabel(topic) : '独立完成';
+            result.push({ name: group.name, title: lesson.title, detail, done });
+            continue;
+        }
+
         const link = review?.link || lessonLink(id, map.year, key, work ? 'work' : undefined);
         let reason = lesson.inProgress ? '接着做' : '探索新课';
         if (done) reason = '已完成';
@@ -92,6 +131,9 @@ export function routeStops(map, entries) {
 
 export function routeHome(query, year, topic) {
     if (query.year !== String(year) || query.topic !== topic) return;
+    if (query.mode === 'review' && (query.plan === 'stars' || query.plan === 'practice')) {
+        return { path: '/learn', query: { year: query.year, map: 'review' } };
+    }
     if (!interests.some((item) => item.id === query.plan)) return;
     return { path: '/learn', query: { year: query.year, map: 'plan', focus: query.plan } };
 }
