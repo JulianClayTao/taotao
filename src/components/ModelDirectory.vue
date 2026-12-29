@@ -6,11 +6,15 @@
             :key="tool.path"
             class="model-item"
             :to="tool.path"
+            :data-kind="tool.specimen"
             :data-tool-path="tool.path"
         >
             <div class="viewport">
-                <ModelSpecimen :kind="tool.specimen" />
-                <span v-if="tool.format" class="format">{{ tool.format }}</span>
+                <div v-if="tool.specimen === 'glow'" class="spectrum" aria-hidden="true"></div
+                ><ModelSpecimen v-else :kind="tool.specimen" />
+                <span v-if="tool.format" class="format" :title="tool.format">{{
+                    tool.format.length > 20 ? '多格式' : tool.format
+                }}</span>
             </div>
             <div class="detail">
                 <span class="category">{{ tool.category }}</span>
@@ -28,95 +32,139 @@
 </script>
 <style scoped lang="scss">
     .model-directory {
-        --edge: #30444f;
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-        gap: 16px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(12px, 1.3vw, 20px);
+        @media (max-width: 1240px) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        --art-height: clamp(140px, min(21vh, 14vw), 222px);
+        @media (max-height: 760px) and (min-width: 1241px) {
+            --art-height: clamp(114px, calc(50vh - 235px), 145px);
+            .model-item .detail {
+                padding: 12px 15px;
+                h3 {
+                    margin-block: 5px;
+                }
+            }
+        }
         .model-item {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-rows: auto 1fr;
+            --tone: #2455ab;
+            --wash: #deebff;
+            &[data-kind='palette'] {
+                --tone: #6a44bf;
+                --wash: #efe6ff;
+            }
+            &[data-kind='layers'] {
+                --tone: #a95014;
+                --wash: #ffead4;
+            }
+            &[data-kind='facets'] {
+                --tone: #067060;
+                --wash: #d8f4ef;
+            }
+            &[data-kind='vase'] {
+                --tone: #ab4137;
+                --wash: #ffe3de;
+            }
+            &[data-kind='gear'] {
+                --tone: #4050b3;
+                --wash: #e0e5ff;
+            }
+            &[data-kind='twist'] {
+                --tone: #7841b5;
+                --wash: #eee1ff;
+            }
+            &[data-kind='glow'] {
+                --tone: #a13f75;
+                --wash: #ffdaef;
+            }
+            display: flex;
+            flex-direction: column;
             position: relative;
-            min-width: 0;
-            border: 1px solid var(--edge);
-            border-radius: 12px;
-            background: #142028;
             overflow: hidden;
-            color: #edf5f6;
-            transition:
-                border-color 150ms,
-                background 150ms;
-            &:hover,
-            &:focus-visible {
-                border-color: #70baac;
-                background: #192b33;
+            border: 1px solid #dfe5ee;
+            border-radius: 14px;
+            background: white;
+            box-shadow: 0 3px 8px #21345508;
+            &:is(:hover, :focus-visible) {
+                border-color: var(--tone);
+                box-shadow: 0 6px 14px #23365812;
                 .tool-launch {
-                    color: #071a16;
-                    background: #9be2cd;
-                    border-color: #9be2cd;
+                    background: var(--tone);
+                    color: white;
                 }
             }
             &:focus-visible {
-                outline: 2px solid #a0e2cf;
+                outline: 2px solid var(--tone);
                 outline-offset: 2px;
             }
         }
         .viewport {
             position: relative;
-            grid-column: 1/-1;
-            height: clamp(130px, 11vw, 178px);
-            border-bottom: 1px solid var(--edge);
+            height: var(--art-height);
+            background: linear-gradient(130deg, var(--wash), #ffffff30), var(--wash);
         }
-        .specimen {
+        .specimen,
+        .spectrum {
             height: 100%;
+        }
+        .spectrum {
+            background:
+                radial-gradient(ellipse 54% 36% at 58% 50%, #fffcdd, transparent 66%),
+                radial-gradient(ellipse at 76% 90%, #ff9787 1%, transparent 55%),
+                linear-gradient(145deg, #403f91, #72d5ea 32%, #e5dafe 47%, #fc8bb3 64%, #864aba);
+        }
+        .format,
+        .category {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--tone);
         }
         .format {
             position: absolute;
-            top: 10px;
             left: 12px;
+            top: 12px;
+            padding: 4px 7px;
+            border-radius: 5px;
             max-width: calc(100% - 24px);
-            color: #b6d0d6;
-            background: #101d24dd;
-            border: 1px solid #3a515d;
-            border-radius: 4px;
-            padding: 3px 6px;
-            font:
-                500 10px/1.3 Consolas,
-                monospace;
+            background: #ffffffdc;
+            font: 600 11px/1.15 var(--arcade-mono);
         }
         .detail {
-            padding: 16px 4px 18px 18px;
-            min-width: 0;
+            padding: 15px 17px 18px;
+            flex: 1;
             h3 {
-                font-size: clamp(16px, 1.3vw, 20px);
-                line-height: 1.45;
-                letter-spacing: -0.012em;
-                color: #eef7f6;
+                font-size: clamp(16px, 1.22vw, 19px);
+                line-height: 1.4;
+                margin: 7px 0;
             }
             p {
-                margin-top: 6px;
                 font-size: 13px;
+                color: var(--ui-muted);
                 line-height: 1.65;
-                color: #b5c6ce;
             }
         }
-        .category {
-            display: block;
-            margin-bottom: 5px;
-            color: #97d0c5;
-            font-size: 11px;
-        }
         .tool-launch {
+            position: absolute;
+            right: 14px;
+            top: calc(var(--art-height) + 9px);
             display: grid;
             place-items: center;
-            align-self: start;
-            margin: 17px 14px 0 7px;
-            width: 26px;
-            height: 26px;
-            border: 1px solid #3e5861;
-            border-radius: 7px;
-            color: #a4d7cb;
+            background: var(--wash);
+            color: var(--tone);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
             font: 18px/1 sans-serif;
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            .model-item,
+            .tool-launch {
+                transition:
+                    background-color 150ms,
+                    border-color 150ms;
+            }
         }
     }
 </style>

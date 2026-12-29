@@ -8,7 +8,11 @@
                         ><span ref="modelPort" class="model-port" aria-hidden="true"><Box /></span
                         >模型工具库</h1
                     >
-                </header>
+                    <span role="status"
+                        >{{ keyword || selectedCategory ? '找到 ' : '共 '
+                        }}<b>{{ visibleTools.length }}</b> 个工具</span
+                    ></header
+                >
                 <aside class="model-sidebar" :inert="!!launch">
                     <label class="model-search"
                         ><el-icon><Search /></el-icon
@@ -28,7 +32,9 @@
                             :aria-pressed="selectedCategory === category.value"
                             @click="selectedCategory = category.value"
                         >
-                            {{ category.label }}<span>{{ category.count }}</span>
+                            <el-icon aria-hidden="true"
+                                ><component :is="FILTER_ICONS[category.value] || Grid" /></el-icon
+                            >{{ category.label }}<span>{{ category.count }}</span>
                         </button>
                     </div>
                 </aside>
@@ -62,7 +68,15 @@
 <script setup>
     import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
     import { useRouter, loadRouteLocation } from 'vue-router';
-    import { Box, Search } from '@element-plus/icons-vue';
+    import {
+        Box,
+        Grid,
+        View,
+        Search,
+        EditPen,
+        Operation,
+        MagicStick
+    } from '@element-plus/icons-vue';
 
     import LaunchCircuit from '@/components/LaunchCircuit.vue';
     import ModelDirectory from '@/components/ModelDirectory.vue';
@@ -70,6 +84,12 @@
     import { tools, toolSection, TOOL_INSERT_MS, categoryOptions } from '@/config/tools';
     import { revealWorkspace } from '@/services/revealWorkspace';
 
+    const FILTER_ICONS = {
+        模型处理: Operation,
+        模型查看: View,
+        参数化建模: EditPen,
+        渲染实验: MagicStick
+    };
     const entries = tools.filter((tool) => toolSection(tool) === 'tools');
     const toolCategories = categoryOptions(entries, '全部工具');
     const modelPort = ref(null);
@@ -245,7 +265,7 @@
         position: relative;
         height: 100%;
         overflow: hidden;
-        color-scheme: dark;
+        color-scheme: light;
         color: var(--ui-text);
 
         .gallery {

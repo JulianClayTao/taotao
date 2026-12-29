@@ -74,7 +74,11 @@
             <h2
                 ><el-icon><Download /></el-icon>导出</h2
             >
-            <el-button :disabled="!file || busy" :loading="exporting" @click="emit('save', 'model')"
+            <el-button
+                type="primary"
+                :disabled="!file || busy"
+                :loading="exporting"
+                @click="emit('save', 'model')"
                 >导出模型</el-button
             >
             <p>标准 3MF，保留几何与显示颜色。</p>
@@ -119,11 +123,11 @@
         background: var(--ui-panel);
         border: 1px solid var(--ui-line);
         border-radius: 12px;
-        align-self: start;
+
         max-height: 100%;
         section,
         .knitting {
-            padding: 20px;
+            padding: clamp(14px, 2vh, 22px);
             & + section,
             & + .knitting {
                 border-top: 1px solid var(--ui-line);
@@ -149,8 +153,8 @@
             width: 100%;
             margin-top: 15px;
             padding: 15px 10px;
-            background: linear-gradient(135deg, #173c45, #112933);
-            border: 1px dashed #4a898c;
+            background: #fff7f3;
+            border: 1px dashed #df9989;
             border-radius: 8px;
             color: var(--ui-text);
             font: inherit;
@@ -186,7 +190,10 @@
                 display: flex;
                 justify-content: space-between;
                 gap: 12px;
-                padding: 5px 0;
+                padding: 9px 12px;
+                background: var(--ui-base);
+                margin-top: 4px;
+                border-radius: 6px;
             }
             dt {
                 font-size: 13px;

@@ -1,12 +1,19 @@
 <template>
     <section class="quant-page tool-layout" aria-label="3D 模型颜色量化">
+        <!-- 颜色工作台 -->
+        <header
+            ><ReturnLink inline /><h2>3D 模型颜色量化</h2><span class="format">GLB</span>
+            <span class="render-status" role="status">{{
+                state.quantizing ? '正在提取贴图颜色…' : state.status
+            }}</span></header
+        >
+
         <!-- 模型导入与量化设置 -->
         <div class="side-panel">
             <div class="panel-block">
-                <div class="workspace-heading"
-                    ><p class="block-label">模型文件</p><ReturnLink inline
-                /></div>
+                <p class="block-label">模型文件</p>
                 <el-upload
+                    :disabled="unavailable"
                     drag
                     :auto-upload="false"
                     :show-file-list="false"
@@ -14,26 +21,28 @@
                     @change="fileAction.handleFileUpload"
                 >
                     <el-icon class="upload-icon"><Upload /></el-icon>
-                    <p class="upload-text">{{ state.fileName || '拖入或选择 GLB 模型' }}</p>
-                </el-upload>
-                <p v-if="state.quantizing" class="upload-hint" role="status">正在量化颜色…</p>
+                    <p class="upload-text">{{ state.fileName || '拖入 GLB 或点击选择' }}</p>
+                    <p class="upload-hint">需要带颜色贴图的模型</p></el-upload
+                >
             </div>
 
             <!-- 颜色数量选择 -->
             <div class="panel-block">
-                <p class="block-label">设置颜色数量</p>
+                <p class="block-label">目标色数</p>
                 <div class="count-switch">
                     <button
                         class="switch-btn auto"
+                        :aria-pressed="state.autoMapping"
                         :class="{ active: state.autoMapping }"
                         @click="paletteAction.handleAutoMapping"
                     >
-                        自动映射
+                        自动 · 6 色
                     </button>
                     <button
                         v-for="count in [4, 8, 12]"
                         :key="count"
                         class="switch-btn"
+                        :aria-pressed="state.colorCount === count && !state.autoMapping"
                         :class="{ active: state.colorCount === count && !state.autoMapping }"
                         @click="paletteAction.handleColorCountChange(count)"
                     >
@@ -45,27 +54,35 @@
             <!-- 调色板 -->
             <div v-if="state.palette.length > 0" class="panel-block">
                 <p class="block-label">
-                    {{ state.palette.length }} 个区域，{{ state.palette.length }} 种不同颜色
-                </p>
-                <div class="color-grid">
-                    <div
-                        v-for="(color, index) in state.palette"
-                        :key="index"
-                        class="color-block"
-                        :style="{ '--block-bg': color }"
-                    >
-                        <el-color-picker
-                            v-model="state.palette[index]"
-                            size="default"
-                            @change="paletteAction.handleColorChange(index, $event)"
-                        />
+                    调色板 <small>{{ state.palette.length }} 色 · 点击色块编辑</small></p
+                >
+                <el-config-provider :locale="zhCn"
+                    ><div class="color-grid">
+                        <div
+                            v-for="(color, index) in state.palette"
+                            :key="index"
+                            class="color-block"
+                        >
+                            <el-color-picker
+                                popper-class="tool-color-panel"
+                                :clearable="false"
+                                color-format="hex"
+                                :model-value="color"
+                                :aria-label="'调整颜色 ' + (index + 1)"
+                                size="default"
+                                @change="paletteAction.handleColorChange(index, $event)"
+                            /><code>{{ color }}</code>
+                        </div>
                     </div>
-                </div>
+                </el-config-provider>
             </div>
 
             <!-- 无调色板时的提示 -->
             <div v-else class="panel-block empty-hint">
-                <p>上传模型并量化后，颜色将显示在此处</p>
+                <p class="block-label">调色板</p
+                ><div class="swatches" aria-hidden="true"
+                    ><i v-for="n in state.colorCount" :key="n"></i></div
+                ><p class="option-hint">量化完成后，可逐个调整颜色。</p>
             </div>
 
             <!-- 贴图调试面板 -->
@@ -77,58 +94,66 @@
             </div>
         </div>
 
-        <!-- 模型与量化结果预览 -->
-        <div class="canvas-area">
-            <div ref="viewerRef" class="viewer-canvas"></div>
-
-            <!-- 模型切换浮动标签 -->
-            <div v-if="state.modelLoaded" class="view-tabs">
-                <button
-                    class="tab-btn"
-                    :class="{ active: state.viewMode === 'original' }"
-                    @click="renderAction.switchView('original')"
+        <!-- 固定视角对照贴图与量化结果 -->
+        <section
+            class="preview-panel"
+            @dragover.prevent
+            @drop.prevent="fileAction.handleFileUpload({ raw: $event.dataTransfer.files[0] })"
+        >
+            <div class="preview-header">
+                <div class="view-tabs">
+                    <button
+                        v-for="(label, mode) in MODES"
+                        :key="mode"
+                        class="tab-btn"
+                        :class="{ active: state.viewMode === mode }"
+                        :aria-pressed="state.viewMode === mode"
+                        :disabled="!state.modelLoaded || (mode === 'quantized' && !state.quantized)"
+                        @click="renderAction.switchView(mode)"
+                        >{{ label }}</button
+                    ></div
                 >
-                    原始模型
-                </button>
-                <button
-                    class="tab-btn"
-                    :class="{ active: state.viewMode === 'quantized' }"
-                    :disabled="!state.quantized"
-                    @click="renderAction.switchView('quantized')"
+                <el-button :disabled="!state.modelLoaded" @click="preview.controls.reset()"
+                    >重置视角</el-button
                 >
-                    量化模型
-                </button>
             </div>
-
-            <!-- 等待本地模型 -->
-            <PreviewHint v-if="!state.modelLoaded"
-                >打开 GLB 模型以预览原始颜色和量化结果。</PreviewHint
+            <div ref="viewerRef" class="viewer-container">
+                <PreviewHint
+                    v-if="!state.modelLoaded"
+                    :unavailable="unavailable"
+                    title="从模型贴图提取颜色"
+                    >拖入 GLB，或从左侧打开模型。你可以随时切换原色与量化结果。</PreviewHint
+                >
+            </div>
+            <footer class="view-footer"
+                ><span>左键旋转 · 右键平移 · 滚轮缩放</span
+                ><span>{{ state.faceCount.toLocaleString() }} 个三角面</span></footer
             >
-
-            <!-- 左下角面片数 -->
-            <div v-if="state.faceCount > 0" class="face-count-badge">
-                △ {{ state.faceCount.toLocaleString() }} 面
-            </div>
-        </div>
+        </section>
     </section>
 </template>
 
 <script setup>
-    import { ref, reactive, onMounted, onBeforeUnmount } from 'vue';
+    import { reactive, onBeforeUnmount } from 'vue';
     import * as THREE from 'three';
     import { ElMessage } from 'element-plus';
     import { Upload } from '@element-plus/icons-vue';
+    import zhCn from 'element-plus/es/locale/lang/zh-cn';
 
     import ReturnLink from '@/components/ReturnLink.vue';
     import PreviewHint from '@/components/PreviewHint.vue';
 
-    import { ModelLoader, SceneManager } from '@/utils/threeScene';
+    import { ModelLoader } from '@/utils/threeScene';
     import { runWorker } from '@/services/runWorker';
+    import { releaseModel } from '@/utils/releaseModel';
     import { unpackGeometry } from '@/utils/geometryPacket';
+    import { useModelPreview } from '@/hooks/useModelPreview';
     import QuantizeWorker from '@/workers/quantizeWorker.js?worker';
     import { findTexturedMesh } from '@/utils/quantization/findTexturedMesh';
 
+    const MODES = { original: '原始模型', quantized: '量化模型' };
     const state = reactive({
+        status: '本地处理',
         colorCount: 4,
         autoMapping: false,
         modelLoaded: false,
@@ -142,33 +167,24 @@
         debugOriginalUrl: ''
     });
 
-    const viewerRef = ref(null);
-    let sceneCtx = null;
+    const { viewerRef, preview, unavailable } = useModelPreview(0xeeeef5);
     let originalModel = null;
     let quantizedMesh = null;
     let modelBlobUrl = null;
     let quantization;
     let fileRead;
 
-    onMounted(() => {
-        sceneCtx = SceneManager.create(viewerRef.value);
-        sceneCtx.scene.background = new THREE.Color(0x101e29);
-        window.addEventListener('resize', renderAction.handleResize);
-    });
-
     onBeforeUnmount(() => {
-        window.removeEventListener('resize', renderAction.handleResize);
         fileRead?.abort();
         quantization?.abort();
-        SceneManager.clearModel(sceneCtx);
-        SceneManager.dispose(sceneCtx);
+        renderAction.release();
         if (modelBlobUrl) URL.revokeObjectURL(modelBlobUrl);
     });
 
     const fileAction = {
         async handleFileUpload(uploadFile) {
             const file = uploadFile.raw;
-            if (!file) return;
+            if (!file || unavailable.value) return;
 
             if (!file.name.toLowerCase().endsWith('.glb')) {
                 ElMessage.error('请上传 .glb 格式的模型文件');
@@ -180,18 +196,20 @@
             fileRead = request;
             try {
                 const next = await ModelLoader.loadFromFile(file);
-                request.signal.throwIfAborted();
+                if (request.signal.aborted) {
+                    releaseModel(next);
+                    return;
+                }
                 quantization?.abort();
+                renderAction.release();
                 if (modelBlobUrl) URL.revokeObjectURL(modelBlobUrl);
                 modelBlobUrl = URL.createObjectURL(file);
                 originalModel = next;
 
-                SceneManager.clearModel(sceneCtx);
-                const displayClone = originalModel.clone(true);
-                sceneCtx.model = displayClone;
-                sceneCtx.scene.add(displayClone);
-                ModelLoader.fitCamera(sceneCtx, displayClone, 2.2, [0.7, 0.5, 0.7]);
-
+                preview.value.scene.add(originalModel);
+                ModelLoader.fitCamera(preview.value, originalModel, 1.7, [0.7, 0.5, 0.7]);
+                state.debugCanvasUrl = '';
+                state.debugOriginalUrl = '';
                 state.modelLoaded = true;
                 state.quantized = false;
                 state.fileName = file.name;
@@ -210,7 +228,7 @@
                 });
                 state.faceCount = faces;
 
-                ElMessage.success('模型加载成功');
+                state.status = '模型已加载';
                 await paletteAction.doQuantize();
             } catch (error) {
                 if (request.signal.aborted) return;
@@ -221,31 +239,26 @@
     };
 
     const renderAction = {
-        handleResize() {
-            SceneManager.resize(sceneCtx);
+        release() {
+            for (const root of [originalModel, quantizedMesh]) {
+                if (!root) continue;
+                root.removeFromParent();
+                releaseModel(root);
+            }
         },
 
         switchView(mode) {
-            if (mode === 'quantized' && !state.quantized) return;
+            if (!originalModel || (mode === 'quantized' && !quantizedMesh)) return;
+            // 两个版本留在同一场景，只改变可见性，保留用户刚调整的视角。
             state.viewMode = mode;
-
-            SceneManager.clearModel(sceneCtx);
-
-            if (mode === 'original' && originalModel) {
-                const clone = originalModel.clone(true);
-                sceneCtx.model = clone;
-                sceneCtx.scene.add(clone);
-                ModelLoader.fitCamera(sceneCtx, clone, 2.2, [0.7, 0.5, 0.7]);
-            } else if (mode === 'quantized' && quantizedMesh) {
-                sceneCtx.model = quantizedMesh;
-                sceneCtx.scene.add(quantizedMesh);
-                ModelLoader.fitCamera(sceneCtx, quantizedMesh, 2.2, [0.7, 0.5, 0.7]);
-            }
+            originalModel.visible = mode === 'original';
+            if (quantizedMesh) quantizedMesh.visible = mode === 'quantized';
+            preview.value.invalidate();
         }
     };
-
     const paletteAction = {
         async handleAutoMapping() {
+            if (state.autoMapping && state.quantized && !state.quantizing) return;
             state.autoMapping = true;
             state.colorCount = 6;
             if (state.modelLoaded) {
@@ -286,19 +299,27 @@
                     (color) =>
                         new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.05 })
                 );
+                if (quantizedMesh) {
+                    quantizedMesh.removeFromParent();
+                    releaseModel(quantizedMesh);
+                }
                 quantizedMesh = new THREE.Mesh(geometry, materials);
                 quantizedMesh.name = 'quantized-mesh';
                 source.updateWorldMatrix(true, false);
                 quantizedMesh.matrix.copy(source.matrixWorld);
                 quantizedMesh.matrixAutoUpdate = false;
+                preview.value.scene.add(quantizedMesh);
                 state.palette = packet.palette;
                 state.debugCanvasUrl = packet.debugCanvasUrl;
                 state.debugOriginalUrl = packet.debugOriginalUrl;
                 state.quantized = true;
                 renderAction.switchView('quantized');
-                ElMessage.success(`${state.colorCount}色量化完成`);
+                state.status = `已提取 ${state.palette.length} 种颜色`;
             } catch (error) {
-                if (!request.signal.aborted) ElMessage.error('量化失败：' + error.message);
+                if (!request.signal.aborted) {
+                    state.status = '量化失败';
+                    ElMessage.error('量化失败：' + error.message);
+                }
             } finally {
                 if (quantization === request) state.quantizing = false;
             }
@@ -313,210 +334,68 @@
                 const c = new THREE.Color();
                 c.setStyle(newColor, THREE.SRGBColorSpace);
                 materials[index].color.copy(c);
-                materials[index].needsUpdate = true;
+                state.palette[index] = newColor;
+                renderAction.switchView('quantized');
             }
         }
     };
 </script>
 
-<style lang="scss" scoped>
+<style scoped lang="scss">
     .quant-page {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        overflow: hidden;
-        background: #1a1b26;
-
-        // ========= 3D 预览 =========
-        .canvas-area {
-            flex: 1;
-            position: relative;
-            min-width: 0;
-
-            .viewer-canvas {
-                width: 100%;
-                height: 100%;
-            }
-
-            .view-tabs {
-                position: absolute;
-                bottom: 24px;
-                left: 50%;
-                transform: translateX(-50%);
-                display: flex;
-                gap: 4px;
-                background: rgba(255, 255, 255, 0.06);
-                backdrop-filter: blur(12px);
-                border-radius: 28px;
-                padding: 4px;
-                border: 1px solid rgba(255, 255, 255, 0.08);
-
-                .tab-btn {
-                    padding: 8px 22px;
-                    border: none;
-                    border-radius: 24px;
-                    font-size: 13px;
-                    color: rgba(255, 255, 255, 0.45);
-                    background: transparent;
-                    cursor: pointer;
-                    transition: all 0.25s;
-
-                    &:hover:not(:disabled) {
-                        color: rgba(255, 255, 255, 0.8);
-                    }
-
-                    &.active {
-                        background: rgba(102, 126, 234, 0.85);
-                        color: #fff;
-                        box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
-                    }
-
-                    &:disabled {
-                        opacity: 0.3;
-                        cursor: not-allowed;
-                    }
-                }
-            }
-
-            .face-count-badge {
-                position: absolute;
-                bottom: 16px;
-                left: 16px;
-                padding: 6px 12px;
-                background: rgba(20, 21, 30, 0.7);
-                backdrop-filter: blur(8px);
-                border-radius: 12px;
-                font-size: 12px;
-                color: rgba(255, 255, 255, 0.6);
-                border: 1px solid rgba(255, 255, 255, 0.08);
-                z-index: 5;
+        .count-switch {
+            display: grid;
+            grid-template-columns: auto repeat(3, 1fr);
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .view-tabs {
+            display: flex;
+            gap: 6px;
+        }
+        .swatches {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 12px;
+            i {
+                flex: 1;
+                height: 42px;
+                border: 1px dashed #bcc3d5;
+                background: var(--ui-base);
+                border-radius: 6px;
             }
         }
-
-        // ========= 操作面板 =========
-        .side-panel {
-            width: 380px;
-            flex-shrink: 0;
-            background: #1e1f2e;
-            margin: 12px 12px 12px 0;
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-
-            .panel-block {
-                padding: 16px 20px;
-
-                .block-label {
-                    font-size: 13px;
-                    color: rgba(255, 255, 255, 0.45);
-                    margin-bottom: 12px;
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            .color-block {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px;
+                border-radius: 7px;
+                background: var(--ui-raised);
+                code {
+                    font: 13px var(--arcade-mono);
+                    text-transform: uppercase;
                 }
-
-                // 颜色数量切换
-                .count-switch {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 8px;
-
-                    .switch-btn {
-                        padding: 8px 16px;
-                        border: 1px solid rgba(255, 255, 255, 0.1);
-                        border-radius: 20px;
-                        background: rgba(255, 255, 255, 0.04);
-                        color: rgba(255, 255, 255, 0.6);
-                        font-size: 13px;
-                        cursor: pointer;
-                        transition: all 0.2s;
-
-                        &:hover {
-                            border-color: #52c41a;
-                            color: #52c41a;
-                        }
-
-                        &.active {
-                            background: #52c41a;
-                            color: #fff;
-                            border-color: #52c41a;
-                            font-weight: 600;
-                        }
-
-                        &.auto {
-                            &.active {
-                                background: rgba(255, 255, 255, 0.08);
-                                color: rgba(255, 255, 255, 0.8);
-                                border-color: rgba(255, 255, 255, 0.2);
-                                font-weight: 600;
-                            }
-                        }
-                    }
+                :deep(.el-color-picker__trigger) {
+                    padding: 0;
+                    border: none;
                 }
-
-                // 颜色方块网格
-                .color-grid {
-                    display: flex;
-                    flex-wrap: wrap;
-                    gap: 10px;
-
-                    .color-block {
-                        position: relative;
-                        width: 44px;
-                        height: 44px;
-                        border-radius: 10px;
-                        background: var(--block-bg);
-                        border: 2px solid rgba(255, 255, 255, 0.08);
-                        cursor: pointer;
-                        transition: all 0.2s;
-                        overflow: hidden;
-
-                        &:hover {
-                            transform: scale(1.1);
-                            border-color: var(--block-bg);
-                            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-                        }
-
-                        // 隐藏 el-color-picker 视觉，只保留交互
-                        :deep(.el-color-picker) {
-                            position: absolute;
-                            inset: 0;
-                            width: 100% !important;
-                            height: 100% !important;
-
-                            .el-color-picker__trigger {
-                                width: 100% !important;
-                                height: 100% !important;
-                                border: none !important;
-                                padding: 0 !important;
-                                border-radius: 10px;
-
-                                .el-color-picker__color {
-                                    border: none !important;
-                                    border-radius: 10px;
-                                }
-
-                                .el-color-picker__icon {
-                                    display: none;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                &.empty-hint {
-                    p {
-                        font-size: 13px;
-                        color: rgba(255, 255, 255, 0.3);
-                        line-height: 1.6;
-                    }
-                }
-
-                .debug-texture {
-                    width: 100%;
-                    border-radius: 8px;
-                    border: 1px solid rgba(255, 255, 255, 0.1);
+                :deep(.el-color-picker__color) {
+                    border: 1px solid #0001;
+                    border-radius: 6px;
+                    overflow: hidden;
                 }
             }
+        }
+        .debug-texture {
+            display: block;
+            width: 100%;
+            max-height: 240px;
+            object-fit: contain;
         }
     }
 </style>

@@ -3,6 +3,7 @@
     <div
         :key="shownRoute.name"
         class="app-container"
+        :data-tool="shownRoute.meta.section === 'tools' ? shownRoute.name : undefined"
         :class="{ 'desktop-tools': shownRoute.meta.section === 'tools' }"
     >
         <!-- 品牌标识与工具页返回入口 -->
@@ -19,7 +20,7 @@
 
             <!-- 品牌和返回键在左侧，分区表盘在导轨右端 -->
             <span class="workshop-track" aria-hidden="true"></span>
-            <DigitalClock :variant="shownRoute.name" />
+            <DigitalClock :variant="shownRoute.name === 'tools' ? 'catalog' : shownRoute.name" />
         </header>
 
         <!-- 当前页面 -->
@@ -260,6 +261,30 @@
                         width: 45px;
                         height: 2px;
                         background: linear-gradient(90deg, transparent, #95efdb);
+                    }
+                }
+                &:has(.clock.catalog) {
+                    --hue: #2361ca;
+                    --header-ink: #182843;
+                    --header-edge: #d7deea;
+                    --header-key: #fff;
+                    height: 64px;
+                    background: #fff;
+                    border-color: #dfe5ee;
+                    .back-link {
+                        min-height: 34px;
+                        border-radius: 7px;
+                    }
+                    .clock {
+                        width: 128px;
+                    }
+                    .workshop-track {
+                        background: none;
+                        border-color: #e4e9f2;
+                        height: 0;
+                        &::after {
+                            background: linear-gradient(90deg, transparent, #4274e8);
+                        }
                     }
                 }
                 &.school-header {

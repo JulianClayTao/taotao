@@ -1,5 +1,5 @@
 <template>
-    <!-- 各展区共用同一个本地时钟，街机目录默认使用计分屏 -->
+    <!-- 各展区共用本地时间，工具目录采用紧凑表盘。 -->
     <button
         v-panel-press
         type="button"
@@ -10,6 +10,12 @@
     >
         <time :datetime="time">
             <StudyClockFace v-if="variant === 'learn'" :time="time" />
+            <span v-else-if="variant === 'catalog'" class="local-time">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 6v6l4 2" /></svg
+                >{{ time }}
+            </span>
             <svg v-else viewBox="0 0 280 78" aria-hidden="true" focusable="false">
                 <!-- 有厚度的卡壳、玻璃内窗与底部金手指 -->
                 <path class="shell" d="M10 2H263L278 17V65L268 75H12L2 65V10Z" />
@@ -143,6 +149,32 @@
             }
         }
 
+        &.catalog {
+            .local-time {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                padding: 7px;
+                border-radius: 7px;
+                background: #f2f5fa;
+                color: #304667;
+                font:
+                    600 16px/1.4 Consolas,
+                    monospace;
+                svg {
+                    width: 17px;
+                    stroke: currentColor;
+                    stroke-width: 1.8;
+                    fill: none;
+                }
+            }
+            &:hover .local-time,
+            &:focus-visible .local-time {
+                color: #215bc1;
+                background: #e3edff;
+            }
+        }
         &:focus-visible {
             outline: 2px solid var(--ui-accent);
             outline-offset: 2px;

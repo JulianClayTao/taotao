@@ -10,7 +10,11 @@
 
     const renderAction = {
         createRenderer() {
-            return new WebGLRenderer({ antialias: true });
+            try {
+                return new WebGLRenderer({ antialias: true });
+            } catch (error) {
+                throw new Error('无法启动 WebGL，请检查浏览器的硬件加速设置。', { cause: error });
+            }
         },
 
         createMaterial(options) {

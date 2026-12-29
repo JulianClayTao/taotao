@@ -1,62 +1,52 @@
 <template>
     <section class="scad-page tool-layout" aria-label="OpenSCAD 查看器">
-        <!-- 左侧编辑面板 -->
+        <!-- 源文件和编译状态 -->
+        <header
+            ><ReturnLink inline /><h2>OpenSCAD 建模</h2><span class="format">.scad</span
+            ><span class="render-status">{{ state.meshInfo || '等待编译' }}</span></header
+        >
+
+        <!-- 编辑器 -->
         <div class="config-panel">
-            <!-- 上传 SCAD -->
-            <div class="panel-block">
-                <div class="workspace-heading"
-                    ><p class="block-label">上传 .scad 文件</p><ReturnLink inline
-                /></div>
-                <el-upload
-                    class="file-upload"
+            <div class="source-bar"
+                ><el-upload
                     drag
                     :auto-upload="false"
                     :show-file-list="false"
                     accept=".scad"
                     @change="fileAction.handleScadUpload"
-                >
-                    <div class="upload-inner">
-                        <el-icon class="upload-icon"><UploadFilled /></el-icon>
-                        <div class="upload-text">
-                            <span v-if="!state.scadFileName">拖拽或点击选择 .scad 文件</span>
-                            <span v-else class="file-name">{{ state.scadFileName }}</span>
-                        </div>
-                    </div>
-                </el-upload>
-            </div>
-
-            <!-- 代码编辑器 -->
-            <div class="panel-block code-block">
-                <p class="block-label">SCAD 代码</p>
-                <div class="editor-wrap">
-                    <el-input
-                        v-model="state.scadCode"
-                        type="textarea"
-                        :rows="16"
-                        placeholder="输入 OpenSCAD 代码..."
-                        class="code-editor"
-                        spellcheck="false"
-                    />
+                    ><div class="upload-inner"
+                        ><el-icon><UploadFilled /></el-icon
+                        >{{ state.scadFileName || '打开或拖入 .scad 脚本' }}</div
+                    >
+                </el-upload></div
+            >
+            <div class="editor-wrap">
+                <textarea
+                    v-model="state.scadCode"
+                    aria-label="OpenSCAD 代码"
+                    placeholder="// 输入 OpenSCAD 代码"
+                    wrap="off"
+                    spellcheck="false"
+                    @keydown.ctrl.enter.prevent="renderAction.compileAndRender"
+                    @scroll="scrollTop = $event.target.scrollTop"
+                ></textarea>
+                <div class="gutter" aria-hidden="true">
+                    <pre
+                        :style="{ transform: 'translateY(-' + (scrollTop % LINE_HEIGHT) + 'px)' }"
+                        >{{ lineNumbers }}</pre>
                 </div>
             </div>
 
             <!-- 示例按钮 -->
-            <div class="panel-block">
-                <div class="example-btns">
-                    <span class="example-label">示例：</span>
-                    <el-button size="small" @click="fileAction.loadExample('cube')"
-                        >立方体</el-button
-                    >
-                    <el-button size="small" @click="fileAction.loadExample('sphere')"
-                        >球体</el-button
-                    >
-                    <el-button size="small" @click="fileAction.loadExample('cylinder')"
-                        >圆柱</el-button
-                    >
-                    <el-button size="small" @click="fileAction.loadExample('combined')"
-                        >组合体</el-button
-                    >
-                </div>
+            <div class="example-btns">
+                <span class="example-label">示例</span>
+                <el-button size="small" @click="fileAction.loadExample('cube')">立方体</el-button>
+                <el-button size="small" @click="fileAction.loadExample('sphere')">球体</el-button>
+                <el-button size="small" @click="fileAction.loadExample('cylinder')">圆柱</el-button>
+                <el-button size="small" @click="fileAction.loadExample('combined')"
+                    >组合体</el-button
+                >
             </div>
 
             <!-- 编译按钮 -->
@@ -66,36 +56,50 @@
                     size="large"
                     class="compile-btn"
                     :loading="state.isCompiling"
-                    :disabled="!state.scadCode.trim() || state.isCompiling"
+                    :disabled="unavailable || !state.scadCode.trim() || state.isCompiling"
                     @click="renderAction.compileAndRender"
                 >
-                    {{ state.isCompiling ? '编译中...' : '编译并渲染' }}
+                    {{ state.isCompiling ? '编译中...' : '编译并渲染  ·  Ctrl + Enter' }}
                 </el-button>
-            </div>
-
-            <!-- 状态信息 -->
-            <div v-if="state.statusMsg" class="panel-block">
-                <div class="status-msg" :class="{ error: state.isError }">{{
-                    state.statusMsg
-                }}</div>
             </div>
         </div>
 
-        <!-- 右侧 3D 预览 -->
+        <!-- 编译反馈和预览 -->
         <div class="preview-panel">
-            <div class="preview-header">
-                <h3>3D 预览</h3>
-                <span v-if="state.meshInfo" class="mesh-info">{{ state.meshInfo }}</span>
-            </div>
+            <div class="preview-header"
+                ><h3>三维预览</h3
+                ><el-button :disabled="!state.meshInfo" @click="preview.controls.reset()"
+                    >重置视角</el-button
+                ></div
+            >
             <div ref="viewerRef" class="viewer-container">
-                <PreviewHint v-if="!state.meshInfo">输入代码或选择示例，然后编译预览。</PreviewHint>
+                <PreviewHint
+                    v-if="!state.meshInfo"
+                    :unavailable="unavailable"
+                    title="从脚本生成模型"
+                    >可以打开本地文件，也可以从左侧选择一段示例。
+                    <template #action
+                        ><el-button
+                            v-if="!state.scadCode.trim()"
+                            type="primary"
+                            @click="fileAction.loadExample('combined')"
+                            >载入组合体示例</el-button
+                        ></template
+                    >
+                </PreviewHint>
             </div>
+            <footer class="view-footer"
+                ><span class="status-msg" role="status" :class="{ error: state.isError }">{{
+                    state.statusMsg || '等待输入代码'
+                }}</span
+                ><span>左键旋转 · 右键平移 · 滚轮缩放</span></footer
+            >
         </div>
     </section>
 </template>
 
 <script setup>
-    import { ref, watch, reactive, onMounted, onBeforeUnmount } from 'vue';
+    import { ref, watch, computed, reactive, onBeforeUnmount } from 'vue';
     import * as THREE from 'three';
     import { ElMessage } from 'element-plus';
     import { UploadFilled } from '@element-plus/icons-vue';
@@ -103,12 +107,14 @@
     import ReturnLink from '@/components/ReturnLink.vue';
     import PreviewHint from '@/components/PreviewHint.vue';
 
-    import { ModelLoader, SceneManager } from '@/utils/threeScene';
+    import { ModelLoader } from '@/utils/threeScene';
     import { runWorker } from '@/services/runWorker';
     import { examples } from '@/config/scadExamples';
     import { unpackGeometry } from '@/utils/geometryPacket';
+    import { useModelPreview } from '@/hooks/useModelPreview';
     import ScadWorker from '@/workers/scadWorker.js?worker';
 
+    const LINE_HEIGHT = 24;
     const state = reactive({
         scadCode: '',
         scadFileName: '',
@@ -118,36 +124,38 @@
         meshInfo: ''
     });
 
-    const viewerRef = ref(null);
-    let sceneCtx = null;
+    const { viewerRef, preview, unavailable } = useModelPreview(0x1c2438);
+    const scrollTop = ref(0);
     let currentMesh = null;
     let job;
     let selectedRead;
 
+    // 只绘制滚动位置附近的行号，大文件也不创建逐行 DOM。
+    const lineNumbers = computed(() => {
+        const first = Math.floor(scrollTop.value / LINE_HEIGHT) + 1;
+        return Array.from(
+            { length: Math.ceil(window.screen.height / LINE_HEIGHT) + 2 },
+            (_, i) => i + first
+        ).join('\n');
+    });
+
     watch(
         () => state.scadCode,
         () => {
+            state.statusMsg = state.scadCode.trim() ? '代码已更改，等待编译' : '';
+            state.isError = false;
             if (!state.isCompiling) return;
             job.abort();
             state.isCompiling = false;
-            state.statusMsg = '';
         },
         { flush: 'sync' }
     );
 
-    onMounted(() => {
-        sceneCtx = SceneManager.create(viewerRef.value);
-        sceneCtx.scene.background = new THREE.Color(0x101e29);
-        window.addEventListener('resize', renderAction.handleResize);
-    });
-
     onBeforeUnmount(() => {
-        window.removeEventListener('resize', renderAction.handleResize);
         job?.abort();
         selectedRead?.abort();
         currentMesh?.geometry.dispose();
         currentMesh?.material.dispose();
-        SceneManager.dispose(sceneCtx);
     });
 
     const fileAction = {
@@ -161,7 +169,7 @@
             selectedRead = reader;
             reader.onload = (e) => {
                 state.scadCode = e.target.result;
-                state.statusMsg = '';
+                state.statusMsg = '已读取脚本，等待编译';
                 state.isError = false;
             };
             reader.readAsText(file);
@@ -171,18 +179,14 @@
             selectedRead?.abort();
             state.scadCode = examples[name] || '';
             state.scadFileName = '';
-            state.statusMsg = '';
+            state.statusMsg = '示例已载入，按 Ctrl + Enter 编译';
             state.isError = false;
         }
     };
 
     const renderAction = {
-        handleResize() {
-            SceneManager.resize(sceneCtx);
-        },
-
         async compileAndRender() {
-            if (!state.scadCode.trim()) return;
+            if (unavailable.value || state.isCompiling || !state.scadCode.trim()) return;
             job?.abort();
             const controller = new AbortController();
             job = controller;
@@ -194,7 +198,7 @@
                 const packet = await runWorker(ScadWorker, state.scadCode, controller.signal);
                 controller.signal.throwIfAborted();
                 renderAction.renderGeometry(unpackGeometry(packet));
-                state.statusMsg = '编译渲染成功！';
+                state.statusMsg = '编译完成';
             } catch (err) {
                 if (controller.signal.aborted) return;
                 console.error(err);
@@ -209,7 +213,7 @@
         renderGeometry(geometry) {
             // 创建材质和网格
             const material = new THREE.MeshStandardMaterial({
-                color: 0x667eea,
+                color: 0xbdc9ff,
                 roughness: 0.4,
                 metalness: 0.1,
                 side: THREE.DoubleSide
@@ -220,16 +224,16 @@
 
             // 清除旧模型
             if (currentMesh) {
-                sceneCtx.scene.remove(currentMesh);
+                preview.value.scene.remove(currentMesh);
                 currentMesh.geometry.dispose();
                 currentMesh.material.dispose();
             }
 
             currentMesh = mesh;
-            sceneCtx.scene.add(mesh);
+            preview.value.scene.add(mesh);
 
             // 自动适配相机
-            ModelLoader.fitCamera(sceneCtx, mesh, 2.2);
+            ModelLoader.fitCamera(preview.value, mesh, 1.6);
 
             // 显示网格信息
             const triCount = geometry.index
@@ -242,132 +246,85 @@
 
 <style lang="scss" scoped>
     .scad-page {
-        display: flex;
-        height: 100%;
-        overflow: hidden;
-    }
-
-    /* ── 左侧面板 ─────────────────────────────────────────── */
-    .config-panel {
-        width: 420px;
-        flex-shrink: 0;
-        border-right: 1px solid #e8ecf0;
-        overflow-y: auto;
-        padding: 32px 24px;
-        background: #fafbfc;
-    }
-
-    .panel-block {
-        margin-bottom: 20px;
-
-        .block-label {
-            font-size: 13px;
-            font-weight: 600;
-            color: #1a1a2e;
-            margin-bottom: 10px;
+        .config-panel {
+            display: flex;
+            flex-direction: column;
         }
-    }
-
-    .file-upload {
-        :deep(.el-upload) {
-            width: 100%;
-        }
-
-        :deep(.el-upload-dragger) {
-            padding: 20px;
-            border-radius: 10px;
-            border-color: #d0d5dd;
-            background: #fff;
-            transition: border-color 0.2s;
-
-            &:hover {
-                border-color: #667eea;
+        .source-bar {
+            padding: 12px 16px;
+            .upload-inner {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 10px;
+                overflow-wrap: anywhere;
+                color: var(--ui-accent);
             }
         }
-    }
-
-    .upload-inner {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-
-        .upload-icon {
-            font-size: 28px;
-            color: #667eea;
-        }
-
-        .upload-text {
-            font-size: 13px;
-            color: #606266;
-
-            .file-name {
-                color: #667eea;
-                font-weight: 500;
-                word-break: break-all;
-            }
-        }
-    }
-
-    .code-block {
         .editor-wrap {
-            border-radius: 8px;
-            overflow: hidden;
-            border: 1px solid #e8ecf0;
-        }
-
-        :deep(.el-textarea__inner) {
-            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
-            font-size: 13px;
-            line-height: 1.6;
-            border: none;
-            border-radius: 0;
-            background: #1e1e2e;
-            color: #cdd6f4;
-            resize: none;
-
-            &:focus {
-                box-shadow: none;
+            position: relative;
+            flex: 1;
+            min-height: 160px;
+            background: var(--ui-base);
+            textarea,
+            .gutter pre {
+                font: 14px/24px var(--arcade-mono);
+                padding-block: 16px;
             }
-
-            &::placeholder {
-                color: #585b70;
+            textarea {
+                display: block;
+                position: absolute;
+                inset: 0 0 0 58px;
+                width: calc(100% - 58px);
+                height: 100%;
+                background: none;
+                color: #d5e7ff;
+                tab-size: 4;
+                resize: none;
+                padding-inline: 14px;
+                border: 1px solid transparent;
+                &:focus {
+                    outline: none;
+                    border-color: var(--ui-accent);
+                }
+                &::placeholder {
+                    color: #94a3bd;
+                }
+            }
+            .gutter {
+                position: absolute;
+                inset: 1px auto 1px 0;
+                width: 58px;
+                padding-right: 12px;
+                border-right: 1px solid var(--ui-line);
+                overflow: hidden;
+                pointer-events: none;
+                text-align: right;
+                color: #8394af;
+                pre {
+                    font-size: 12px;
+                }
             }
         }
-    }
-
-    .example-btns {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-
-        .example-label {
-            font-size: 12px;
-            color: #8c8c8c;
+        .example-btns {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin: 18px 12px 0;
+            justify-content: center;
+            .el-button {
+                margin: 0;
+            }
+            .example-label {
+                font-size: 12px;
+                color: var(--ui-muted);
+            }
         }
-    }
-
-    .compile-btn {
-        width: 100%;
-        height: 44px;
-        border-radius: 10px;
-        font-size: 15px;
-        font-weight: 600;
-    }
-
-    .status-msg {
-        padding: 12px 16px;
-        border-radius: 8px;
-        font-size: 13px;
-        background: #f0f9eb;
-        color: #67c23a;
-        border: 1px solid #e1f3d8;
-
-        &.error {
-            background: #fef0f0;
-            color: #f56c6c;
-            border-color: #fde2e2;
+        .status-msg {
+            max-height: 18vh;
+            overflow: auto;
+            white-space: pre-wrap;
         }
     }
 </style>

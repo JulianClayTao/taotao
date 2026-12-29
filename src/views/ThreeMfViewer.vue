@@ -13,7 +13,7 @@
                 <header class="view-bar">
                     <div class="workspace-heading"
                         ><ReturnLink inline /><h2
-                            ><el-icon><Monitor /></el-icon>三维视图</h2
+                            ><el-icon><Monitor /></el-icon>3MF 模型查看器</h2
                         ></div
                     >
                     <div class="view-controls">
@@ -24,13 +24,29 @@
                             @click="viewAction.toggleGrid"
                             ><el-icon><Grid /></el-icon>网格</button
                         >
-                        <button type="button" :disabled="state.unavailable" @click="viewAction.fit"
+                        <button
+                            type="button"
+                            :disabled="state.unavailable"
+                            @click="viewAction.fit()"
                             ><el-icon><Aim /></el-icon>重置视角</button
                         >
                     </div>
                 </header>
                 <div class="stage" :aria-busy="state.busy">
                     <div ref="viewport" class="canvas"></div>
+                    <div
+                        v-if="!state.unavailable"
+                        class="directions"
+                        role="group"
+                        aria-label="标准视角"
+                    >
+                        <button
+                            v-for="(direction, label) in DIRECTIONS"
+                            :key="label"
+                            @click="viewAction.fit(direction)"
+                            >{{ label }}</button
+                        >
+                    </div>
                     <div class="specimen" v-if="!state.file && !state.busy && !state.unavailable">
                         <span class="sample-mark"></span>示例模型 <b>环面结</b>
                     </div>
@@ -47,7 +63,10 @@
                     >
                 </div>
                 <footer class="view-footer"
-                    ><span>拖动旋转 · 滚轮或双指缩放</span><span>单位 <b>mm</b></span></footer
+                    ><span>拖动旋转 · 滚轮或双指缩放</span
+                    ><span v-if="state.file"
+                        >包围盒 · <b>{{ state.dimensions }} mm</b></span
+                    ></footer
                 >
             </section>
 
@@ -90,7 +109,9 @@
     import { ThreeMfLoader } from '@/utils/threeMf/ThreeMfLoader';
     import { createSampleKnot } from '@/utils/threeMf/preview/sampleKnot';
 
+    const DIRECTIONS = { 正视: [0, 0, 1], 俯视: [0, 1, 0], 侧视: [1, 0, 0] };
     const state = reactive({
+        dimensions: '',
         file: null,
         busy: false,
         failed: false,
@@ -106,7 +127,7 @@
     const picker = ref(null);
     const viewport = ref(null);
     let ctx;
-    let observer;
+
     let session;
     let loading;
     let plate;
@@ -116,30 +137,28 @@
     onMounted(() => {
         try {
             ctx = SceneManager.create(viewport.value);
-            ctx.scene.background.set(0x101e29);
+            ctx.scene.background.set(0xedeff3);
             ctx.scene.add(new HemisphereLight(0xffffff, 0xd9d9dd, 1.35));
             plate = new Mesh(
                 new BoxGeometry(1, 1, 1),
                 new MeshStandardMaterial({
-                    color: 0x203745,
+                    color: 0xc5c9d5,
                     roughness: 1,
                     polygonOffset: true,
                     polygonOffsetFactor: 1,
                     polygonOffsetUnits: 1
                 })
             );
-            grid = new GridHelper(1, 24, 0x58878c, 0x36545e);
+            grid = new GridHelper(1, 24, 0xbd7664, 0x9199ab);
             grid.position.y = 0.5;
             plate.add(grid);
             ctx.scene.add(plate);
             sample = createSampleKnot();
             ctx.scene.add(sample);
             viewAction.fit();
-            observer = new ResizeObserver(() => {
-                SceneManager.resize(ctx);
+            ctx.onResize = () => {
                 if (sample) viewAction.fit();
-            });
-            observer.observe(viewport.value);
+            };
         } catch {
             state.unavailable = true;
             state.failed = true;
@@ -149,7 +168,7 @@
 
     onBeforeUnmount(() => {
         fileAction.cancel();
-        observer?.disconnect();
+
         session?.dispose();
         session = null;
         viewAction.clearSample();
@@ -173,10 +192,15 @@
         toggleGrid() {
             state.showGrid = !state.showGrid;
             grid.visible = state.showGrid;
+            ctx.invalidate();
         },
 
         placePlate(bounds) {
             const size = bounds.getSize(new Vector3());
+            state.dimensions = size
+                .toArray()
+                .map((value) => value.toFixed(2))
+                .join(' × ');
             const center = bounds.getCenter(new Vector3());
             const side = 1.35 * Math.max(size.x, size.z, size.y * 0.35, 0.001);
             const thickness = side * 0.009;
@@ -184,7 +208,7 @@
             plate.position.set(center.x, bounds.min.y - thickness / 2, center.z);
         },
 
-        fit() {
+        fit(direction = [0.8, 0.48, 1]) {
             const model = session?.model ?? sample;
             if (!model) return;
             const bounds = new Box3().setFromObject(model, model === sample);
@@ -199,9 +223,10 @@
             ctx.camera.updateProjectionMatrix();
             ctx.camera.position
                 .copy(sphere.center)
-                .addScaledVector(new Vector3(0.8, 0.48, 1).normalize(), distance);
+                .addScaledVector(new Vector3(...direction).normalize(), distance);
             ctx.controls.target.copy(sphere.center);
             ctx.controls.update();
+            ctx.invalidate();
         }
     };
 
@@ -260,7 +285,7 @@
                 ctx.scene.add(session.model);
                 viewAction.fit();
 
-                // 场景的渲染循环已在运行，等新模型提交首帧后再撤下遮罩。
+                // fit 已排入下一帧，等新模型提交后再撤下遮罩。
                 state.message = '正在渲染 ' + file.name + '…';
                 await new Promise((resolve) => requestAnimationFrame(resolve));
                 if (controller.signal.aborted) return;
@@ -310,14 +335,14 @@
 <style scoped lang="scss">
     .model-studio {
         height: 100%;
-        padding: 10px 12px;
+        padding: 14px;
         .studio-layout {
             height: 100%;
             display: grid;
             grid-template-rows: minmax(0, 1fr);
-            grid-template-columns: clamp(234px, 18vw, 268px) minmax(0, 1fr);
+            grid-template-columns: clamp(260px, 21vw, 340px) minmax(0, 1fr);
             grid-template-areas: 'inspector preview';
-            gap: 10px;
+            gap: 14px;
             > .inspector {
                 grid-area: inspector;
             }
@@ -340,13 +365,13 @@
                 gap: 8px;
             }
             .view-bar {
-                padding: 9px 14px;
+                padding: 12px 16px;
                 border-bottom: 1px solid var(--ui-line);
                 h2 {
                     display: flex;
                     align-items: center;
                     gap: 8px;
-                    font-size: 14px;
+                    font-size: 16px;
                     .el-icon {
                         color: var(--ui-accent);
                     }
@@ -365,7 +390,7 @@
                         color: var(--ui-muted);
                         background: transparent;
                         font: inherit;
-                        font-size: 12px;
+                        font-size: 14px;
                         cursor: pointer;
                         &[aria-pressed='true'] {
                             color: var(--ui-accent);
@@ -387,6 +412,28 @@
                 .canvas {
                     position: absolute;
                     inset: 0;
+                }
+                .directions {
+                    position: absolute;
+                    right: 16px;
+                    top: 16px;
+                    display: flex;
+                    gap: 3px;
+                    background: #ffffffed;
+                    padding: 4px;
+                    border-radius: 9px;
+                    box-shadow: 0 2px 6px #26384714;
+                    button {
+                        background: none;
+                        border: none;
+                        color: var(--ui-text);
+                        padding: 7px 11px;
+                        border-radius: 6px;
+                        &:hover {
+                            color: var(--ui-accent);
+                            background: var(--ui-selected);
+                        }
+                    }
                 }
                 .specimen {
                     position: absolute;
@@ -421,7 +468,7 @@
                     padding: 20px;
                     text-align: center;
                     overflow-wrap: anywhere;
-                    background: #08131eed;
+                    background: #f8f9fcef;
                     .el-icon {
                         font-size: 32px;
                         color: var(--ui-accent);

@@ -2,8 +2,10 @@
     <section class="comparison" aria-label="原片同步对照">
         <!-- 两种布局始终共用同一播放器和画布，切换时保留播放位置。 -->
         <div class="compare-bar">
-            <h2>原片对照</h2>
-            <button :aria-pressed="overlay" @click="overlay = !overlay">叠合对照</button>
+            <h2>{{ overlay ? '拖动分界线对照' : '同步预览' }}</h2>
+            <button :aria-pressed="overlay" @click="overlay = !overlay">{{
+                overlay ? '恢复并排' : '叠合对照'
+            }}</button>
         </div>
         <div class="screens" :class="{ overlay }" :style="{ '--split': split + '%' }">
             <div class="screen reference">
@@ -51,6 +53,11 @@
             <button :disabled="videoFailed" @click="playAction.toggle">{{
                 playing ? '暂停' : '播放'
             }}</button>
+            <button :disabled="seconds <= 0" @click="playAction.step(-1)">上一帧</button
+            ><button :disabled="Math.round(seconds * 30) >= lastFrame" @click="playAction.step(1)"
+                >下一帧</button
+            >
+            <output>第 {{ Math.round(seconds * 30) + 1 }} 帧</output>
             <input
                 type="range"
                 min="0"
@@ -58,7 +65,7 @@
                 step="1"
                 :value="Math.round(seconds * 30)"
                 aria-label="对照时间轴"
-                @input="playAction.seek"
+                @input="playAction.seek(Number($event.target.value))"
             />
             <output>{{ seconds.toFixed(2) }} / {{ (lastFrame / 30).toFixed(2) }} s</output>
         </div>
@@ -146,8 +153,13 @@
             }
         },
 
-        seek(event) {
-            const time = Number(event.target.value) / 30;
+        step(offset) {
+            video.value.pause();
+            playAction.seek(Math.round(seconds.value * 30) + offset);
+        },
+
+        seek(index) {
+            const time = Math.max(0, Math.min(lastFrame.value, index)) / 30;
             if (!videoFailed.value && video.value.readyState) video.value.currentTime = time;
             renderAction.draw(time);
         },
@@ -178,7 +190,11 @@
         width: min(1320px, 100%);
         min-height: 100%;
         margin: auto;
-        padding: clamp(18px, 4vw, 52px);
+        padding: 24px 32px;
+        &:has(.overlay) {
+            max-width: calc((100vh - 255px) * 2.4 + 64px);
+            min-width: 820px;
+        }
         button {
             color: var(--ui-text);
             background: var(--ui-panel);
@@ -207,7 +223,20 @@
             }
         }
         .transport {
-            flex-wrap: wrap;
+            padding: 14px;
+            background: var(--ui-panel);
+            border: 1px solid var(--ui-line);
+            border-radius: 10px;
+            button {
+                background: var(--ui-raised);
+                &:first-child {
+                    background: var(--ui-accent);
+                    color: var(--ui-on-accent);
+                }
+                &:disabled {
+                    opacity: 0.48;
+                }
+            }
             input {
                 flex: 1;
                 min-width: 90px;
@@ -225,7 +254,8 @@
             .screen {
                 position: relative;
                 overflow: hidden;
-                aspect-ratio: 12 / 5;
+                aspect-ratio: 12/5;
+                border-radius: 10px;
                 background: #030303;
                 video,
                 canvas {
@@ -237,7 +267,10 @@
                     position: absolute;
                     left: 12px;
                     bottom: 10px;
-                    color: #c4d0d9;
+                    color: #fff;
+                    background: #101421aa;
+                    padding: 5px 9px;
+                    border-radius: 5px;
                     font-size: 12px;
                 }
                 p {
@@ -261,7 +294,7 @@
                     position: absolute;
                     inset: 0 auto 0 var(--split);
                     width: 1px;
-                    background: #c2ede8;
+                    background: var(--ui-accent);
                     b {
                         position: absolute;
                         top: 50%;
@@ -269,7 +302,7 @@
                         border-radius: 16px;
                         padding: 3px 7px;
                         white-space: nowrap;
-                        background: #c2ede8;
+                        background: var(--ui-accent);
                         color: #102322;
                     }
                 }

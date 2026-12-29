@@ -15,7 +15,7 @@
             @webglcontextlost.prevent="renderAction.lost"
             @webglcontextrestored="renderAction.restore"
         ></canvas>
-        <slot />
+        <slot :interactive="ready && !reduced" />
     </div>
 </template>
 
@@ -24,11 +24,12 @@
 
     import { createGlowScene } from '@/services/glowScene';
 
-    const props = defineProps({ warm: Boolean });
+    const props = defineProps({ warm: Boolean, drift: Boolean });
     const surface = ref(null);
     const canvas = ref(null);
     const ready = ref(false);
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const reduced = ref(motion.matches);
     let scene;
     let observer;
     let frame = 0;
@@ -47,6 +48,10 @@
         () => renderAction.draw()
     );
 
+    watch(
+        () => props.drift,
+        () => renderAction.resume()
+    );
     onMounted(() => {
         try {
             scene = createGlowScene(canvas.value, true);
@@ -77,11 +82,13 @@
             const rect = surface.value.getBoundingClientRect();
             targetX = (event.clientX - rect.left) / rect.width - 0.5;
             targetY = (event.clientY - rect.top) / rect.height - 0.5;
+            renderAction.schedule();
         },
 
         center() {
             targetX = 0;
             targetY = 0;
+            renderAction.schedule();
         },
 
         ripple(event) {
@@ -91,6 +98,7 @@
             waveX = (event.clientX - rect.left) / rect.width;
             waveY = (event.clientY - rect.top) / rect.height;
             waveStart = seconds;
+            renderAction.schedule();
         }
     };
 
@@ -106,7 +114,13 @@
             scene.draw(seconds);
         },
 
+        schedule() {
+            if (frame || motion.matches || !ready.value || document.hidden) return;
+            frame = requestAnimationFrame(renderAction.tick);
+        },
+
         tick(now) {
+            frame = 0;
             const elapsed = (now - previous) / 1000;
             if (elapsed >= 1 / 30) {
                 const step = Math.min(elapsed, 0.1);
@@ -117,11 +131,15 @@
                 y += (targetY - y) * easing;
                 renderAction.draw();
             }
-            frame = requestAnimationFrame(renderAction.tick);
+            // 静止时仅保留上一帧，光波与指针惯性结束即停止调度。
+            const moving = Math.abs(x - targetX) + Math.abs(y - targetY) > 0.0005;
+            if (props.drift || moving || seconds - waveStart < 3.5) renderAction.schedule();
         },
 
         resume() {
             cancelAnimationFrame(frame);
+            frame = 0;
+            reduced.value = motion.matches;
             if (!ready.value || document.hidden) return;
             if (motion.matches) {
                 x = y = 0;
@@ -131,7 +149,7 @@
                 return;
             }
             previous = performance.now();
-            frame = requestAnimationFrame(renderAction.tick);
+            renderAction.schedule();
         },
 
         lost() {

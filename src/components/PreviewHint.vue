@@ -1,23 +1,28 @@
 <template>
-    <!-- 工具封面和生成首个预览所需的操作 -->
+    <!-- 空视口的静态样件与工具库使用同一造型，按钮直接打开文件或加载示例。 -->
     <div class="preview-hint">
-        <ToolArtwork v-if="tool" :tool="tool" eager />
-        <p><slot /></p>
+        <template v-if="unavailable"
+            ><strong role="alert">当前浏览器无法启动 WebGL</strong
+            ><p>请检查硬件加速设置或更换浏览器。</p></template
+        >
+        <template v-else
+            ><ModelSpecimen v-if="tool" :kind="tool.specimen" /> <strong>{{ title }}</strong
+            ><p><slot /></p><slot name="action"
+        /></template>
     </div>
 </template>
-
 <script setup>
     import { computed } from 'vue';
     import { useRoute } from 'vue-router';
 
-    import ToolArtwork from './ToolArtwork.vue';
+    import ModelSpecimen from './ModelSpecimen.vue';
 
     import { tools } from '@/config/tools';
 
+    defineProps({ title: { type: String, required: true }, unavailable: Boolean });
     const route = useRoute();
     const tool = computed(() => tools.find((item) => item.path === route.path));
 </script>
-
 <style scoped lang="scss">
     .preview-hint {
         position: absolute;
@@ -25,22 +30,28 @@
         display: grid;
         align-content: center;
         justify-items: center;
-        gap: 14px;
-        padding: 18px;
-        pointer-events: none;
-        background: radial-gradient(ellipse at center, #19303b, transparent 62%);
-
-        .artwork {
-            width: 104px;
-            height: 80px;
-            border: 1px solid var(--ui-line);
-            border-radius: 8px;
+        gap: 12px;
+        overflow: auto;
+        z-index: 1;
+        color: var(--ui-text);
+        text-align: center;
+        padding: 12px;
+        background:
+            radial-gradient(circle at center, var(--ui-panel), transparent 65%),
+            radial-gradient(var(--ui-line) 0.9px, transparent 1px) center/20px 20px,
+            var(--ui-base);
+        .specimen {
+            width: clamp(210px, 24vw, 350px);
+            height: clamp(115px, 26vh, 265px);
         }
-
+        strong {
+            font-size: clamp(20px, 1.6vw, 26px);
+        }
         p {
             color: var(--ui-muted);
-            font-size: var(--card-copy-size);
-            text-align: center;
+            font-size: 14px;
+            line-height: 1.65;
+            margin-bottom: 8px;
         }
     }
 </style>

@@ -2,7 +2,7 @@
     <div class="preview-page">
         <!-- 返回目录与预览模式 -->
         <header class="view-bar">
-            <ReturnLink inline />
+            <ReturnLink inline /><h2>柔光渲染对照</h2>
             <nav aria-label="预览模式">
                 <button
                     v-for="item in VIEWS"
@@ -16,10 +16,20 @@
         </header>
 
         <!-- 在实际标题和可点击控件后方查看背景的可读性与交互。 -->
-        <GlowBackdrop v-if="mode === 'interactive'" class="hero" :warm="warm">
+        <GlowBackdrop
+            v-if="mode === 'interactive'"
+            class="hero"
+            :warm="warm"
+            :drift="drift"
+            v-slot="{ interactive }"
+        >
             <div class="hero-copy">
-                <h1>交互流光</h1>
-                <p>移动鼠标牵引光带，点按空白处泛起光波。</p>
+                <h1>{{ warm ? '珊瑚暮光' : '海岸极光' }}</h1>
+                <p>{{
+                    interactive
+                        ? '移动鼠标牵引光带，点击画面泛起光波。'
+                        : '静态预览 · 可切换背景配色'
+                }}</p>
             </div>
             <fieldset class="palette">
                 <legend>背景配色</legend>
@@ -31,7 +41,10 @@
                 >
                     <i :class="{ coral: tone.warm }" aria-hidden="true"></i>{{ tone.label }}
                 </button>
-            </fieldset>
+                <button v-if="interactive" :aria-pressed="drift" @click="drift = !drift">{{
+                    drift ? '停止流动' : '自动流动'
+                }}</button></fieldset
+            >
         </GlowBackdrop>
         <div v-else class="review"><GlowComparison /></div>
     </div>
@@ -54,6 +67,7 @@
     ];
     const mode = ref('interactive');
     const warm = ref(false);
+    const drift = ref(false);
 </script>
 
 <style scoped lang="scss">
@@ -67,9 +81,12 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            justify-content: space-between;
+            h2 {
+                font-size: 17px;
+                margin-right: auto;
+            }
             gap: 12px;
-            padding: 12px var(--catalog-gutter);
+            padding: 10px 18px;
             background: var(--ui-panel);
             border-bottom: 1px solid var(--ui-line);
             nav {
@@ -94,6 +111,8 @@
         }
         .hero {
             flex: 1 0 auto;
+            margin: 18px;
+            border-radius: 14px;
             min-height: 340px;
             display: grid;
             grid-template-rows: 1fr auto;
@@ -111,10 +130,10 @@
             }
             .hero-copy {
                 align-self: start;
-                margin-top: clamp(44px, 11vh, 140px);
+                margin-top: clamp(36px, 14vh, 170px);
                 text-align: center;
                 h1 {
-                    font-size: clamp(44px, 6vw, 92px);
+                    font-size: clamp(48px, 5vw, 86px);
                     line-height: 1.2;
                     letter-spacing: 0.1em;
                     text-indent: 0.1em;
@@ -156,12 +175,12 @@
                     cursor: pointer;
                     &[aria-pressed='true'] {
                         color: var(--ui-text);
-                        border-color: #47615e;
-                        background: #223331;
+                        border-color: var(--ui-accent);
+                        background: var(--ui-selected);
                     }
                     i {
-                        width: 18px;
-                        height: 12px;
+                        width: 32px;
+                        height: 22px;
                         border-radius: 8px;
                         background: linear-gradient(110deg, #81c880, #4489ae);
                         &.coral {
@@ -173,6 +192,8 @@
         }
         .review {
             flex: 1;
+            min-height: 0;
+            overflow: auto;
         }
         button:focus-visible {
             outline: 2px solid var(--ui-accent);

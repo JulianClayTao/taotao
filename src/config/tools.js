@@ -37,17 +37,17 @@ export const tools = [
     },
     {
         name: '3MF 模型查看器',
-        description: '预览多色 3MF 模型，导出模型或保存完整切片工程。',
+        description: '检查 3MF 或 STL，生成针织模型或保存切片工程。',
         path: '/3mf-viewer',
         routeName: 'ThreeMfViewer',
         specimen: 'vase',
         component: () => import('@/views/ThreeMfViewer.vue'),
         category: '模型查看',
-        format: '3MF'
+        format: '3MF · STL'
     },
     {
         name: 'OpenSCAD 查看器',
-        description: '编写或上传脚本，实时编译并预览 3D 模型。',
+        description: '从示例、脚本或本地文件编译几何模型。',
         path: '/scad-viewer',
         routeName: 'ScadViewer',
         specimen: 'gear',
@@ -56,31 +56,32 @@ export const tools = [
         format: 'SCAD'
     },
     {
-        name: '3D 模型编辑器 · WebGL',
-        description: '在 WebGL 视口中导入、移动、旋转和缩放模型。',
+        name: '模型编辑器 · WebGL',
+        description: '移动、旋转或缩放场景对象，导出 GLB。',
         path: '/model-editor/webgl',
         routeName: 'WebglEditor',
         specimen: 'mesh',
         component: () => import('@/views/WebglEditor.vue'),
         category: '模型处理',
-        format: 'STL · GLB · GLTF · OBJ · 3MF · FBX'
+        format: 'GLB · STL · OBJ · 3MF · FBX · GLTF'
     },
     {
-        name: '3D 模型编辑器 · WebGPU',
-        description: '使用支持 WebGPU 的设备导入和编辑模型。',
+        name: '模型编辑器 · WebGPU',
+        description: '在支持 WebGPU 的浏览器中编辑三维场景。',
         path: '/model-editor/webgpu',
         routeName: 'WebgpuEditor',
         specimen: 'twist',
         component: () => import('@/views/WebgpuEditor.vue'),
         category: '模型处理',
-        format: 'STL · GLB · GLTF · OBJ · 3MF · FBX'
+        format: 'GLB · STL · OBJ · 3MF · FBX · GLTF'
     },
     {
         name: '柔光渲染对照',
-        description: '同步查看原视频与 Three.js 实时光晕，拖动分界线比较细节。',
+        description: '体验交互光带，逐帧对照原视频与实时光晕。',
         path: '/glow-preview',
         routeName: 'GlowPreview',
-        specimen: 'palette',
+        specimen: 'glow',
+        format: 'Three.js',
         component: () => import('@/views/GlowPreview.vue'),
         category: '渲染实验'
     },

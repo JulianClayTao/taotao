@@ -33,6 +33,9 @@
     );
     onMounted(() => {
         const card = canvas.value.closest('.model-item');
+        observer = new ResizeObserver(renderAction.paint);
+        observer.observe(canvas.value);
+        if (!card) return;
         events = new AbortController();
         const options = { signal: events.signal };
         motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,11 +45,9 @@
         card.addEventListener('pointerleave', previewAction.leave, options);
         card.addEventListener('focus', previewAction.focus, options);
         card.addEventListener('blur', previewAction.leave, options);
-        observer = new ResizeObserver(renderAction.paint);
-        observer.observe(canvas.value);
     });
     onBeforeUnmount(() => {
-        events.abort();
+        events?.abort();
         observer.disconnect();
         cancelAnimationFrame(frame);
     });
@@ -117,15 +118,16 @@
         position: relative;
         overflow: hidden;
         isolation: isolate;
-        background: radial-gradient(ellipse at 52% 58%, #283d48, #15252e 67%, #14212a);
+        color: var(--tone, var(--ui-accent));
         &::before {
             content: '';
             position: absolute;
             inset: 36% -40% -80%;
+            opacity: 0.11;
             transform: perspective(220px) rotateX(53deg);
             background:
-                linear-gradient(#7399a528 1px, transparent 1px),
-                linear-gradient(90deg, #7399a528 1px, transparent 1px);
+                linear-gradient(currentColor 1px, transparent 1px),
+                linear-gradient(90deg, currentColor 1px, transparent 1px);
             background-size: 23px 23px;
             mask-image: linear-gradient(transparent, black 40%);
         }
@@ -142,9 +144,9 @@
             left: 16px;
             width: 13px;
             height: 12px;
-            border-left: 1px solid #91b8c7;
+            border-left: 1px solid #71809a;
             transform: skewY(-25deg);
-            border-bottom: 1px solid #84c4b6;
+            border-bottom: 1px solid #498d83;
             &::after {
                 content: '';
                 position: absolute;

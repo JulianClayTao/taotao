@@ -1,5 +1,5 @@
 const TAU = Math.PI * 2;
-const palette = ['#86d9d0', '#a4b9ef', '#d6a3d3', '#edba83', '#a9ceac'];
+const palette = ['#3dd7bc', '#5376fc', '#ec66ae', '#ffad43', '#ff815f'];
 
 function ring(radius, y, count, twist = 0) {
     return Array.from({ length: count }, (_, i) => {
@@ -41,20 +41,20 @@ export function createSpecimen(kind) {
     } else if (kind === 'facets') {
         const girdle = ring(1.06, 0.1, 8, 0.18),
             table = ring(0.57, 0.67, 8, 0.45);
-        const blues = ['#89a3da', '#77c0db', '#9aa6e4', '#a5cfdd'];
+        const blues = ['#27bfad', '#168f95', '#42e6c3', '#7ee8ed'];
         surface(faces, ring(0.025, -0.96, 8, 0.18), girdle, (i) => blues[i % 4]);
         surface(faces, girdle, table, (i) => blues[(i + 1) % 4], true);
-        faces.push([table, '#bddef1']);
+        faces.push([table, '#a1ffed']);
     } else if (kind === 'vase') {
         let previous;
         for (let row = 0; row <= 20; row++) {
             const u = row / 20;
             const radius = 0.39 + 0.42 * Math.sin(u * Math.PI) ** 2 + 0.13 * Math.cos(u * TAU);
             const current = ring(radius, 2 * u - 1, 20, u * 0.7);
-            if (previous) surface(faces, previous, current, row % 4 === 0 ? '#eac7b2' : '#d69f8b');
+            if (previous) surface(faces, previous, current, row % 4 === 0 ? '#ffa789' : '#ff7155');
             previous = current;
         }
-        surface(faces, previous, ring(0.41, 0.96, 20, 0.7), '#eed4c2');
+        surface(faces, previous, ring(0.41, 0.96, 20, 0.7), '#ffcdbe');
     } else if (kind === 'gear') {
         const n = 48;
         const crown = (y) =>
@@ -65,9 +65,9 @@ export function createSpecimen(kind) {
         const top = crown(0.29),
             bottom = crown(-0.29),
             bore = ring(0.38, 0.29, n);
-        surface(faces, bottom, top, '#86b7b6');
-        surface(faces, top, bore, '#c1ddd1');
-        surface(faces, bore, ring(0.38, -0.29, n), '#5d9196');
+        surface(faces, bottom, top, '#515ad6');
+        surface(faces, top, bore, '#959cff');
+        surface(faces, bore, ring(0.38, -0.29, n), '#31377d');
     } else if (kind === 'mesh' || kind === 'twist') {
         // 管面绕主环逐段连接，抬起一侧以展示孔洞和线框。
         const tube = (i) =>
@@ -85,7 +85,7 @@ export function createSpecimen(kind) {
                 faces,
                 tube(i),
                 tube(i + 1),
-                kind === 'mesh' ? '#81bfb5' : '#a9a7dd',
+                kind === 'mesh' ? '#247ded' : '#a56aff',
                 kind === 'mesh'
             );
     } else {
@@ -93,8 +93,8 @@ export function createSpecimen(kind) {
         for (let i = 0; i < levels; i++) {
             const y = levels === 1 ? -0.57 : i * 0.44 - 0.73;
             const top = ring(1.04, levels === 1 ? 0.57 : y + 0.16, 4, 0.21);
-            surface(faces, ring(1.04, y, 4, 0.21), top, '#4d8897');
-            faces.push([top, ['#75aaa8', '#84b6c3', '#9acac8', '#b4d9c6'][i]]);
+            surface(faces, ring(1.04, y, 4, 0.21), top, '#bb5f25');
+            faces.push([top, ['#ff8d3d', '#ff9853', '#ffb665', '#ffd295'][i]]);
         }
     }
     return faces;
@@ -116,7 +116,7 @@ export function drawSpecimen(canvas, faces, kind, yaw, pitch, scan) {
     ctx.translate(w * 0.5, h * 0.52);
     ctx.scale(size, size);
     const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    shadow.addColorStop(0, '#01090da8');
+    shadow.addColorStop(0, '#20365855');
     shadow.addColorStop(1, '#01090d00');
     ctx.save();
     ctx.translate(0, 0.86);
@@ -126,12 +126,13 @@ export function drawSpecimen(canvas, faces, kind, yaw, pitch, scan) {
     ctx.restore();
     ctx.beginPath();
     ctx.ellipse(0, 0.91, 1.16, 0.19, 0, 0, TAU);
-    ctx.strokeStyle = '#82c7bd52';
+    ctx.strokeStyle = '#5a749c44';
     ctx.lineWidth = 0.8 / size;
     ctx.stroke();
 
-    const sinYaw = Math.sin(0.5 + yaw);
-    const cosYaw = Math.cos(0.5 + yaw);
+    const turn = (kind === 'layers' ? 0.03 : 0.5) + yaw;
+    const sinYaw = Math.sin(turn);
+    const cosYaw = Math.cos(turn);
     const sinPitch = Math.sin(0.43 + pitch);
     const cosPitch = Math.cos(0.43 + pitch);
     const polygons = faces
@@ -170,7 +171,7 @@ export function drawSpecimen(canvas, faces, kind, yaw, pitch, scan) {
         ctx.fill();
         ctx.fillStyle = 'rgba(8,25,43,' + Math.max(0, 0.29 - 0.28 * light) + ')';
         ctx.fill();
-        ctx.strokeStyle = kind === 'mesh' ? '#b6ead48c' : '#22384d48';
+        ctx.strokeStyle = kind === 'mesh' ? '#caf3ff91' : '#2430511f';
         ctx.lineWidth = 0.65 / size;
         ctx.stroke();
         if (scan !== null) drawSection(ctx, vertices, points, scan, size);

@@ -76,8 +76,7 @@
 
     import ImportProgress from './ImportProgress.vue';
 
-    import { SceneManager } from '@/utils/threeScene';
-    import { fitEditorCamera } from '@/services/editor/viewport';
+    import { ModelLoader, SceneManager } from '@/utils/threeScene';
     import { MODEL_FILE, importModel } from '@/services/editor/importModel';
 
     const props = defineProps({
@@ -101,7 +100,6 @@
     const lifetime = new AbortController();
     let request;
     let ctx;
-    let observer;
     let assets = [];
     const emit = defineEmits(['close', 'confirm']);
 
@@ -115,9 +113,7 @@
                 return;
             }
             ctx = SceneManager.create(canvas.value, renderer);
-            ctx.scene.background.set(0x10212b);
-            observer = new ResizeObserver(() => SceneManager.resize(ctx));
-            observer.observe(canvas.value);
+            ctx.scene.background.set(renderer.isWebGPURenderer ? 0x191929 : 0x202938);
             state.ready = true;
             if (props.initialFiles.length) await fileAction.read(props.initialFiles);
         } catch (error) {
@@ -128,7 +124,6 @@
     onBeforeUnmount(() => {
         lifetime.abort();
         request?.abort();
-        observer?.disconnect();
         previewAction.clear();
         SceneManager.dispose(ctx);
         ctx?.renderer.forceContextLoss?.();
@@ -140,7 +135,7 @@
             if (ctx.model) ctx.model.removeFromParent();
             ctx.model = assets[state.active].root;
             ctx.scene.add(ctx.model);
-            fitEditorCamera(ctx, ctx.model);
+            ModelLoader.fitCamera(ctx, ctx.model, 1.65);
         },
         clear() {
             if (ctx?.model) {
@@ -213,11 +208,11 @@
 <style scoped lang="scss">
     .import-dialog {
         margin: auto;
-        width: min(540px, calc(100% - 24px));
+        width: min(680px, calc(100% - 24px));
         max-height: calc(100dvh - 24px);
         padding: 0;
         overflow: auto;
-        border: 1px solid #45636b;
+        border: 1px solid var(--ui-line);
         border-radius: 13px;
         background: var(--ui-panel);
         color: var(--ui-text);
@@ -273,9 +268,9 @@
             }
         }
         .preview {
-            height: clamp(180px, 35vh, 320px);
+            height: clamp(180px, 44vh, 480px);
             position: relative;
-            background: #10212b;
+            background: var(--ui-base);
             .canvas {
                 position: absolute;
                 inset: 0;

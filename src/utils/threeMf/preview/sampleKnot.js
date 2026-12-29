@@ -14,7 +14,7 @@ export function createSampleKnot() {
     const sample = new Mesh(
         surface,
         new MeshStandardMaterial({
-            color: 0x16616a,
+            color: 0xe15d37,
             roughness: 0.65,
             polygonOffset: true,
             polygonOffsetFactor: 1,
@@ -31,7 +31,7 @@ export function createSampleKnot() {
     }
     const lattice = surface.clone();
     lattice.setIndex(edges);
-    sample.add(new LineSegments(lattice, new LineBasicMaterial({ color: 0x88f6da })));
+    sample.add(new LineSegments(lattice, new LineBasicMaterial({ color: 0xffc8a3 })));
     sample.rotation.set(-0.65, 0.48, 0.25);
     return sample;
 }
