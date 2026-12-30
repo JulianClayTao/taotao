@@ -1,3 +1,4 @@
+import { fieldTasks } from './fieldTasks.js';
 import { studioTasks } from './studioTasks.js';
 
 // 星图和火星车地图从左上角起，按行从 0 编号。每个主题的六关依次对应六项实践。
@@ -108,5 +109,6 @@ export const expeditions = {
             ]
         }
     ],
-    ...studioTasks
+    ...studioTasks,
+    ...fieldTasks
 };

@@ -67,7 +67,7 @@
                 <small>{{ group.demo }}</small>
             </template>
             <template v-else-if="round.step === 2">
-                <b>我的实测 · {{ group.measure }}</b>
+                <b>我的实测 · {{ hasCounts(project) ? project.measure : '观察结果' }}</b>
                 <p
                     >我猜{{ options[round.guess] }}。{{
                         hasCounts(project) ? '记录两次的数量。' : project.prompt

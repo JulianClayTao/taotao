@@ -47,7 +47,10 @@
 
                 <!-- 观察区留出第二轮的位置，方便直接比较 -->
                 <section>
-                    <h2>04　观察并记录 · {{ project.group.measure }}</h2>
+                    <h2
+                        >04　观察并记录 ·
+                        {{ hasCounts(project) ? project.measure : '观察结果' }}</h2
+                    >
                     <div class="rounds">
                         <div v-for="(row, i) in rows" :key="i">
                             <b>第 {{ offset + i + 1 }} 次</b>

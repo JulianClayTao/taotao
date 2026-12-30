@@ -276,6 +276,92 @@
                 fill="#704aad"
             />
         </g>
+        <!-- 动物观察和科学侦探 -->
+        <g
+            v-else-if="['prints', 'meadow', 'beak'].includes(kind)"
+            transform="translate(15 0) scale(.9)"
+        >
+            <circle cx="50" cy="50" r="43" fill="#fff5cd" />
+            <WildMark :kind="kind" :type="0" bright />
+        </g>
+        <g v-else-if="kind === 'leap'" stroke="#266347">
+            <ellipse cx="60" cy="74" rx="48" ry="9" fill="#68b959" />
+            <rect x="22" y="26" width="76" height="44" rx="22" fill="#a1dc62" />
+            <g v-for="x in [38, 82]" :key="x">
+                <circle :cx="x" cy="24" r="15" fill="#fcfae4" />
+                <circle :cx="x + 2" cy="25" r="6" fill="#285244" />
+                <circle :cx="x" cy="51" r="6" fill="#ffa473" stroke="none" />
+            </g>
+            <path d="M50 50Q60 62 70 50" fill="none" />
+        </g>
+        <g v-else-if="kind === 'flock'" stroke="#3b5772">
+            <path d="M86 35L111 43L84 51" fill="#ffa943" />
+            <path
+                d="M39 41Q47 47 57 26C79 2 107 34 89 57Q75 82 40 60L12 64L26 50L13 31Z"
+                fill="#fffce8"
+            />
+            <path d="M66 46Q41 54 27 0Q73 11 71 39Z" fill="#7089be" />
+            <circle cx="78" cy="32" r="4" />
+        </g>
+        <g v-else-if="kind === 'weigh'" stroke="#344875">
+            <path d="M60 15V77M41 77H79M26 22H94" stroke-width="7" />
+            <path
+                v-for="x in [26, 94]"
+                :key="x"
+                :transform="'translate(' + x + ' 22)'"
+                d="M0 0L-21 32Q0 58 21 32ZM-21 32H21"
+                fill="#ffca69"
+            />
+            <circle cx="60" cy="21" r="10" fill="#ff8d64" />
+        </g>
+        <g v-else-if="kind === 'ink'" stroke="#4b5282">
+            <rect x="42" y="5" width="36" height="72" fill="#fffeed" rx="4" />
+            <path d="M15 41L24 80H96L105 41" fill="#73d6f2" fill-opacity=".55" />
+            <path
+                v-for="(shade, i) in ['#379689', '#cf5683', '#8057c1']"
+                :key="shade"
+                :d="'M51 ' + (19 + i * 16) + 'h18'"
+                :stroke="shade"
+                stroke-width="7"
+            />
+        </g>
+        <g v-else-if="kind === 'stencil'" stroke="#3b4565">
+            <rect
+                x="25"
+                y="10"
+                width="70"
+                height="70"
+                rx="9"
+                fill="#857fc1"
+                transform="rotate(17 60 45)"
+            />
+            <rect x="25" y="10" width="70" height="70" rx="9" fill="#495b8b" />
+            <rect
+                v-for="i in [0, 2, 4, 7]"
+                :key="i"
+                :x="32 + 21 * (i % 3)"
+                :y="17 + 21 * Math.floor(i / 3)"
+                width="15"
+                height="15"
+                fill="#ffdc65"
+                stroke="none"
+            />
+        </g>
+        <g v-else-if="kind === 'shelf'" stroke="#77482d">
+            <path d="M13 69H108V78H13Z" fill="#ec9b60" />
+            <path
+                d="M39 20L46 34L63 37L51 50L54 67L39 59L24 67L28 50L15 37L32 34Z"
+                fill="#ffce50"
+            />
+            <path d="M88 16A26 26 0 1 0 109 56Q73 55 88 16" fill="#b9a1f8" />
+        </g>
+        <g v-else-if="kind === 'locate'" stroke="#344671">
+            <path d="M10 26L42 16L73 25L107 14V67L73 78L42 69L10 78Z" fill="#fff1bd" />
+            <path d="M42 16V69M73 25V78" stroke="#dfa86a" />
+            <circle cx="50" cy="35" r="25" fill="#96dff9" fill-opacity=".83" stroke-width="7" />
+            <path d="M69 54L93 76" stroke-width="11" />
+            <path d="M39 25L60 45M60 25L39 45" stroke="#ed6747" stroke-width="6" />
+        </g>
         <ExpeditionIcon v-else-if="expeditions[kind]" :kind="kind" />
         <g v-else>
             <path
@@ -292,6 +378,7 @@
 </template>
 
 <script setup>
+    import WildMark from './WildMark.vue';
     import ExpeditionIcon from './ExpeditionIcon.vue';
 
     import { expeditions } from '@/config/maker/expeditions';

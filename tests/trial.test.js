@@ -314,11 +314,91 @@ const solutions = {
         [2, 6, 7, 8, 10, 11, 12, 13, 14, 17, 'run'],
         [1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 22, 'run'],
         [2, 3, 7, 8, 9, 10, 12, 14, 15, 17, 20, 21, 25, 28, 30, 35, 'run']
+    ],
+    meadow: [
+        [0, 3, 6, 'run'],
+        [0, 5, 8, 'run'],
+        [1, 6, 'run'],
+        [3, 7, 'run'],
+        [2, 7, 10, 'run'],
+        [3, 5, 9, 11, 'run']
+    ],
+    prints: [
+        [0, 0, 'run'],
+        [0, 1, 1, 1, 'run'],
+        [0, 0, 1, 1, 1, 'run'],
+        [0, 0, 0, 1, 1, 2, 'run'],
+        [0, 0, 1, 1, 1, 2, 'run'],
+        [0, 1, 1, 1, 2, 3, 3, 'run']
+    ],
+    beak: [
+        [0, 1, 1, 'run'],
+        [0, 0, 0, 1, 1, 'run'],
+        [0, 0, 1, 1, 1, 2, 'run'],
+        [0, 0, 0, 1, 2, 2, 2, 3, 3, 'run'],
+        [0, 0, 1, 1, 1, 2, 3, 4, 4, 'run'],
+        [0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 4, 5, 'run']
+    ],
+    leap: [
+        [2, 1, 'run'],
+        [3, 1, 'run'],
+        [2, 3, 'run'],
+        [2, 3, 2, 'run'],
+        [2, 3, 1, 2, 'run'],
+        [3, 2, 1, 3, 'run']
+    ],
+    flock: [
+        [0, 'run'],
+        [1, 'run'],
+        [0, 'run'],
+        [1, 2, 'run'],
+        [1, 3, 'run'],
+        [1, 2, 'run']
+    ],
+    weigh: [
+        [0, 1, 1, 'run'],
+        [0, 1, 1, 'run'],
+        [0, 1, 1, 'run'],
+        [0, 1, 2, 2, 3, 3, 'run', 'clear', 2, 3, 3, 'run'],
+        [0, 1, 2, 3, 3, 4, 4, 5, 5, 'run', 'clear', 6, 7, 7, 'run'],
+        [0, 1, 2, 3, 3, 4, 4, 5, 5, 'run', 'clear', 3, 4, 4, 'run']
+    ],
+    ink: [
+        [1, 'run'],
+        [2, 'run'],
+        [0, 'run'],
+        [1, 'run'],
+        [2, 'run'],
+        [0, 'run']
+    ],
+    stencil: [
+        [0, 0, 'run'],
+        [0, 0, 'run'],
+        [0, 1, 'run'],
+        [0, 0, 1, 'run'],
+        [0, 0, 0, 1, 1, 'run'],
+        [0, 0, 1, 1, 1, 'run']
+    ],
+    locate: [
+        [1, 'run'],
+        [5, 'run'],
+        [13, 'run'],
+        [6, 'run'],
+        [9, 'run'],
+        [8, 'run']
+    ],
+    shelf: [
+        [0, 2, 'run'],
+        [0, 1, 'run'],
+        [0, 2, 1, 3, 'run'],
+        [0, 3, 'run'],
+        [0, 4, 3, 4, 'run'],
+        [0, 2, 1, 4, 2, 4, 'run']
     ]
 };
 
-test('探索岛 240 关和实践项目一一对应，每关都能从初始状态完成', () => {
-    assert.equal(challenges.length, 240);
+test('探索岛 300 关和实践项目一一对应，每关都能从初始状态完成', () => {
+    assert.equal(challenges.length, 300);
     assert.deepEqual(Object.keys(trials), Object.keys(solutions));
     for (const [kind, rows] of Object.entries(trials)) {
         const lessons = challenges.filter((v) => v.group.id === kind);
@@ -386,6 +466,77 @@ function playSequence(kind, level, moves, free = false) {
     for (const move of moves) state = actTrial(kind, level, state, move).state;
     return state;
 }
+
+test('花圃须找全且不误圈，换花丛只影响自由实验', () => {
+    const extra = playSequence('meadow', 0, [0, 1, 3, 6, 'run']);
+    assert.ok(!extra.won);
+    assert.ok(extra.last.frames.some((frame) => frame.at === 1 && frame.error));
+    assert.ok(actTrial('meadow', 0, extra, 1).state.values[1] === 0);
+    assert.equal(actTrial('meadow', 0, extra, 'shuffle').state, extra);
+    const another = playSequence('meadow', 0, [2, 'shuffle'], true);
+    assert.ok(another.shift);
+    assert.ok(another.values.every((v) => !v));
+    assert.ok(!playSequence('prints', 3, ['run']).won);
+    assert.ok(playSequence('beak', 0, [1, 'run']).last.frames[0].error);
+});
+
+test('纸蛙不能停在水上，跳过花也不能通关。候鸟先飞再补且不能超出容量', () => {
+    const frog = startTrial('leap', 1);
+    assert.equal(actTrial('leap', 1, frog, 1).state, frog);
+    assert.ok(!playSequence('leap', 0, [3, 'run']).won);
+    const bird = playSequence('flock', 2, [1, 'run']);
+    assert.ok(!bird.won);
+    assert.equal(bird.last.frames.at(-1).pos, 1);
+    assert.match(bird.last.frames.at(-1).text, /还差 1 格/);
+    const capped = playSequence('flock', 4, [0, 'run'], true);
+    assert.equal(capped.last.frames[2].fuel, 6);
+    assert.match(capped.last.frames[2].text, /停靠 \+1/);
+});
+
+test('天平两端等量才计读数，清盘只移走果子，换题清除旧推理', () => {
+    const first = playSequence('weigh', 5, [0, 1, 2, 3, 3, 4, 4, 5, 5, 'run']);
+    assert.deepEqual(first.last.remaining, [3, 4, 5]);
+    const cleared = actTrial('weigh', 5, first, 'clear').state;
+    assert.equal(cleared.last, first.last);
+    assert.equal(actTrial('weigh', 5, cleared, 'run').state, cleared);
+    assert.equal(playSequence('weigh', 4, [0, 1, 2, 2, 'run']).runs, 0);
+    assert.equal(actTrial('weigh', 5, first, 'deal').state, first);
+    const deal = actTrial('weigh', 5, { ...first, free: true }, 'deal').state;
+    assert.notEqual(deal.values.at(-1), first.values.at(-1));
+    assert.equal(deal.last, null);
+    assert.equal(deal.runs, 0);
+    for (let secret = 0; secret < 9; secret++) {
+        const state = { ...startTrial('weigh', 5), free: true };
+        state.values[9] = secret;
+        let next = state;
+        for (const action of [0, 1, 2, 3, 3, 4, 4, 5, 5, 'run', 'clear'])
+            next = actTrial('weigh', 5, next, action).state;
+        const [a, b] = next.last.remaining;
+        for (const action of [a, b, b, 'run']) next = actTrial('weigh', 5, next, action).state;
+        assert.deepEqual(next.last.remaining, [secret]);
+    }
+});
+
+test('彩墨逐步展开并保留试色，拼片转一周复原，寻宝和陈列都要核对全部线索', () => {
+    const ink = playSequence('ink', 5, [1, 'run', 0, 'run']);
+    assert.equal(ink.values[1], 3);
+    assert.equal(ink.before.hit, false);
+    assert.deepEqual(
+        ink.last.frames.map((frame) => frame.water),
+        [0, 1, 2, 3, 4, 5, 5]
+    );
+    const windows = playSequence('stencil', 3, [0, 0, 0, 0, 'run']);
+    assert.deepEqual(windows.values, [0, 0]);
+    assert.ok(!windows.won);
+    for (const [level, data] of trials.locate.entries()) {
+        const answers = [];
+        for (let i = 0; i < data.width ** 2; i++)
+            if (playSequence('locate', level, [i, 'run']).won) answers.push(i);
+        assert.deepEqual(answers, [data.spot]);
+    }
+    assert.equal(playSequence('shelf', 1, [0, 1, 1, 2, 'run']).won, true);
+    assert.ok(!playSequence('shelf', 5, ['run']).won);
+});
 
 test('火星车在第一处障碍停下，删除错误指令后可重新规划', () => {
     const blocked = playSequence('rover', 1, [1, 0, 'run']);

@@ -1,6 +1,18 @@
 <template>
     <!-- 画面只显示本次操作。回放在本地移动帧指针，不会再次执行任务或写入星星 -->
-    <div class="bench expedition" :class="[kind, { space, mechanical, art }]">
+    <div
+        class="bench expedition"
+        :class="[
+            kind,
+            {
+                space,
+                mechanical,
+                art,
+                nature,
+                clues
+            }
+        ]"
+    >
         <div class="strip" v-if="frames.length">
             <button aria-label="上一步回放" :disabled="!cursor" @click="playAction.seek(cursor - 1)"
                 >‹</button
@@ -88,6 +100,7 @@
     import RouteLab from './RouteLab.vue';
     import SignalLab from './SignalLab.vue';
 
+    import { fieldGoal } from '@/utils/learning/maker/field';
     import { gateKeys, directions } from '@/utils/learning/maker/mission';
 
     const props = defineProps({ kind: String, data: Object, state: Object });
@@ -96,11 +109,25 @@
     const PatternLab = defineAsyncComponent(() => import('./PatternLab.vue'));
     const PrintLab = defineAsyncComponent(() => import('./PrintLab.vue'));
     const BlockLab = defineAsyncComponent(() => import('./BlockLab.vue'));
+    const WildLab = defineAsyncComponent(() => import('./WildLab.vue'));
+    const TravelLab = defineAsyncComponent(() => import('./TravelLab.vue'));
+    const ClueLab = defineAsyncComponent(() => import('./ClueLab.vue'));
+    const LogicLab = defineAsyncComponent(() => import('./LogicLab.vue'));
     const { kind, data } = props;
     const mechanical = ['cam', 'belt', 'slider', 'marble', 'crane'].includes(kind);
     const art = ['rosette', 'tiles', 'blocks', 'press', 'fax'].includes(kind);
     const space = ['stars', 'eclipse', 'rover', 'solar', 'chute'].includes(kind);
     const tool = {
+        meadow: { scene: WildLab, guide: '点翅膀圈起来 · 再点取消', run: '数一数' },
+        prints: { scene: WildLab, guide: '按编号读脚印，点问号切换图案', run: '追踪' },
+        beak: { scene: WildLab, guide: '点小鸟切换鸟喙，试试哪种合适', run: '开饭' },
+        leap: { scene: TravelLab, guide: '从左向右跳 · 水也占一格', run: '看路线' },
+        flock: { scene: TravelLab, guide: '点小岛停靠 · 先飞再补，不能超满格', run: '起飞' },
+        weigh: { scene: ClueLab, guide: '点果子换位置 · 左盘 → 右盘 → 盘外', run: '称一称' },
+        ink: { scene: ClueLab, guide: '点笔试色 · 找出和左边色带一样的笔', run: '看分离' },
+        stencil: { scene: LogicLab, guide: '点 A 或 B 转动 · 两片开孔才透光', run: '照一照' },
+        locate: { scene: LogicLab, guide: '点格子寻宝 · 横竖走最短路，不能斜走', run: '探测' },
+        shelf: { scene: LogicLab, guide: '点两件藏品互换 · 从左往右看', run: '核对' },
         cam: { scene: MotionLab, guide: '看右边的兔子 · 换偏心距离和起点', run: '跳一跳' },
         belt: { scene: MotionLab, guide: '左轮顺时针转一圈，观察右轮的红点', run: '转一圈' },
         slider: { scene: MotionLab, guide: '选红点半径和转角，从最右端出发', run: '推一推' },
@@ -132,6 +159,9 @@
         cargo: { scene: SeaLab, guide: '金箱固定 · 每箱得分等于离中心的格数', run: '试航' },
         drift: { scene: RouteLab, guide: '一段走一列 · 点小舵切换方向', run: '启航' }
     }[kind];
+    const nature = tool.scene === WildLab || tool.scene === TravelLab;
+    const clues = tool.scene === ClueLab || tool.scene === LogicLab;
+    const slowReplay = clues || tool.scene === TravelLab || ['solar', 'press'].includes(kind);
     const sequence = tool.keys;
     // 收起操作台再展开时，直接回到本轮最后一帧。
     const cursor = ref(props.state.show ? (props.state.last.frames?.length || 1) - 1 : 0);
@@ -152,6 +182,7 @@
             return kind === 'blocks'
                 ? '照两张剪影搭楼，摆法可以不同'
                 : '只看左边的数字，猜猜画的是什么';
+        if (kind === 'meadow' && props.state.free) return fieldGoal(kind, data) + ' · 点一下做标记';
         if (props.state.free && kind === 'fax') return '点格子画画，左侧会自动写出密码';
         if (props.state.free && kind === 'blocks') return '搭好小楼，让伙伴只看剪影再搭一座';
         if (kind === 'crane' && props.state.hand)
@@ -172,6 +203,18 @@
                 { label: '换人出题', id: 'edit' }
             ];
         }
+        if (kind === 'leap')
+            return [1, 2, 3].map((id) => ({
+                id,
+                label: '跳 ' + id + ' 格',
+                disabled: values.value.at(-1) + id >= data.pond.length
+            }));
+        if (kind === 'weigh') {
+            const options = [{ id: 'clear', label: '清盘' }];
+            if (props.state.free) options.push({ id: 'deal', label: '换一题' });
+            return options;
+        }
+        if (kind === 'meadow' && props.state.free) return [{ id: 'shuffle', label: '换片花丛' }];
         const [a, b, c] = values.value;
         if (kind === 'cam')
             return [
@@ -263,7 +306,7 @@
         },
 
         schedule() {
-            const delay = kind === 'solar' || kind === 'press' ? 950 : 560;
+            const delay = slowReplay ? 950 : 560;
             timer = setTimeout(() => {
                 cursor.value++;
                 if (cursor.value >= frames.value.length - 1) playAction.pause();
@@ -286,6 +329,29 @@
         font-size: clamp(13px, 3.4cqw, 18px);
         font-weight: 700;
         background: linear-gradient(#a9e4ff, #fff7dc);
+        &.nature {
+            --main: #184e45;
+            background: linear-gradient(165deg, #bdece3, #e1f4bf);
+            &.meadow {
+                background: radial-gradient(ellipse at 60% 40%, #e5f68e, #91ce84 88%);
+            }
+            &.prints {
+                background: linear-gradient(#ffefd2, #f1d49e);
+            }
+            &.flock,
+            &.leap {
+                background: linear-gradient(#96deff, #fff6cd 65%, #7cdaca 66%, #52bac9);
+            }
+        }
+        &.clues {
+            --main: #323f75;
+            background: linear-gradient(155deg, #dce7ff, #f1e5ff 65%, #d1dcfb);
+            &.stencil {
+                background: linear-gradient(#33456e, #192b50);
+                --main: #fff3ca;
+                --glass: #111f4399;
+            }
+        }
         &.mechanical {
             --main: #553526;
             --glass: #fff9dfdb;

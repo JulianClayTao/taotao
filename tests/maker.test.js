@@ -40,11 +40,11 @@ function setupStorage(t) {
     });
 }
 
-test('十一个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
-    assert.equal(workshops.length, 11);
+test('十三个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
+    assert.equal(workshops.length, 13);
     assert.deepEqual(
         workshops.map((w) => w.groups.length),
-        Array(11).fill(5)
+        Array(13).fill(5)
     );
     assert.deepEqual(
         themes.map((g) => g.id),
@@ -103,10 +103,20 @@ test('十一个工坊各有 30 个项目，双条件演示和操作任务均有�
             'tiles',
             'blocks',
             'press',
-            'fax'
+            'fax',
+            'meadow',
+            'prints',
+            'beak',
+            'leap',
+            'flock',
+            'weigh',
+            'ink',
+            'stencil',
+            'locate',
+            'shelf'
         ]
     );
-    assert.equal(activities.length, 330);
+    assert.equal(activities.length, 390);
     for (const group of themes) {
         if (group.tip) {
             assert.ok(group.tip.trim());
@@ -119,6 +129,11 @@ test('十一个工坊各有 30 个项目，双条件演示和操作任务均有�
         for (const key of ['name', 'measure', 'demo', 'safety', 'materials'])
             assert.ok(group[key].trim());
         const rows = activities.filter((v) => v.group === group);
+        assert.equal(
+            rows.reduce((sum, row) => sum + row.questions.length, 0),
+            20,
+            group.name
+        );
         assert.deepEqual(
             levels.map((_, n) => rows.filter((v) => v.level === n).length),
             [2, 2, 2]
@@ -128,6 +143,7 @@ test('十一个工坊各有 30 个项目，双条件演示和操作任务均有�
     for (const v of activities) {
         assert.equal(starterLevel(v.year), v.level);
         assert.ok(v.supply && v.prompt.endsWith('？'));
+        assert.ok(v.measure.trim());
         assert.equal(v.steps.length, 3);
         assert.equal(new Set(v.options).size, 2);
         if (v.seconds) assert.ok([3, 10, 20, 30].includes(v.seconds));
@@ -135,8 +151,8 @@ test('十一个工坊各有 30 个项目，双条件演示和操作任务均有�
     }
 });
 
-test('1100 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
-    assert.equal(questions.length, 1100);
+test('1300 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
+    assert.equal(questions.length, 1300);
     for (const list of [activities, questions]) {
         assert.equal(new Set(list.map((v) => v.id)).size, list.length);
         assert.equal(new Set(list.map((v) => v.title)).size, list.length);

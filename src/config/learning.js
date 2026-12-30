@@ -9,7 +9,8 @@ import spaceBook from '../assets/learning/spaceBook.svg';
 import fossilBook from '../assets/learning/fossilBook.svg';
 
 const studioKeywords =
-    ' 机械剧场 凸轮 皮带 推杆 滚珠 搬运 图形工坊 旋转花窗 拼花 积木 剪影 套色 印刷 格子传真 游程';
+    ' 机械剧场 凸轮 皮带 推杆 滚珠 搬运 图形工坊 旋转花窗 拼花 积木 剪影 套色 印刷 格子传真 游程' +
+    ' 动物观察站 保护色 蝴蝶 足迹 鸟喙 青蛙 候鸟 迁徙 科学侦探社 天平 色谱 色带 透光 宝箱 推理';
 
 export const lessons = [
     {
@@ -17,8 +18,8 @@ export const lessons = [
         name: '小小创造家',
         path: '/learn/maker',
         artwork: { cover: makerBook, tint: '#c6f0dd', ink: '#166650' },
-        focus: '330 项 · 探索岛 240 关',
-        description: '搭滚珠轨道、让小兔跳舞、拼出花窗，挑战 240 关。带上实验单动手验证。',
+        focus: '390 项 · 探索岛 300 关',
+        description: '找蝴蝶、帮候鸟回家、用天平破案，挑战 300 关。带上实验单动手验证。',
         keywords:
             '动手 家庭实验室 创意手工坊 工程实践 实验笔记 科普 折纸 彩绘 小车 吸水 探索岛 自然观察 生活发明 蜜蜂 月相 传粉 齿轮 收纳 风向 量杯 水管 奇妙物理 地球实验 滑行 摆钟 反射 彩光 积木 岩层 筛子 蒸发 海绵 反照率 星际基地 蓝湾港口 火星车 日食 太阳能 空投 降落伞 星图 船闸 声呐 回声 灯塔 货轮 洋流' +
             studioKeywords,
@@ -29,7 +30,7 @@ export const lessons = [
         name: '十万个为什么',
         path: '/learn/why',
         artwork: { cover: whyBook, tint: '#ffebb7', ink: '#834a17' },
-        focus: '1100 问 · 原理探索',
+        focus: '1300 问 · 原理探索',
         description: '动动模型，翻开答案，带着生活里的问题动手验证。',
         keywords:
             '问答 百科 科普 好奇 生活 发现 原理 光影 力学 为什么 探索岛 自然观察 生活发明 月亮 蜜蜂 叶片 齿轮 奇妙物理 地球实验 镜子 反射 滤片 摩擦 连锁 摆钟 径流 蒸发 筛子 岩层 屋顶 星际基地 蓝湾港口 火星车 日食 太阳能 空投 降落伞 星图 船闸 声呐 回声 灯塔 货轮 洋流' +

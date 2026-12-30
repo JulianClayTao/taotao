@@ -1,4 +1,6 @@
+import { runField, fieldGoal, startField, adjustField } from './field.js';
 import { runStudio, studioGoal, describeArt, startStudio, adjustStudio } from './studio.js';
+import { fieldTasks } from '../../../config/maker/fieldTasks.js';
 import { studioTasks } from '../../../config/maker/studioTasks.js';
 
 export const directions = ['↑', '→', '↓', '←'];
@@ -20,6 +22,7 @@ export function probeDepth(data, state) {
 }
 
 export function startMission(kind, data) {
+    if (fieldTasks[kind]) return startField(kind, data);
     if (studioTasks[kind]) return startStudio(kind, data);
     if (kind === 'cargo') return data.fixed.slice();
     if (kind === 'solar') return data.panels.map(() => 0);
@@ -30,6 +33,7 @@ export function startMission(kind, data) {
 }
 
 export function missionGoal(kind, data, state) {
+    if (fieldTasks[kind]) return fieldGoal(kind, data);
     if (studioTasks[kind]) return studioGoal(kind, data, state);
     const target = data.goals?.[state.index];
     switch (kind) {
@@ -59,6 +63,7 @@ export function missionGoal(kind, data, state) {
 }
 
 export function adjustMission(kind, data, next, at) {
+    if (fieldTasks[kind]) return adjustField(kind, data, next, at);
     if (studioTasks[kind]) return adjustStudio(kind, data, next, at);
     const v = next.values;
     if (next.free && (kind === 'stars' || kind === 'beacon')) {
@@ -314,7 +319,8 @@ function sail(data, values) {
 }
 
 // 只在按下执行键时读取这一轮，调整条件和回放不会重复计星。
-export function runMission(kind, data, values, index) {
+export function runMission(kind, data, values, index, state = { values }) {
+    if (fieldTasks[kind]) return runField(kind, data, state);
     if (studioTasks[kind]) return runStudio(kind, data, values, index);
     const target = data.goals?.[index];
     const [a, b] = values;
@@ -477,7 +483,8 @@ export function checkMission(kind, data, state) {
     }
     if (state.blueprint) task = state.blueprint.clues;
     const artwork = state.free && !state.blueprint ? describeArt(kind, data, values) : null;
-    const last = artwork || runMission(kind, task, values, index);
+    const last = artwork || runMission(kind, task, values, index, state);
+    if (typeof last === 'string') return last;
     last.index = index;
     const next = {
         ...state,
