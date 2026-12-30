@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { trials } from '../src/config/maker/tasks.js';
 import { challenges } from '../src/config/maker/catalog.js';
 import { labTasks } from '../src/config/maker/labTasks.js';
+import { boxNets, siteTasks } from '../src/config/maker/siteTasks.js';
 import {
     actTrial,
     flowPath,
@@ -12,7 +13,10 @@ import {
     startTrial,
     fewestPours
 } from '../src/utils/learning/maker/trial.js';
+import { netKey, paperFaces } from '../src/utils/learning/maker/paperFold.js';
 import { period, swingRun, experimentResult } from '../src/utils/learning/maker/experiment.js';
+import { jetDistance } from '../src/utils/learning/maker/hydraulics.js';
+import { boxFaces } from '../src/utils/learning/maker/structures.js';
 
 // 每关一条实际操作路线，验证修改关卡后仍然可解。下标对应操作按钮或格子。
 const solutions = {
@@ -394,11 +398,91 @@ const solutions = {
         [0, 3, 'run'],
         [0, 4, 3, 4, 'run'],
         [0, 2, 1, 4, 2, 4, 'run']
+    ],
+    jet: [
+        [1, 1, 'run'],
+        [1, 'run'],
+        [-1, -1, 'run'],
+        [2, 2, 1, 1, 1, 'run'],
+        [2, 2, 1, 'run'],
+        [2, 2, 1, 1, 1, 'run']
+    ],
+    vessel: [
+        [0, 'run'],
+        [1, 'run'],
+        [0, 'run'],
+        [0, 2, 'run'],
+        [0, 1, 'run'],
+        [0, 1, 3, 'run']
+    ],
+    noria: [
+        [0, 'run'],
+        [1, 3, 'run'],
+        [4, 5, 'run'],
+        [1, 2, 3, 'run'],
+        [0, 1, 6, 7, 'run'],
+        [1, 2, 3, 4, 5, 6, 7, 'run']
+    ],
+    dew: [
+        [1, 2, 'run'],
+        [0, 1, 'run'],
+        [1, 2, 3, 'run'],
+        [3, 0, 3, 0, 'run'],
+        [0, 3, 2, 1, 2, 3, 'run'],
+        [2, 1, 0, 3, 2, 3, 2, 'run']
+    ],
+    garden: [
+        [0, 'run'],
+        [2, 'run'],
+        [0, 'run'],
+        [0, 1, 'run'],
+        [0, 2, 'run'],
+        [2, 4, 'run']
+    ],
+    mason: [
+        [1, 'run'],
+        [2, 'run'],
+        [1, 3, 3, 'run'],
+        [2, 'run'],
+        [1, 1, 3, 3, 4, 'run'],
+        [1, 2, 3, 3, 4, 4, 'run']
+    ],
+    brace: [
+        [0, 'run'],
+        [0, 1, 'run'],
+        [1, 2, 'run'],
+        [1, 4, 5, 'run'],
+        [2, 3, 4, 'run'],
+        [2, 4, 6, 8, 'run']
+    ],
+    awning: [
+        [1, 'run'],
+        [1, 1, 'run'],
+        [1, 2, 'run'],
+        [1, 1, 2, 2, 'run'],
+        [1, 2, 2, 'run'],
+        [1, 1, 2, 2, 2, 'run']
+    ],
+    cube: [
+        [11, 'run'],
+        [16, 'run'],
+        [5, 8, 'run'],
+        [5, 8, 11, 'run'],
+        [1, 7, 8, 11, 'run'],
+        [2, 7, 11, 13, 17, 'run']
+    ],
+    skyline: [
+        [0, 1, 'run'],
+        [0, 2, 1, 2, 'run'],
+        [0, 1, 1, 3, 2, 3, 'run'],
+        [0, 2, 1, 2, 2, 3, 'run'],
+        [1, 4, 3, 4, 'run'],
+        [0, 3, 2, 4, 'run']
     ]
 };
 
-test('探索岛 300 关和实践项目一一对应，每关都能从初始状态完成', () => {
-    assert.equal(challenges.length, 300);
+test('探索岛 360 关和实践项目一一对应，每关都能从初始状态完成', () => {
+    assert.equal(challenges.length, 360);
     assert.deepEqual(Object.keys(trials), Object.keys(solutions));
     for (const [kind, rows] of Object.entries(trials)) {
         const lessons = challenges.filter((v) => v.group.id === kind);
@@ -466,6 +550,120 @@ function playSequence(kind, level, moves, free = false) {
     for (const move of moves) state = actTrial(kind, level, state, move).state;
     return state;
 }
+
+test('水力和建筑都需要孩子操作，初始摆法不能直接通关', () => {
+    for (const [kind, tasks] of Object.entries(siteTasks)) {
+        for (const level of tasks.keys())
+            assert.ok(!playSequence(kind, level, ['run']).won, kind + level);
+    }
+});
+
+test('喷泉上下对称孔的射程相同，连通杯在每一帧都保留原有水量', () => {
+    assert.equal(jetDistance(8, 2), jetDistance(8, 6));
+    assert.equal(jetDistance(8, 4), 8);
+    assert.deepEqual(playSequence('jet', 0, [2, -1]).values, [6, 1]);
+    const trial = playSequence('vessel', 2, [0, 'run']);
+    for (const {
+        levels: [a, b, c]
+    } of trial.last.frames) {
+        assert.equal(a + 2 * b, 12);
+        assert.equal(c, 7);
+    }
+    assert.deepEqual(trial.last.frames.at(-1).levels, [4, 4, 7]);
+});
+
+test('筒车按到达顶点的顺序收水，一圈回到起点。桶满后才浇花，溢出的水不能留到明天', () => {
+    const lift = playSequence('noria', 1, [1, 3, 'run']).last.frames;
+    assert.deepEqual(
+        lift.slice(0, -1).map((f) => f.bucket),
+        [0, 3, 2, 1]
+    );
+    assert.equal(lift.at(-1).tick, 4);
+    assert.equal(lift.at(-1).total, 2);
+    const early = playSequence('garden', 1, [0, 'run']);
+    assert.equal(early.last.frames[1].stored, 4);
+    assert.equal(early.last.frames.at(-1).error, true);
+    assert.equal(early.last.frames.at(-1).day, 2);
+    assert.ok(playSequence('garden', 1, [2, 'run']).won);
+});
+
+test('水珠不能穿过石头，合并后每一帧的水量都相等，移除指令不改动别的步骤', () => {
+    const run = playSequence('dew', 5, [1, 0, 2, -2, 'run']);
+    assert.deepEqual(run.values, [1, 2]);
+    assert.ok(run.last.frames[1].points.some((point) => point.pos === 1));
+    for (const frame of run.last.frames)
+        assert.equal(
+            frame.points.reduce((n, p) => n + p.size, 0),
+            5
+        );
+    assert.deepEqual(playSequence('dew', 0, [8, -1]).values, []);
+});
+
+test('两根对角撑虽覆盖所有行列，仍能变形。固定砖、窗格和固定撑不能移动', () => {
+    const separated = playSequence('brace', 2, [3, 'run']);
+    assert.ok(!separated.won);
+    assert.ok(playSequence('brace', 2, [3, 1, 'run']).won);
+    assert.deepEqual(playSequence('brace', 3, [0, 2]).values, [1, 0, 0, 0, 0, 0]);
+    assert.deepEqual(playSequence('mason', 0, [0]).values, [0, 0]);
+});
+
+test('街景只检查两端的可见数，也接受和示范不同的楼序', () => {
+    const alternative = playSequence('skyline', 5, [0, 3, 1, 2, 2, 4, 'run']);
+    assert.notDeepEqual(alternative.values, siteTasks.skyline[5].plan);
+    assert.ok(alternative.won);
+});
+
+test('折纸排除断开和叠面，折起后每个面的朝向、中心点与判题结果相符', () => {
+    const fold = (cells) => playSequence('cube', 5, ['clear', ...cells, 'run'], true);
+    assert.ok(!fold([0, 1, 2, 3, 4, 24]).show);
+    assert.equal(fold([0, 1, 2, 5, 6, 7]).last.hit, false);
+    for (const { id, cells } of boxNets) {
+        const state = fold(cells);
+        assert.equal(state.last.hit, true);
+        const faces = boxFaces(state.values);
+        assert.equal(netKey(faces), id);
+        for (const face of paperFaces(faces, 90)) {
+            face.axes[2].forEach((normal, i) => {
+                assert.ok(Math.abs(face.n[i] - normal) < 1e-9);
+                const center = (normal - (i === 2 ? 1 : 0)) / 2;
+                assert.ok(Math.abs(face.center[i] - center) < 1e-9);
+            });
+        }
+    }
+});
+
+test('遍历所有相连的六格纸样，平移、旋转与镜像去重后恰好是图鉴的十一幅', () => {
+    const keys = new Set();
+    const seen = new Set();
+    const chosen = Array(25).fill(0);
+    function grow(pos, size) {
+        if (pos < 0 || pos >= chosen.length || chosen[pos]) return;
+        chosen[pos] = 1;
+        const pattern = chosen.join('');
+        if (!seen.has(pattern)) {
+            seen.add(pattern);
+            if (size === 6) {
+                const faces = boxFaces(chosen);
+                if (faces.every((f) => !f.duplicate)) keys.add(netKey(faces));
+            } else {
+                for (const [cell, on] of chosen.entries()) {
+                    if (!on) continue;
+                    if (cell % 5 > 0) grow(cell - 1, size + 1);
+                    if (cell % 5 < 4) grow(cell + 1, size + 1);
+                    grow(cell - 5, size + 1);
+                    grow(cell + 5, size + 1);
+                }
+            }
+        }
+        chosen[pos] = 0;
+    }
+    for (let pos = 0; pos < 25; pos++) grow(pos, 1);
+    assert.equal(keys.size, 11);
+    assert.deepEqual(
+        [...keys].sort(),
+        boxNets.map((net) => net.id)
+    );
+});
 
 test('花圃须找全且不误圈，换花丛只影响自由实验', () => {
     const extra = playSequence('meadow', 0, [0, 1, 3, 6, 'run']);

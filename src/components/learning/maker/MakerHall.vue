@@ -187,6 +187,7 @@
         v-if="sheetOpen"
         :project="current"
         :rounds="page?.rounds"
+        :sketch="page?.sketch"
         @close="sheetOpen = false"
     />
     <FieldJournal

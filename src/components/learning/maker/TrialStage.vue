@@ -124,6 +124,15 @@
     const state = shallowRef(startTrial(kind, trial));
     const emit = defineEmits(['star', 'stop', 'advance']);
     const closeLabel = computed(() => (state.value.won ? '回课堂' : '收起'));
+    const sketch = computed(() => {
+        if (!['cube', 'brace', 'mason'].includes(kind)) return null;
+        return {
+            values: state.value.values.slice(),
+            blocked: data.blocked,
+            cols: data.cols,
+            rows: data.rows
+        };
+    });
     const goal = computed(() => trialGoal(kind, trial, state.value));
     const feedback = computed(() => {
         if (state.value.won) {
@@ -243,7 +252,7 @@
             message.value = '';
         }
     };
-    defineExpose({ reading });
+    defineExpose({ reading, sketch });
 </script>
 <style scoped lang="scss">
     .trial {

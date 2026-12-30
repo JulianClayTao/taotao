@@ -1,3 +1,4 @@
+import { canals } from './canals.js';
 import { crafts } from './crafts.js';
 import { animals } from './animals.js';
 import { blueBay } from './blueBay.js';
@@ -8,6 +9,7 @@ import { machines } from './machines.js';
 import { outdoors } from './outdoors.js';
 import { patterns } from './patterns.js';
 import { starBase } from './starBase.js';
+import { buildings } from './buildings.js';
 import { detectives } from './detectives.js';
 import { inventions } from './inventions.js';
 import { engineering } from './engineering.js';
@@ -25,7 +27,9 @@ export const workshops = [
     { title: '机械剧场', label: '机械剧场', ink: '#a44322', tint: '#ffdfbf', groups: machines },
     { title: '图形工坊', label: '图形工坊', ink: '#5e4399', tint: '#e7dfff', groups: patterns },
     { title: '动物观察站', label: '动物观察', ink: '#256341', tint: '#d8f3bc', groups: animals },
-    { title: '科学侦探社', label: '科学侦探', ink: '#3e5095', tint: '#dee5ff', groups: detectives }
+    { title: '科学侦探社', label: '科学侦探', ink: '#3e5095', tint: '#dee5ff', groups: detectives },
+    { title: '水力工坊', label: '水力工坊', ink: '#096986', tint: '#c2eff9', groups: canals },
+    { title: '建筑工地', label: '建筑工地', ink: '#91502d', tint: '#ffe3b6', groups: buildings }
 ];
 export const levels = ['启蒙', '进阶', '挑战'];
 export const themes = workshops.flatMap((w) => w.groups);

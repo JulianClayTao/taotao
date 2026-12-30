@@ -186,6 +186,7 @@
     const emit = defineEmits(['done', 'stop', 'next', 'question', 'temporary', 'star', 'advance']);
 
     const round = computed(() => rounds.value.at(-1));
+    const sketch = computed(() => stage.value?.sketch);
 
     const nextStep = computed(() =>
         props.project.steps.findIndex((_, i) => !(round.value.checks & (2 ** i)))
@@ -317,7 +318,7 @@
         }
     };
 
-    defineExpose({ reading, rounds });
+    defineExpose({ reading, rounds, sketch });
 </script>
 
 <style scoped lang="scss">

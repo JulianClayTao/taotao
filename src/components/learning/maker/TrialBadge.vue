@@ -362,6 +362,7 @@
             <path d="M69 54L93 76" stroke-width="11" />
             <path d="M39 25L60 45M60 25L39 45" stroke="#ed6747" stroke-width="6" />
         </g>
+        <SiteIcon v-else-if="siteTasks[kind]" :kind="kind" />
         <ExpeditionIcon v-else-if="expeditions[kind]" :kind="kind" />
         <g v-else>
             <path
@@ -378,9 +379,11 @@
 </template>
 
 <script setup>
+    import SiteIcon from './SiteIcon.vue';
     import WildMark from './WildMark.vue';
     import ExpeditionIcon from './ExpeditionIcon.vue';
 
+    import { siteTasks } from '@/config/maker/siteTasks';
     import { expeditions } from '@/config/maker/expeditions';
 
     defineProps({ kind: { type: String, required: true } });

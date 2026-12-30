@@ -1,3 +1,4 @@
+import { siteTasks } from './siteTasks.js';
 import { fieldTasks } from './fieldTasks.js';
 import { studioTasks } from './studioTasks.js';
 
@@ -110,5 +111,6 @@ export const expeditions = {
         }
     ],
     ...studioTasks,
-    ...fieldTasks
+    ...fieldTasks,
+    ...siteTasks
 };

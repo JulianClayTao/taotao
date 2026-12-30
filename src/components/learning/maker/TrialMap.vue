@@ -71,7 +71,7 @@
 
     const props = defineProps({ initial: Object, stars: Array });
     const islands = workshops.filter((w) => w.groups[0].tip);
-    const firstLab = islands.find((w) => w.groups[0].id === 'meadow') || islands[0];
+    const firstLab = islands.find((w) => w.groups[0].id === 'jet') || islands[0];
     const popup = ref(null);
     const choice = shallowRef(props.initial.tip ? props.initial : firstLab.groups[0]);
     const emit = defineEmits(['close', 'choose']);
@@ -166,9 +166,9 @@
         }
         nav {
             display: grid;
-            grid-template-columns: repeat(10, minmax(0, 1fr));
-            gap: 5px;
-            font-size: clamp(13px, 1.6vw, 16px);
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 4px;
+            font-size: clamp(12px, 1.55vw, 15px);
             button {
                 padding: 7px 2px;
                 background: #ffffffbd;
@@ -263,7 +263,7 @@
                 gap: 11px;
             }
             nav {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                grid-template-columns: repeat(4, minmax(0, 1fr));
                 gap: 4px;
                 button {
                     font-size: clamp(12px, 3.4vw, 14px);
@@ -312,6 +312,11 @@
                 }
             }
         }
+        @media (min-width: 425px) and (max-width: 820px) {
+            nav {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+        }
         @media (max-width: 365px) {
             section .stops {
                 gap: 2px;
@@ -351,7 +356,7 @@
                 height: 31px;
             }
             nav {
-                grid-template-columns: repeat(10, minmax(0, 1fr));
+                grid-template-columns: repeat(6, minmax(0, 1fr));
                 gap: 3px;
             }
             nav button {
@@ -363,6 +368,7 @@
             }
             section .stops {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 3px;
             }
             section button {
                 font-size: 12px;
@@ -370,9 +376,6 @@
                 svg {
                     height: 32px;
                 }
-            }
-            section .stops {
-                gap: 3px;
             }
             footer {
                 padding: 7px;

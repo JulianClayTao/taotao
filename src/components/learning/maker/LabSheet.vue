@@ -1,5 +1,5 @@
 <template>
-    <!-- 实验单只读取已完成的观察，不把课堂的选择、照片、手绘或录音带到纸上 -->
+    <!-- 实验单可带上当前搭建图样和已完成的观察，照片、手绘及录音不参与打印 -->
     <Teleport to="body">
         <dialog
             ref="popup"
@@ -12,7 +12,7 @@
                 <label v-if="completed.length"
                     ><input type="checkbox" v-model="include" />带上最近记录</label
                 >
-                <b v-else>空白实验单</b>
+                <b v-else>{{ sketch ? '附当前摆法' : '空白实验单' }}</b>
                 <button @click="sheetAction.print">打印 / 存 PDF</button>
                 <button aria-label="关闭实验单" @click="emit('close')">×</button>
             </nav>
@@ -68,7 +68,8 @@
                 </section>
                 <section>
                     <h2>05　画下发现</h2>
-                    <div class="sketch">
+                    <PlanGrid v-if="sketch" :kind="project.group.id" :sketch="sketch" />
+                    <div v-else class="sketch">
                         <span>我只改变了 ____________________</span>
                         <span>我还想试 ______________________</span>
                     </div>
@@ -81,10 +82,12 @@
 <script setup>
     import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 
+    import PlanGrid from './PlanGrid.vue';
+
     import { levels } from '@/config/maker/catalog';
     import { hasCounts, roundOutcome } from '@/services/learning/makerLog';
 
-    const props = defineProps({ project: Object, rounds: Array });
+    const props = defineProps({ project: Object, rounds: Array, sketch: Object });
     const answers = [...props.project.options, '差不多', '还没想好'];
     const popup = ref(null);
     const include = ref(false);

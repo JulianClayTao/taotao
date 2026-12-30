@@ -9,6 +9,8 @@
                 mechanical,
                 art,
                 nature,
+                water,
+                construction,
                 clues
             }
         ]"
@@ -100,8 +102,10 @@
     import RouteLab from './RouteLab.vue';
     import SignalLab from './SignalLab.vue';
 
+    import { siteTasks } from '@/config/maker/siteTasks';
     import { fieldGoal } from '@/utils/learning/maker/field';
     import { gateKeys, directions } from '@/utils/learning/maker/mission';
+    import { siteControls } from '@/utils/learning/maker/worksite';
 
     const props = defineProps({ kind: String, data: Object, state: Object });
     const MotionLab = defineAsyncComponent(() => import('./MotionLab.vue'));
@@ -113,11 +117,32 @@
     const TravelLab = defineAsyncComponent(() => import('./TravelLab.vue'));
     const ClueLab = defineAsyncComponent(() => import('./ClueLab.vue'));
     const LogicLab = defineAsyncComponent(() => import('./LogicLab.vue'));
+    const StreamLab = defineAsyncComponent(() => import('./StreamLab.vue'));
+    const BucketLab = defineAsyncComponent(() => import('./BucketLab.vue'));
+    const DewLab = defineAsyncComponent(() => import('./DewLab.vue'));
+    const BuildLab = defineAsyncComponent(() => import('./BuildLab.vue'));
+    const ShadeLab = defineAsyncComponent(() => import('./ShadeLab.vue'));
+    const BoxLab = defineAsyncComponent(() => import('./BoxLab.vue'));
     const { kind, data } = props;
     const mechanical = ['cam', 'belt', 'slider', 'marble', 'crane'].includes(kind);
     const art = ['rosette', 'tiles', 'blocks', 'press', 'fax'].includes(kind);
     const space = ['stars', 'eclipse', 'rover', 'solar', 'chute'].includes(kind);
     const tool = {
+        jet: { scene: StreamLab, guide: '调整出水孔高度，让水落进金桶', run: '放水' },
+        vessel: { scene: StreamLab, guide: '点相邻杯之间的阀门 · 绿色开，红色关', run: '通水' },
+        noria: { scene: BucketLab, guide: '点轮边装斗 · 从顶部开始顺时针转', run: '转一圈' },
+        dew: {
+            scene: DewLab,
+            keys: directions,
+            guide: '点箭头排方向 · 遇到石头或边缘才停',
+            run: '倾斜'
+        },
+        garden: { scene: BucketLab, guide: '点一天补 2 格 · 先收雨和补水，再浇花', run: '浇花' },
+        mason: { scene: BuildLab, guide: '点砖排向右移 · 三次回原位', run: '查砖缝' },
+        brace: { scene: BuildLab, guide: '点框格加斜撑 · 留出蓝窗', run: '推一推' },
+        awning: { scene: ShadeLab, guide: '改变棚长和高度 · 看窗上的阴影', run: '换太阳' },
+        cube: { scene: BoxLab, run: '折起来' },
+        skyline: { scene: ShadeLab, guide: '点两栋楼互换 · 高楼会遮住矮楼', run: '看街景' },
         meadow: { scene: WildLab, guide: '点翅膀圈起来 · 再点取消', run: '数一数' },
         prints: { scene: WildLab, guide: '按编号读脚印，点问号切换图案', run: '追踪' },
         beak: { scene: WildLab, guide: '点小鸟切换鸟喙，试试哪种合适', run: '开饭' },
@@ -159,9 +184,17 @@
         cargo: { scene: SeaLab, guide: '金箱固定 · 每箱得分等于离中心的格数', run: '试航' },
         drift: { scene: RouteLab, guide: '一段走一列 · 点小舵切换方向', run: '启航' }
     }[kind];
+    const water = [StreamLab, BucketLab, DewLab].includes(tool.scene);
+    const construction = [BuildLab, ShadeLab, BoxLab].includes(tool.scene);
     const nature = tool.scene === WildLab || tool.scene === TravelLab;
     const clues = tool.scene === ClueLab || tool.scene === LogicLab;
-    const slowReplay = clues || tool.scene === TravelLab || ['solar', 'press'].includes(kind);
+    const slowReplay =
+        kind === 'vessel' ||
+        kind === 'awning' ||
+        kind === 'skyline' ||
+        clues ||
+        tool.scene === TravelLab ||
+        ['solar', 'press'].includes(kind);
     const sequence = tool.keys;
     // 收起操作台再展开时，直接回到本轮最后一帧。
     const cursor = ref(props.state.show ? (props.state.last.frames?.length || 1) - 1 : 0);
@@ -187,6 +220,14 @@
         if (props.state.free && kind === 'blocks') return '搭好小楼，让伙伴只看剪影再搭一座';
         if (kind === 'crane' && props.state.hand)
             return '已抓取 ' + props.state.hand + ' 箱，点站台放下';
+        if (kind === 'cube')
+            return (
+                '已选 ' +
+                values.value.filter(Boolean).length +
+                '/6 格 · ' +
+                (props.state.free ? '随心画展开图' : '深色固定，点空格添面')
+            );
+        if (kind === 'dew') return tool.guide + ' · ' + data.limit + ' 步';
         if (props.state.free && kind === 'tiles') return '转动方砖，看你能围出几个圆环';
         if (props.state.free && art) return '自由创作 · ' + tool.guide;
         if (props.state.puzzle)
@@ -196,6 +237,7 @@
         return tool.guide;
     });
     const controls = computed(() => {
+        if (siteTasks[kind] && !sequence) return siteControls(kind, data, props.state) || [];
         if (props.state.free && ['stars', 'beacon'].includes(kind)) {
             if (!props.state.puzzle) return [{ label: '我出题', id: 'set' }];
             return [
@@ -329,6 +371,30 @@
         font-size: clamp(13px, 3.4cqw, 18px);
         font-weight: 700;
         background: linear-gradient(#a9e4ff, #fff7dc);
+        &.water {
+            --main: #164968;
+            background: linear-gradient(#afe4fa, #e6fbf7 66%, #a2e5df);
+            &.dew {
+                background: radial-gradient(ellipse at top, #dff6a9, #8ad5ac 90%);
+                --main: #164f43;
+            }
+            &.garden {
+                background: linear-gradient(#bceaf8, #fff5c9 66%, #bddf96);
+            }
+        }
+        &.construction {
+            --main: #64412b;
+            background: linear-gradient(155deg, #ffe3b7, #fff0d8 55%, #ffcd97);
+            &.cube,
+            &.brace {
+                --main: #25476b;
+                background: linear-gradient(140deg, #cceafa, #e7ebff);
+            }
+            &.awning,
+            &.skyline {
+                background: linear-gradient(#98def4, #fff1c4 75%, #b0dca1);
+            }
+        }
         &.nature {
             --main: #184e45;
             background: linear-gradient(165deg, #bdece3, #e1f4bf);
