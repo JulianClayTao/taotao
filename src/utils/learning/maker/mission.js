@@ -1,3 +1,6 @@
+import { runStudio, studioGoal, describeArt, startStudio, adjustStudio } from './studio.js';
+import { studioTasks } from '../../../config/maker/studioTasks.js';
+
 export const directions = ['↑', '→', '↓', '←'];
 export const gateKeys = ['过门', '升水', '降水'];
 export const rudders = ['↑', '直', '↓'];
@@ -17,6 +20,7 @@ export function probeDepth(data, state) {
 }
 
 export function startMission(kind, data) {
+    if (studioTasks[kind]) return startStudio(kind, data);
     if (kind === 'cargo') return data.fixed.slice();
     if (kind === 'solar') return data.panels.map(() => 0);
     if (kind === 'drift') return data.flow.map(() => 0);
@@ -26,6 +30,7 @@ export function startMission(kind, data) {
 }
 
 export function missionGoal(kind, data, state) {
+    if (studioTasks[kind]) return studioGoal(kind, data, state);
     const target = data.goals?.[state.index];
     switch (kind) {
         case 'rover':
@@ -54,6 +59,7 @@ export function missionGoal(kind, data, state) {
 }
 
 export function adjustMission(kind, data, next, at) {
+    if (studioTasks[kind]) return adjustStudio(kind, data, next, at);
     const v = next.values;
     if (next.free && (kind === 'stars' || kind === 'beacon')) {
         if (at === 'set') {
@@ -309,6 +315,7 @@ function sail(data, values) {
 
 // 只在按下执行键时读取这一轮，调整条件和回放不会重复计星。
 export function runMission(kind, data, values, index) {
+    if (studioTasks[kind]) return runStudio(kind, data, values, index);
     const target = data.goals?.[index];
     const [a, b] = values;
     switch (kind) {
@@ -457,6 +464,7 @@ export function runMission(kind, data, values, index) {
 
 export function checkMission(kind, data, state) {
     const values = state.values;
+    if (kind === 'crane' && state.hand) return '先点站台把箱子放稳。';
     if (!values.length) return '先在画面上试一试，再按黄色按钮。';
     if (kind === 'echo' && (!state.scanned || !values[0])) return '先探测，再点右边的尺子标水深。';
     if (state.peek) return '先盖住图案，再凭记忆复原。';
@@ -467,7 +475,9 @@ export function checkMission(kind, data, state) {
         task =
             kind === 'stars' ? { path: state.puzzle, turn: 0 } : { signal: state.puzzle.join('') };
     }
-    const last = runMission(kind, task, values, index);
+    if (state.blueprint) task = state.blueprint.clues;
+    const artwork = state.free && !state.blueprint ? describeArt(kind, data, values) : null;
+    const last = artwork || runMission(kind, task, values, index);
     last.index = index;
     const next = {
         ...state,
@@ -475,8 +485,13 @@ export function checkMission(kind, data, state) {
         before: state.last,
         runs: state.runs + 1,
         show: true,
-        hit: last.hit
+        hit: !!last.hit
     };
+    if (state.blueprint) {
+        const success =
+            kind === 'blocks' ? '两面都对上啦！还能换个搭法吗？' : '传真还原成功！交换角色再试。';
+        return { state: next, message: last.hit ? success : last.advice };
+    }
     if (state.puzzle) {
         if (last.hit) next.peek = true;
         return {

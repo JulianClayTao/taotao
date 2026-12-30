@@ -32,7 +32,7 @@
                         >我猜{{
                             project.options[record.guess] ||
                             (record.guess === 2 ? '差不多' : '还不确定')
-                        }}　·　{{ journalAction.outcome(record) }}</p
+                        }}　·　{{ roundOutcome(project, record) }}</p
                     >
                     <ObservationBars
                         v-if="hasCounts(project)"
@@ -41,7 +41,7 @@
                         :previous="rows[number - 1]"
                     />
                     <p v-if="record.change">改进 · {{ record.change }}</p>
-                    <p v-if="number">上轮 · {{ journalAction.outcome(rows[number - 1]) }}</p>
+                    <p v-if="number">上轮 · {{ roundOutcome(project, rows[number - 1]) }}</p>
                 </div>
                 <div class="tabs">
                     <button
@@ -78,7 +78,13 @@
     import StudioSheet from '../curriculum/StudioSheet.vue';
 
     import { activities } from '@/config/maker/catalog';
-    import { hasCounts, readRounds, readDrawing, saveDrawing } from '@/services/learning/makerLog';
+    import {
+        hasCounts,
+        readRounds,
+        readDrawing,
+        saveDrawing,
+        roundOutcome
+    } from '@/services/learning/makerLog';
 
     const props = defineProps({ initial: Object, live: Array, completed: Array });
     const tabs = ['画图和写字', '作品照片', '语音讲解'];
@@ -123,15 +129,6 @@
     onBeforeUnmount(() => popup.value?.close());
 
     const journalAction = {
-        outcome(row) {
-            if (row.result === 3) return '还看不清';
-            if (row.result < 0) return '等待观察';
-            if (row.counts.every((n) => n !== null))
-                return project.value.options.map((v, i) => v + ' ' + row.counts[i]).join('，');
-            if (row.result === 2) return '两种差不多';
-            return '观察到「' + project.value.options[row.result] + '」';
-        },
-
         edit(changes) {
             Object.assign(drawing.value, changes);
             warning.value = saveDrawing(key.value, drawing.value)

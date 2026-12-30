@@ -45,6 +45,14 @@
                     @click="hallAction.listen"
                     ><el-icon><Headset /></el-icon
                 ></button>
+                <button
+                    v-if="!why"
+                    class="paper"
+                    aria-label="实验单"
+                    title="预览和打印实验单"
+                    @click="sheetOpen = true"
+                    ><el-icon><Printer /></el-icon><span>实验单</span></button
+                >
                 <button v-if="!why" class="notes" @click="notebook = true"
                     ><el-icon><Notebook /></el-icon>笔记</button
                 >
@@ -175,6 +183,12 @@
         @close="mapOpen = false"
         @choose="hallAction.choose"
     />
+    <LabSheet
+        v-if="sheetOpen"
+        :project="current"
+        :rounds="page?.rounds"
+        @close="sheetOpen = false"
+    />
     <FieldJournal
         v-if="notebook"
         :completed="shelf.done"
@@ -188,7 +202,7 @@
 <script setup>
     import { ref, watch, computed, onMounted, shallowRef, defineAsyncComponent } from 'vue';
     import { useRoute, useRouter } from 'vue-router';
-    import { Headset, Notebook } from '@element-plus/icons-vue';
+    import { Headset, Printer, Notebook } from '@element-plus/icons-vue';
 
     import WhyPage from './WhyPage.vue';
     import ProjectPage from './ProjectPage.vue';
@@ -210,6 +224,7 @@
     import { recordStudy } from '@/services/learning/studyLog';
 
     const portion = 10;
+    const LabSheet = defineAsyncComponent(() => import('./LabSheet.vue'));
     const TrialMap = defineAsyncComponent(() => import('./TrialMap.vue'));
     const FieldJournal = defineAsyncComponent(() => import('./FieldJournal.vue'));
     const route = useRoute();
@@ -220,6 +235,7 @@
     const items = why ? questions : activities;
     const stars = ref(readShelf('trials', challenges));
     const mapOpen = ref(false);
+    const sheetOpen = ref(false);
     const shelf = ref(readShelf(course, items));
     const year = Number(selectedYear());
     const first =
@@ -491,6 +507,15 @@
                 font-size: 16px;
                 .el-icon {
                     font-size: 20px;
+                }
+            }
+            .paper {
+                background: white;
+                color: var(--accent);
+                @media (max-width: 1050px) {
+                    span {
+                        display: none;
+                    }
                 }
             }
             .notes {

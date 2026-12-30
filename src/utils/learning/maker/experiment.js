@@ -22,6 +22,7 @@ export function labGoal(kind, data, state) {
         if (kind === 'mirror') return '★ 星星点亮啦！';
         return '★ ' + state.last.label;
     }
+    if (state.blueprint) return '线索接力 · ' + state.runs + ' 次';
     if (state.puzzle) return '自由实验 · 记忆接力 ' + state.runs + ' 次';
     if (state.free) return '自由实验 · 已试 ' + state.runs + ' 次';
     if (expeditions[kind]) {

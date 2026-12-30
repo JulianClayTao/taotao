@@ -177,6 +177,105 @@
             <path d="M7 49L54 10L104 49Z" fill="#fff4d6" />
             <path d="M48 79V58H66V79" fill="#b06441" />
         </g>
+        <g v-else-if="kind === 'cam'" stroke="#6c4639">
+            <circle cx="60" cy="61" r="24" fill="#f88958" />
+            <circle cx="60" cy="66" r="7" fill="#ffda63" />
+            <path d="M24 39H96" stroke-width="7" />
+            <ellipse v-for="x in [49, 71]" :key="x" :cx="x" cy="15" rx="6" ry="12" fill="#fffaf2" />
+            <rect x="36" y="18" width="48" height="20" rx="10" fill="#fffaf2" />
+            <path d="M51 27v2m18-2v2m-13 0q4 5 8 0" fill="none" />
+        </g>
+        <g v-else-if="kind === 'belt'" stroke="#334c67">
+            <path d="M37 16L94 28M37 74L94 62" stroke-width="6" />
+            <circle cx="36" cy="45" r="29" fill="#60c7b2" />
+            <circle cx="92" cy="45" r="18" fill="#fba444" />
+            <path d="M36 45V23M92 45V33" stroke="#fff" stroke-width="6" />
+            <circle v-for="x in [36, 92]" :key="x" :cx="x" cy="45" r="6" fill="#ffefbf" />
+        </g>
+        <g v-else-if="kind === 'slider'" stroke="#674d44">
+            <circle cx="41" cy="45" r="34" fill="#5ab1ca" />
+            <path d="M48 38H103V52H48Z" fill="#f99347" />
+            <rect x="44" y="9" width="18" height="72" rx="8" fill="#ffcd57" />
+            <rect x="95" y="22" width="13" height="46" rx="4" fill="#ff6948" />
+            <circle cx="53" cy="33" r="7" fill="#eb4839" stroke="white" />
+        </g>
+        <g v-else-if="kind === 'marble'" stroke="#723e30">
+            <path d="M34 16L91 38L35 58L76 75" fill="none" stroke-width="12" />
+            <path d="M34 16L91 38L35 58L76 75" fill="none" stroke="#ffce57" stroke-width="6" />
+            <circle cx="33" cy="15" r="12" fill="#ff7456" />
+            <circle cx="87" cy="36" r="12" fill="#52cebc" />
+            <path d="M62 71H100L95 85H67Z" fill="#ff9543" />
+        </g>
+        <g v-else-if="kind === 'crane'" stroke="#684435">
+            <rect x="14" y="9" width="92" height="14" rx="4" fill="#ffbc39" />
+            <path
+                d="M37 9l-9 14m31 -14l-9 14m31 -14l-9 14m-12 0v10q19 9 0 14l-31 15m31 -15l31 15"
+                fill="none"
+            />
+            <rect x="25" y="59" width="70" height="24" rx="4" fill="#ed8052" />
+            <path d="M60 60v22" stroke="#ffecc0" stroke-width="11" />
+        </g>
+        <g v-else-if="kind === 'rosette'" stroke="#5c3974">
+            <ellipse
+                v-for="n in 8"
+                :key="n"
+                cx="60"
+                cy="22"
+                rx="10"
+                ry="18"
+                :fill="n % 2 ? '#ae88e2' : '#fa8e90'"
+                :transform="'rotate(' + n * 45 + ' 60 45)'"
+            />
+            <circle cx="60" cy="45" r="12" fill="#ffcc3e" />
+        </g>
+        <g v-else-if="kind === 'tiles'" stroke="#305a7c">
+            <rect x="23" y="8" width="74" height="74" rx="7" fill="#fff0c2" />
+            <circle cx="60" cy="45" r="21" stroke="#159d99" stroke-width="10" fill="none" />
+            <path d="M23 45H97M60 8V82" />
+            <circle cx="60" cy="45" r="8" fill="#ffb732" />
+        </g>
+        <g v-else-if="kind === 'blocks'" stroke="#574277">
+            <g
+                v-for="([x, y, color], i) in [
+                    [37, 50, '#4ec3c1'],
+                    [82, 50, '#ffae46'],
+                    [60, 16, '#b48fef']
+                ]"
+                :key="i"
+                :transform="'translate(' + x + ' ' + y + ')'"
+            >
+                <path d="M0 -12L22 0V22L0 34L-22 22V0Z" :fill="color" />
+                <path d="M-22 0L0 12L22 0M0 12V34" fill="none" />
+                <path d="M0 -10L19 0L0 10L-19 0Z" fill="#fff6" stroke="none" />
+            </g>
+        </g>
+        <g v-else-if="kind === 'press'" stroke="#4a4c72">
+            <rect
+                v-for="(fill, i) in ['#ffe149', '#f26d9c', '#52d8e4']"
+                :key="fill"
+                :x="11 + i * 19"
+                :y="30 - i * 11"
+                width="59"
+                height="52"
+                rx="6"
+                :fill="fill"
+                fill-opacity=".9"
+            />
+            <path d="M79 16V48M62 32H96" stroke="#fff" stroke-width="6" />
+        </g>
+        <g v-else-if="kind === 'fax'">
+            <rect x="22" y="7" width="76" height="76" rx="9" fill="#fff9e0" stroke="#543b7a" />
+            <rect
+                v-for="i in [1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 22]"
+                :key="i"
+                :x="28 + 13 * (i % 5)"
+                :y="13 + 13 * Math.floor(i / 5)"
+                width="12"
+                height="12"
+                rx="2"
+                fill="#704aad"
+            />
+        </g>
         <ExpeditionIcon v-else-if="expeditions[kind]" :kind="kind" />
         <g v-else>
             <path

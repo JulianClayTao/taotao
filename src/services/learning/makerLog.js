@@ -88,6 +88,15 @@ export function readRounds(project) {
     return cleaned.length ? cleaned : [newRound()];
 }
 
+export function roundOutcome(project, row) {
+    if (row.result === 3) return '还看不清';
+    if (row.result < 0) return '等待观察';
+    if (row.counts.every((n) => n !== null))
+        return project.options.map((v, i) => v + ' ' + row.counts[i]).join('，');
+    if (row.result === 2) return '两种差不多';
+    return '观察到「' + project.options[row.result] + '」';
+}
+
 export function saveRounds(id, rounds) {
     return store('rounds.' + id, rounds);
 }

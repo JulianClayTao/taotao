@@ -3,7 +3,9 @@ import { blueBay } from './blueBay.js';
 import { homeLab } from './homeLab.js';
 import { physics } from './physics.js';
 import { earthLab } from './earthLab.js';
+import { machines } from './machines.js';
 import { outdoors } from './outdoors.js';
+import { patterns } from './patterns.js';
 import { starBase } from './starBase.js';
 import { inventions } from './inventions.js';
 import { engineering } from './engineering.js';
@@ -17,7 +19,9 @@ export const workshops = [
     { title: '奇妙物理', label: '奇妙物理', ink: '#5c4798', tint: '#e4ddff', groups: physics },
     { title: '地球实验', label: '地球实验', ink: '#146574', tint: '#c5f0ee', groups: earthLab },
     { title: '星际基地', label: '星际基地', ink: '#5141a1', tint: '#e3e2ff', groups: starBase },
-    { title: '蓝湾港口', label: '蓝湾港口', ink: '#066c81', tint: '#c8f1ec', groups: blueBay }
+    { title: '蓝湾港口', label: '蓝湾港口', ink: '#066c81', tint: '#c8f1ec', groups: blueBay },
+    { title: '机械剧场', label: '机械剧场', ink: '#a44322', tint: '#ffdfbf', groups: machines },
+    { title: '图形工坊', label: '图形工坊', ink: '#5e4399', tint: '#e7dfff', groups: patterns }
 ];
 export const levels = ['启蒙', '进阶', '挑战'];
 export const themes = workshops.flatMap((w) => w.groups);

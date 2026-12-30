@@ -71,7 +71,7 @@
 
     const props = defineProps({ initial: Object, stars: Array });
     const islands = workshops.filter((w) => w.groups[0].tip);
-    const firstLab = islands.find((w) => w.groups[0].id === 'rover') || islands[0];
+    const firstLab = islands.find((w) => w.groups[0].id === 'cam') || islands[0];
     const popup = ref(null);
     const choice = shallowRef(props.initial.tip ? props.initial : firstLab.groups[0]);
     const emit = defineEmits(['close', 'choose']);
@@ -166,15 +166,16 @@
         }
         nav {
             display: grid;
-            grid-template-columns: repeat(6, minmax(0, 1fr));
-            gap: 8px;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 6px;
             button {
-                padding: 10px 2px;
+                padding: 7px 2px;
                 background: #ffffffbd;
                 small {
                     font-size: 13px;
                     opacity: 0.84;
-                    margin-left: 6px;
+                    display: block;
+                    margin-top: 2px;
                 }
                 &[aria-pressed='true'] {
                     background: #205767;
@@ -261,15 +262,13 @@
                 gap: 11px;
             }
             nav {
-                grid-template-columns: repeat(3, minmax(0, 1fr));
+                grid-template-columns: repeat(4, minmax(0, 1fr));
                 gap: 4px;
                 button {
                     font-size: clamp(12px, 3.4vw, 14px);
                     padding: 6px 1px;
                     small {
-                        display: inline;
                         font-size: 11px;
-                        margin: 0 0 0 3px;
                     }
                 }
             }
@@ -313,10 +312,21 @@
             }
         }
         @media (max-width: 365px) {
-            footer button {
-                font-size: 12px;
-                b {
-                    display: none;
+            .atlas {
+                gap: 6px;
+                padding: 8px;
+            }
+            nav button {
+                padding: 4px 0;
+            }
+            footer {
+                padding: 7px;
+                .rounds button {
+                    padding: 7px 3px;
+                    font-size: 12px;
+                    b {
+                        display: none;
+                    }
                 }
             }
         }
@@ -334,7 +344,7 @@
                 height: 31px;
             }
             nav {
-                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-columns: repeat(8, minmax(0, 1fr));
                 gap: 3px;
             }
             nav button {

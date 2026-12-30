@@ -136,10 +136,13 @@
             return group.demo;
         }
         if (message.value) return message.value;
+        if (state.value.blueprint) return '把设备交给伙伴，看线索来复原。想改题就点“换人出题”。';
         if (state.value.puzzle)
             return state.value.peek
                 ? '记住图案的顺序，再盖住试试。'
                 : '照记忆复原，忘了可以再看一眼。';
+        if (state.value.free && ['tiles', 'fax', 'blocks', 'press', 'rosette'].includes(kind))
+            return '随心试一试。回闯关可以继续刚才的题。';
         if (state.value.free) return '调整条件，按黄色按钮做实验。比一比前后两次的读数。';
         if (kind === 'bee' && state.value.from >= 0)
             return '小蜜蜂带上花粉了，找一朵花瓣一样的花。';
@@ -187,12 +190,22 @@
                 return;
             }
             savedChallenge = { state: state.value, history: history.value, message: message.value };
-            state.value = {
-                ...startTrial(kind, trial),
-                values: state.value.values.slice(),
-                free: true
-            };
+            const fresh = startTrial(kind, trial);
+            fresh.free = true;
+            fresh.values = state.value.values.slice();
+            // 吊钩里的箱子已经从站台移走，切换模式也要跟随搬运状态。
+            if (kind === 'crane') {
+                fresh.hand = state.value.hand;
+                fresh.from = state.value.from;
+                fresh.moves = state.value.moves;
+            }
+            if (kind === 'press') fresh.active = state.value.active;
+            state.value = fresh;
             history.value = [];
+            if (['blocks', 'fax'].includes(kind)) {
+                message.value = '做好作品点“我出题”，让伙伴只看线索来复原。';
+                return;
+            }
             message.value = ['stars', 'beacon'].includes(kind)
                 ? '自己排好图案，点“我出题”，请家人记住并复原。'
                 : '自由试试看，改变一个条件，再比两次结果。';

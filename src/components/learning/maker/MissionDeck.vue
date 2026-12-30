@@ -1,6 +1,6 @@
 <template>
     <!-- 画面只显示本次操作。回放在本地移动帧指针，不会再次执行任务或写入星星 -->
-    <div class="bench expedition" :class="[kind, { space }]">
+    <div class="bench expedition" :class="[kind, { space, mechanical, art }]">
         <div class="strip" v-if="frames.length">
             <button aria-label="上一步回放" :disabled="!cursor" @click="playAction.seek(cursor - 1)"
                 >‹</button
@@ -31,7 +31,7 @@
         <div class="stage">
             <component
                 :is="tool.scene"
-                :data="data"
+                :data="state.blueprint?.clues || data"
                 :kind="kind"
                 :state="state"
                 :frame="frame"
@@ -74,14 +74,14 @@
                 data-action="run"
                 :disabled="state.won"
                 @click="emit('act', 'run')"
-                >{{ state.puzzle ? '核对' : tool.run }}</button
+                >{{ runLabel }}</button
             >
         </div>
     </div>
 </template>
 
 <script setup>
-    import { ref, watch, computed, onBeforeUnmount } from 'vue';
+    import { ref, watch, computed, onBeforeUnmount, defineAsyncComponent } from 'vue';
 
     import SeaLab from './SeaLab.vue';
     import SkyLab from './SkyLab.vue';
@@ -91,9 +91,26 @@
     import { gateKeys, directions } from '@/utils/learning/maker/mission';
 
     const props = defineProps({ kind: String, data: Object, state: Object });
+    const MotionLab = defineAsyncComponent(() => import('./MotionLab.vue'));
+    const TrackLab = defineAsyncComponent(() => import('./TrackLab.vue'));
+    const PatternLab = defineAsyncComponent(() => import('./PatternLab.vue'));
+    const PrintLab = defineAsyncComponent(() => import('./PrintLab.vue'));
+    const BlockLab = defineAsyncComponent(() => import('./BlockLab.vue'));
     const { kind, data } = props;
+    const mechanical = ['cam', 'belt', 'slider', 'marble', 'crane'].includes(kind);
+    const art = ['rosette', 'tiles', 'blocks', 'press', 'fax'].includes(kind);
     const space = ['stars', 'eclipse', 'rover', 'solar', 'chute'].includes(kind);
     const tool = {
+        cam: { scene: MotionLab, guide: '看右边的兔子 · 换偏心距离和起点', run: '跳一跳' },
+        belt: { scene: MotionLab, guide: '左轮顺时针转一圈，观察右轮的红点', run: '转一圈' },
+        slider: { scene: MotionLab, guide: '选红点半径和转角，从最右端出发', run: '推一推' },
+        marble: { scene: TrackLab, guide: '从上往下，点每层箭头改方向', run: '放球' },
+        crane: { scene: TrackLab, guide: '点站台抓顶箱，再点站台放下', run: '验货' },
+        rosette: { scene: PatternLab, guide: '对比花瓣数量、形状和中间的空隙', run: '对一对' },
+        tiles: { scene: PatternLab, guide: '点方砖转 90°，让金点朝向和样本一样', run: '拼好啦' },
+        blocks: { scene: BlockLab, guide: '点底座加一层 · 三层后清空', run: '看剪影' },
+        press: { scene: PrintLab, guide: '点版选中，再点收起 · 箭头移动', run: '套印' },
+        fax: { scene: PatternLab, guide: '每行先空后涂，数字是连续格数', run: '收信' },
         rover: {
             scene: RouteLab,
             keys: directions,
@@ -125,7 +142,22 @@
     const frames = computed(() => (props.state.show ? props.state.last.frames || [] : []));
     const frame = computed(() => frames.value[cursor.value]);
     const step = computed(() => frame.value?.step ?? cursor.value);
+    const runLabel = computed(() => {
+        if (props.state.puzzle || props.state.blueprint) return '核对';
+        if (props.state.free && art) return '看发现';
+        return tool.run;
+    });
     const guide = computed(() => {
+        if (props.state.blueprint)
+            return kind === 'blocks'
+                ? '照两张剪影搭楼，摆法可以不同'
+                : '只看左边的数字，猜猜画的是什么';
+        if (props.state.free && kind === 'fax') return '点格子画画，左侧会自动写出密码';
+        if (props.state.free && kind === 'blocks') return '搭好小楼，让伙伴只看剪影再搭一座';
+        if (kind === 'crane' && props.state.hand)
+            return '已抓取 ' + props.state.hand + ' 箱，点站台放下';
+        if (props.state.free && kind === 'tiles') return '转动方砖，看你能围出几个圆环';
+        if (props.state.free && art) return '自由创作 · ' + tool.guide;
         if (props.state.puzzle)
             return props.state.peek ? '交给下一位，看完点“盖住”' : '照记忆复原刚才的图案';
         if (props.state.free && ['stars', 'beacon'].includes(kind))
@@ -140,7 +172,42 @@
                 { label: '换人出题', id: 'edit' }
             ];
         }
-        const [a, b] = values.value;
+        const [a, b, c] = values.value;
+        if (kind === 'cam')
+            return [
+                { id: 0, label: '偏心 ' + a + ' 格' },
+                { id: 1, label: b ? '从高处' : '从低处' }
+            ];
+        if (kind === 'belt')
+            return [
+                { id: 0, label: '左轮 ' + a },
+                { id: 1, label: '右轮 ' + b },
+                { id: 2, label: c ? '交叉' : '平行' }
+            ];
+        if (kind === 'slider')
+            return [
+                { id: 0, label: '半径 ' + a },
+                { id: -1, label: '−90°' },
+                { id: 1, label: '+90°' }
+            ];
+        if (kind === 'rosette')
+            return [
+                { id: 0, label: a + ' 片' },
+                { id: 1, label: '换花瓣' },
+                { id: 2, label: c ? '远' : '近' }
+            ];
+        if (kind === 'press')
+            return [
+                { id: 'left', label: '← 左移' },
+                { id: 'right', label: '右移 →' }
+            ];
+        if (props.state.free && ['blocks', 'fax'].includes(kind)) {
+            const task = props.state.blueprint
+                ? { id: 'edit', label: '换人出题' }
+                : { id: 'set', label: '我出题' };
+            return [{ id: 'clear', label: '清空' }, task];
+        }
+        if (props.state.free && kind === 'tiles') return [{ id: 'clear', label: '清空' }];
         if (sequence)
             return sequence.map((label, id) => ({
                 label,
@@ -196,7 +263,7 @@
         },
 
         schedule() {
-            const delay = kind === 'solar' ? 950 : 560;
+            const delay = kind === 'solar' || kind === 'press' ? 950 : 560;
             timer = setTimeout(() => {
                 cursor.value++;
                 if (cursor.value >= frames.value.length - 1) playAction.pause();
@@ -219,6 +286,22 @@
         font-size: clamp(13px, 3.4cqw, 18px);
         font-weight: 700;
         background: linear-gradient(#a9e4ff, #fff7dc);
+        &.mechanical {
+            --main: #553526;
+            --glass: #fff9dfdb;
+            background:
+                radial-gradient(circle, #fff8e5 1.5px, transparent 2px) 0 0 / 22px 22px,
+                linear-gradient(165deg, #ffe2ac, #f4b887);
+        }
+        &.art {
+            --main: #41346c;
+            --glass: #fffdf6d6;
+            background: linear-gradient(155deg, #e7ddff, #d5eaff 62%, #b4d8e9);
+        }
+        &.marble,
+        &.crane {
+            background: linear-gradient(#b9ebf3, #fff2ca);
+        }
         &.space {
             --main: #fff8df;
             --glass: #151d4394;
@@ -368,6 +451,33 @@
             }
         }
         @container (max-height:285px) and (min-width:445px) {
+            &.press {
+                display: grid;
+                grid-template: auto minmax(0, 1fr) auto/minmax(0, 1fr) clamp(104px, 24cqw, 155px);
+                .strip {
+                    grid-column: 1/-1;
+                }
+                .stage {
+                    grid-row: 2/4;
+                }
+                .tools {
+                    grid-column: 2;
+                    grid-row: 2;
+                    flex-direction: column;
+                    gap: 4px;
+                    padding: 3px 5px;
+                    button {
+                        width: 100%;
+                    }
+                }
+                .result {
+                    grid-column: 2;
+                    grid-row: 3;
+                    flex-direction: column;
+                    font-size: 12px;
+                    gap: 0;
+                }
+            }
             &.rover,
             &.canal {
                 display: grid;

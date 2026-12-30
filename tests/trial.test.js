@@ -234,11 +234,91 @@ const solutions = {
         [0, 'run'],
         [0, 0, 2, 3, 'run'],
         [0, 0, 1, 1, 4, 4, 'run']
+    ],
+    cam: [
+        [0, 'run'],
+        [0, 'run'],
+        [1, 'run', 1, 'run'],
+        [0, 0, 'run', 1, 'run'],
+        [0, 1, 'run', 0, 0, 'run'],
+        [0, 0, 0, 'run', 0, 0, 0, 1, 'run', 0, 0, 0, 1, 'run']
+    ],
+    belt: [
+        [2, 'run'],
+        [0, 'run'],
+        [2, 'run', 2, 'run'],
+        [1, 'run', 2, 'run'],
+        [0, 1, 2, 'run', 0, 2, 'run', 1, 2, 'run'],
+        [1, 2, 'run', 0, 1, 2, 'run', 2, 'run']
+    ],
+    slider: [
+        [1, 1, 'run'],
+        [1, 'run', 1, 'run'],
+        [0, -1, 'run', 1, 1, 'run'],
+        [0, 0, 1, 1, 'run', 1, 'run', 1, 'run'],
+        [0, 0, 1, 'run', 0, 1, 1, 'run', 0, 1, 1, 'run'],
+        [0, 0, 1, 1, 'run', 0, 0, 1, 1, 'run', 1, 'run', 0, 0, 1, 'run']
+    ],
+    marble: [
+        [0, 'run'],
+        [0, 'run'],
+        [0, 1, 'run'],
+        [0, 'run'],
+        [0, 1, 'run'],
+        [2, 5, 'run']
+    ],
+    crane: [
+        [0, 2, 'run'],
+        [0, 1, 0, 2, 'run'],
+        [0, 2, 0, 2, 0, 2, 'run'],
+        [0, 1, 0, 1, 1, 2, 1, 2, 'run'],
+        [1, 2, 0, 2, 1, 0, 'run'],
+        [0, 2, 0, 2, 0, 1, 2, 0, 2, 0, 1, 2, 1, 2, 0, 1, 0, 1, 2, 0, 2, 0, 1, 2, 'run']
+    ],
+    rosette: [
+        [0, 'run'],
+        [2, 'run'],
+        [0, 0, 'run'],
+        [0, 0, 0, 1, 1, 2, 'run'],
+        [0, 0, 0, 1, 2, 'run'],
+        [0, 0, 0, 1, 2, 'run']
+    ],
+    tiles: [
+        [1, 'run'],
+        [1, 1, 3, 3, 'run'],
+        [0, 1, 2, 'run'],
+        [0, 0, 2, 3, 3, 3, 5, 5, 'run'],
+        [1, 1, 1, 2, 4, 5, 6, 6, 7, 8, 8, 8, 'run'],
+        [0, 2, 2, 2, 3, 3, 4, 6, 6, 6, 7, 7, 8, 'run']
+    ],
+    blocks: [
+        [2, 2, 'run'],
+        [1, 2, 2, 'run'],
+        [3, 4, 8, 'run'],
+        [1, 3, 3, 3, 8, 8, 'run'],
+        [1, 1, 3, 8, 'run'],
+        [1, 1, 3, 3, 3, 8, 8, 8, 'run']
+    ],
+    press: [
+        [0, 'run'],
+        [2, 'run'],
+        [1, 2, 'run'],
+        [0, 'right', 'run'],
+        [2, 'run'],
+        [0, 'right', 'right', 1, 'left', 'left', 2, 'right', 'run']
+    ],
+    fax: [
+        [1, 2, 3, 6, 7, 'run'],
+        [0, 1, 2, 7, 8, 9, 11, 12, 13, 'run'],
+        [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 'run'],
+        [2, 6, 7, 8, 10, 11, 12, 13, 14, 17, 'run'],
+        [1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 22, 'run'],
+        [2, 3, 7, 8, 9, 10, 12, 14, 15, 17, 20, 21, 25, 28, 30, 35, 'run']
     ]
 };
 
-test('探索岛 180 关和实践项目一一对应，每关都能从初始状态完成', () => {
-    assert.equal(challenges.length, 180);
+test('探索岛 240 关和实践项目一一对应，每关都能从初始状态完成', () => {
+    assert.equal(challenges.length, 240);
     assert.deepEqual(Object.keys(trials), Object.keys(solutions));
     for (const [kind, rows] of Object.entries(trials)) {
         const lessons = challenges.filter((v) => v.group.id === kind);
@@ -340,6 +420,83 @@ test('船闸先开门再过船，调水时两门紧闭，水面不齐不能出�
     assert.equal(blocked.last.frames.at(-1).pos, 1);
     assert.match(blocked.last.advice, /第 2 步.*升水/);
     assert.ok(!blocked.won);
+});
+
+test('滚珠先核对路线，错过中途星星或滚出轨道都停在第一处错误', () => {
+    const missed = playSequence('marble', 2, ['run']);
+    assert.ok(!missed.won);
+    assert.equal(missed.last.frames.length, 2);
+    assert.match(missed.last.advice, /星星/);
+    const edge = playSequence('marble', 5, ['run']);
+    assert.match(edge.last.advice, /滚出去/);
+    assert.equal(edge.last.frames.at(-1).col, 4);
+});
+
+test('吊钩只能抓顶箱，放回不计步，满站和抓取中核对都不改变原状态', () => {
+    const carry = playSequence('crane', 5, [1]);
+    assert.equal(carry.hand, 'D');
+    for (const at of [0, 'run']) assert.equal(actTrial('crane', 5, carry, at).state, carry);
+    const back = actTrial('crane', 5, carry, 1).state;
+    assert.deepEqual(back.values, ['ABC', 'D', '']);
+    assert.equal(back.moves ?? 0, 0);
+    assert.equal(actTrial('crane', 5, back, 2).state, back);
+});
+
+test('积木接受多种正确搭法，并独立检查用料', () => {
+    const a = playSequence('blocks', 4, [1, 1, 5, 6, 'run']);
+    const b = playSequence('blocks', 4, [1, 1, 3, 8, 'run']);
+    assert.ok(a.won && b.won);
+    const excess = playSequence('blocks', 4, [1, 1, 3, 8, 4, 'run']);
+    assert.match(excess.last.advice, /再省 1 块/);
+    assert.ok(!excess.won);
+});
+
+test('积木和传真能交换出题，题面固定，换人时恢复底稿，闯关星保持独立', () => {
+    for (const [kind, draft, answer] of [
+        ['blocks', [0, 3], [1, 2]],
+        ['fax', [0, 2, 6], [0, 2, 6]]
+    ]) {
+        const blank = playSequence(kind, 0, [], true);
+        assert.equal(actTrial(kind, 0, blank, 'set').state, blank);
+        const shown = playSequence(kind, 0, [...draft, 'set'], true);
+        assert.ok(shown.values.every((v) => !v));
+        const miss = actTrial(kind, 0, shown, 'run').state;
+        assert.ok(!miss.hit);
+        const hit = playSequence(kind, 0, [...draft, 'set', 'run', ...answer, 'run'], true);
+        assert.ok(hit.hit && !hit.won);
+        assert.equal(hit.runs, 2);
+        assert.deepEqual(hit.blueprint, shown.blueprint);
+        const back = actTrial(kind, 0, hit, 'edit').state;
+        assert.equal(back.runs, 0);
+        assert.equal(back.blueprint, null);
+        assert.deepEqual(back.values, shown.blueprint.original);
+    }
+});
+
+test('图形自由实验只读作品的特征，交替条纹、套色与四角圆环各自计数', () => {
+    const code = playSequence('fax', 0, [0, 2, 'run'], true);
+    assert.equal(code.last.label, '6 个数');
+    const mixed = playSequence('press', 0, [0, 'run'], true);
+    assert.equal(mixed.last.label, '1 格叠色');
+    const circle = playSequence('tiles', 0, [0, 0, 1, 1, 1, 2, 'run'], true);
+    assert.equal(circle.last.label, '1 个圆环');
+    assert.equal(circle.last.wrong, undefined);
+});
+
+test('花窗逐片旋转，三张印版分步叠色，推杆绕一圈回到原位', () => {
+    const bloom = playSequence('rosette', 0, [0, 'run']);
+    assert.deepEqual(
+        bloom.last.frames.map((f) => f.petals),
+        [1, 2, 3, 4, 5, 6]
+    );
+    const inks = playSequence('press', 4, [2, 'run']);
+    assert.deepEqual(
+        inks.last.frames.map((f) => f.strip[2]),
+        [0, 1, 3, 7]
+    );
+    const slide = playSequence('slider', 0, [1, 1, 'run']);
+    assert.equal(slide.last.frames.at(-1).angle, 360);
+    assert.match(slide.last.frames.at(-1).text, /右1 格/);
 });
 
 test('充电先按容量截断，再扣夜间消耗。回声到海底后原路返回，换位置要重新探测', () => {
