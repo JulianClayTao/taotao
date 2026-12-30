@@ -154,11 +154,91 @@ const solutions = {
         [0, 1, 2, 'run', 0, 1, 2, 'run'],
         [0, 'run', 1, 2, 3, 'run', 0, 1, 'run'],
         [0, 1, 2, 'run', 0, 1, 'run', 0, 1, 3, 'run']
+    ],
+    rover: [
+        [1, 1, 1, 'run'],
+        [0, 1, 1, 1, 2, 'run'],
+        [1, 1, 0, 0, 1, 'run'],
+        [0, 0, 2, 2, 1, 1, 1, 0, 'run'],
+        [0, 0, 2, 2, 1, 1, 1, 0, 1, 0, 'run'],
+        [0, 0, 1, 1, 1, 2, 0, 0, 1, 'run']
+    ],
+    eclipse: [
+        [0, 1, 'run'],
+        [-1, 'run'],
+        [1, 1, 'run', 0, 'run'],
+        [1, 'run', 0, 1, 1, 'run'],
+        [-1, -1, -1, 'run', 0, 'run', 1, 'run'],
+        [1, 'run', 1, 1, 1, 'run', 0, 'run', 1, 1, 1, 'run']
+    ],
+    solar: [
+        [0, 1, 'run'],
+        [0, 1, 2, 'run'],
+        [0, 1, 'run', 0, 'run'],
+        [1, 2, 'run', 1, 'run'],
+        [1, 'run', 0, 2, 'run', 1, 'run'],
+        [1, 2, 'run', 0, 1, 'run', 1, 'run']
+    ],
+    chute: [
+        [1, 'run'],
+        [0, 'run'],
+        [0, 1, 1, 'run', 1, 'run'],
+        [0, 'run', 1, 'run'],
+        [0, 1, 'run', 0, 1, 'run', 0, 'run'],
+        [0, 1, 1, 'run', 1, 'run', 0, 'run']
+    ],
+    stars: [
+        [4, 5, 6, 2, 'run'],
+        [0, 5, 2, 7, 11, 'run'],
+        [7, 6, 5, 9, 14, 'run'],
+        [15, 13, 5, 2, 3, 11, 'run'],
+        [15, 14, 9, 8, 4, 5, 1, 'run'],
+        [0, 1, 6, 11, 14, 13, 9, 8, 'run']
+    ],
+    canal: [
+        [0, 1, 0, 'run'],
+        [0, 1, 1, 0, 'run'],
+        [0, 2, 2, 0, 'run'],
+        [2, 2, 0, 1, 1, 0, 'run'],
+        [0, 1, 0, 0, 2, 0, 'run'],
+        [1, 1, 0, 2, 2, 0, 0, 1, 1, 0, 'run']
+    ],
+    echo: [
+        ['ping', 2, 'run'],
+        ['ping', 4, 'run'],
+        ['ping', 3, 'run', 'ping', 5, 'run'],
+        ['ping', 4, 'run', 'ping', 2, 'run'],
+        ['ping', 5, 'run', 'ping', 3, 'run', 'ping', 6, 'run'],
+        ['ping', 5, 'run', 'ping', 2, 'run', 'ping', 5, 'run']
+    ],
+    beacon: [
+        [0, 2, 'run'],
+        [0, 1, 3, 'run'],
+        [0, 3, 'run'],
+        [2, 3, 5, 'run'],
+        [0, 1, 3, 4, 5, 7, 'run'],
+        [0, 2, 3, 5, 'run']
+    ],
+    cargo: [
+        [2, 'run'],
+        [-3, 'run'],
+        [-1, -2, 'run'],
+        [-4, 1, 'run'],
+        [-3, 1, 4, 'run'],
+        [-2, -4, 4, 'run']
+    ],
+    drift: [
+        [0, 0, 'run'],
+        [0, 0, 'run'],
+        [0, 0, 1, 1, 'run'],
+        [0, 'run'],
+        [0, 0, 2, 3, 'run'],
+        [0, 0, 1, 1, 4, 4, 'run']
     ]
 };
 
-test('探索岛 120 关和实践项目一一对应，每关都能从初始状态完成', () => {
-    assert.equal(challenges.length, 120);
+test('探索岛 180 关和实践项目一一对应，每关都能从初始状态完成', () => {
+    assert.equal(challenges.length, 180);
     assert.deepEqual(Object.keys(trials), Object.keys(solutions));
     for (const [kind, rows] of Object.entries(trials)) {
         const lessons = challenges.filter((v) => v.group.id === kind);
@@ -218,6 +298,110 @@ test('自由实验只交换地块位置时，保留两次布局并解释模型�
         assert.equal(state.before.value, state.last.value);
         assert.notEqual(state.before.layout, state.last.layout);
         assert.match(message, /换了位置/);
+    }
+});
+
+function playSequence(kind, level, moves, free = false) {
+    let state = { ...startTrial(kind, level), free };
+    for (const move of moves) state = actTrial(kind, level, state, move).state;
+    return state;
+}
+
+test('火星车在第一处障碍停下，删除错误指令后可重新规划', () => {
+    const blocked = playSequence('rover', 1, [1, 0, 'run']);
+    const [start, stop] = blocked.last.frames;
+    assert.equal(blocked.last.frames.length, 2);
+    assert.equal(start.pos, stop.pos);
+    assert.match(blocked.last.advice, /石头/);
+    assert.ok(!blocked.won);
+    let revised = actTrial('rover', 1, blocked, -1).state;
+    assert.deepEqual(revised.values, [0]);
+    for (const move of [1, 1, 1, 2, 'run']) revised = actTrial('rover', 1, revised, move).state;
+    assert.ok(revised.won);
+    assert.deepEqual(blocked.values, [1, 0]);
+});
+
+test('船闸先开门再过船，调水时两门紧闭，水面不齐不能出闸', () => {
+    const { last, won } = playSequence('canal', 0, [0, 1, 0, 'run']);
+    assert.ok(won);
+    assert.deepEqual(
+        last.frames.map((f) => f.pos),
+        [0, 0, 1, 1, 1, 1, 2, 2]
+    );
+    assert.deepEqual(
+        last.frames.map((f) => f.gate),
+        [null, 0, 0, null, null, 1, 1, null]
+    );
+    assert.deepEqual(
+        last.frames.map((f) => f.step),
+        [0, 1, 1, 1, 2, 3, 3, 3]
+    );
+    const blocked = playSequence('canal', 0, [0, 0, 'run']);
+    assert.equal(blocked.last.frames.at(-1).pos, 1);
+    assert.match(blocked.last.advice, /第 2 步.*升水/);
+    assert.ok(!blocked.won);
+});
+
+test('充电先按容量截断，再扣夜间消耗。回声到海底后原路返回，换位置要重新探测', () => {
+    const charged = playSequence('solar', 4, [0, 1, 2, 3, 'run']);
+    assert.deepEqual(
+        charged.last.frames.map((f) => f.energy),
+        [2, 8, 4]
+    );
+    assert.match(charged.last.frames[1].text, /3 格装不下/);
+    const scan = playSequence('echo', 2, ['ping', 3, 'run']);
+    assert.deepEqual(
+        scan.last.frames.map((f) => f.depth),
+        [0, 1, 2, 3, 2, 1, 0]
+    );
+    assert.equal(scan.index, 1);
+    assert.equal(scan.scanned, false);
+    assert.equal(actTrial('echo', 2, scan, 'run').state, scan);
+    assert.equal(actTrial('echo', 2, scan, 5).state, scan);
+});
+
+test('自由测深可换六个测点，每次换点需要重测，绕一圈后回到起点', () => {
+    let state = playSequence('echo', 0, [], true);
+    const depths = [2, 5, 3, 6, 4, 1, 2];
+    for (const depth of depths) {
+        const previous = state.last;
+        state = actTrial('echo', 0, state, 'ping').state;
+        state = actTrial('echo', 0, state, depth).state;
+        state = actTrial('echo', 0, state, 'run').state;
+        assert.ok(state.last.hit && !state.won);
+        assert.equal(state.last.frames.length, 2 * depth + 1);
+        assert.equal(state.before, previous);
+        state = actTrial('echo', 0, state, 'site').state;
+        assert.deepEqual(state.values, [0]);
+        assert.equal(actTrial('echo', 0, state, 'run').state, state);
+    }
+});
+
+test('自制星图和灯号可反复查看，盖住后才能复原，核对不计闯关星', () => {
+    for (const [kind, moves] of [
+        ['stars', [2, 7, 13]],
+        ['beacon', [0, 2, 4]]
+    ]) {
+        const sample = playSequence(kind, 5, moves, true);
+        const preview = actTrial(kind, 5, sample, 'set').state;
+        assert.deepEqual(preview.puzzle, sample.values);
+        assert.ok(preview.peek);
+        assert.equal(actTrial(kind, 5, preview, moves[0]).state, preview);
+        const retry = playSequence(
+            kind,
+            5,
+            [...moves, 'set', 'peek', moves[0], 'run', 'peek', 'peek', ...moves.slice(1), 'run'],
+            true
+        );
+        assert.deepEqual(retry.values, sample.values);
+        assert.ok(retry.peek && retry.last.hit);
+        assert.equal(retry.runs, 2);
+        assert.ok(!retry.before.hit);
+        assert.ok(!retry.won);
+        const edit = actTrial(kind, 5, retry, 'edit').state;
+        assert.deepEqual(edit.values, sample.values);
+        assert.equal(edit.runs, 0);
+        assert.equal(edit.puzzle, null);
     }
 });
 

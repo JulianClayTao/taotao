@@ -1,8 +1,10 @@
 import { crafts } from './crafts.js';
+import { blueBay } from './blueBay.js';
 import { homeLab } from './homeLab.js';
 import { physics } from './physics.js';
 import { earthLab } from './earthLab.js';
 import { outdoors } from './outdoors.js';
+import { starBase } from './starBase.js';
 import { inventions } from './inventions.js';
 import { engineering } from './engineering.js';
 
@@ -13,7 +15,9 @@ export const workshops = [
     { title: '自然观察', label: '自然观察', ink: '#25654e', tint: '#c9efce', groups: outdoors },
     { title: '生活发明', label: '生活发明', ink: '#245887', tint: '#cfe9ff', groups: inventions },
     { title: '奇妙物理', label: '奇妙物理', ink: '#5c4798', tint: '#e4ddff', groups: physics },
-    { title: '地球实验', label: '地球实验', ink: '#146574', tint: '#c5f0ee', groups: earthLab }
+    { title: '地球实验', label: '地球实验', ink: '#146574', tint: '#c5f0ee', groups: earthLab },
+    { title: '星际基地', label: '星际基地', ink: '#5141a1', tint: '#e3e2ff', groups: starBase },
+    { title: '蓝湾港口', label: '蓝湾港口', ink: '#066c81', tint: '#c8f1ec', groups: blueBay }
 ];
 export const levels = ['启蒙', '进阶', '挑战'];
 export const themes = workshops.flatMap((w) => w.groups);

@@ -24,12 +24,14 @@
 | 生活发明 | 水管迷宫、量杯厨房、齿轮工厂、收纳设计、街区导航 | 用方格纸画街区，放上包裹和路障，规划两条路线，数一数哪条路更短。 |
 | 奇妙物理 | 反光邮局、彩光剧场、滑行冰场、连锁乐园、摆钟工坊 | 捏住纸条的不同位置，让末端的大纸团小幅摆动。每次计时 10 秒，数完整往返次数。 |
 | 地球实验 | 海绵小镇、水滴旅行、岩层侦探、沙石分选、阳光屋顶 | 往浅盘里加相同的少量水，改变海绵的位置，看看流到盘底的水量。 |
+| 星际基地 | 火星车队、日食剧场、月夜电站、空投救援、连星画室 | 在方格纸上安排探测车路线，轮流扮演指挥员和驾驶员。 |
+| 蓝湾港口 | 运河船闸、回声测深、灯塔信使、货轮配载、洋流邮局 | 手指沿纸尺从海面走到海底再回来，另一人数节拍，猜水深。 |
 
-七个工坊共 35 个主题、210 项实践、700 个问题。每个主题有六项实践、二十个问题。按启蒙至一年级、二至四年级、五至六年级分三档，每档两项，年级与时长是选课参考。前三个工坊支持切换条件、暂停、慢放和拖动，还有对应的模型观察题。图中的距离、时间与承重只作示意，孩子在家做出的实测结果单独保存。
+九个工坊共 45 个主题、270 项实践、900 个问题。每个主题有六项实践、二十个问题。按启蒙至一年级、二至四年级、五至六年级分三档，每档两项，年级与时长是选课参考。前三个工坊支持切换条件、暂停、慢放和拖动，还有对应的模型观察题。图中的距离、时间与承重只作示意，孩子在家做出的实测结果单独保存。
 
 ## 在探索岛玩一轮
 
-从“小小创造家”或“十万个为什么”点“探索岛”，任意选一个地点和难度。自然观察、生活发明、奇妙物理和地球实验共 20 个地点、120 关，两个入口共用星星。每关只点亮一颗星。按“下一关”优先找还没有星星的项目，点“再玩”可以试另一种解法。选中难度筛选后，下一关沿用该档难度。中途可撤回或重来，点“放大”可以专心玩，点“收起”回到同一课。小屏收起后点“继续挑战”可以恢复刚才的操作。
+从“小小创造家”或“十万个为什么”点“探索岛”，任意选一个地点和难度。自然观察、生活发明、奇妙物理、地球实验、星际基地和蓝湾港口共 30 个地点、180 关，两个入口共用星星。每关只点亮一颗星。按“下一关”优先找还没有星星的项目，点“再玩”可以试另一种解法。选中难度筛选后，下一关沿用该档难度。中途可撤回或重来，点“放大”可以专心玩，点“收起”回到同一课。小屏收起后点“继续挑战”可以恢复刚才的操作。
 
 1. **先让孩子提出猜想。** 例如选“生活发明 → 齿轮工厂 → 半圈送货”。看红轮和蓝轮的齿数，猜红轮顺时针转一圈会怎样。
 2. **只改变一个条件。** 点“转 1 圈”，盯住两根白指针。换上十六齿蓝轮再转一次，请孩子用手比画方向和圈数。点“再玩”，试试换方向后，什么变了，什么没有变。
@@ -51,6 +53,20 @@
 
 晾干、筛分和屋顶反光使用简化的份数和尺寸，适合比较方向和数量关系。岩层侦探用纸层模拟沉积，先看清样本是否已翻面。每节实践都有对应的材料、陪同提醒和三步操作，请先读完再准备。
 
+## 第四期 · 轮流当指挥员
+
+在探索岛选“星际基地”或“蓝湾港口”。先猜一猜，让孩子自己排指令或调装置。有回放的实验可暂停、退一步或前进一步，观察是哪一步改变了结果。火星车和船闸可以点掉排错的指令，再从末尾添加。点“撤回”可恢复刚删掉的指令。
+
+- **启蒙至一年级**可以从灯塔信使开始。两人用拍手代表亮、摊手代表暗，每格占一拍，先读三四拍，再试着连亮两格。连星画室也能换人出题。
+- **二至四年级**可以试运河船闸。先让船进闸，暂停在关门时，用手比画两岸水位。猜猜还要升几格才能再开门，再看小船是否跟着水面升高。换成从高处出发试试。
+- **五至六年级**可以试月夜电站。画出和电池容量一样多的方格，先涂已有电量，再加白天收到的电，最后擦掉夜间用量。全开太阳板后，哪些电没装进去？收起一块板，过夜结果还一样吗？
+
+**给海底画一张图。** 在回声测深的“自由实验”中点“探测”，先听孩子猜水深。点尺子再核对，停在回声转向的一拍，画下海底的位置。点“换测点”，再测一次，比较两次的深度和拍数。把几个点连起来，试着画一条海底轮廓线。
+
+**同屏出题。** 在连星画室或灯塔信使点“自由实验”，自己连星或排灯号，点“我出题”。交给搭档记一会儿，点“盖住”，凭记忆复原。途中点“再看一眼”会保留已填的部分。点“核对”后可以改错，也可以“换人出题”。自编题和本轮尝试只在当前实验中使用，回闯关可接着做原来的题，不会额外加星。
+
+**回到家里验证。** 空投救援用同样的两张纸，一张摊开、一张揉成团，坐在桌前，从胸前同一高度松手。交换左右手再做一次，没看清就如实记录。日食剧场只用纸圆模拟，不要直视太阳。课内水深、载荷分数、能量格和运动时间都是简化模型，请用实测现象填写实践记录。
+
 ## 家长可查阅的原理资料
 
 - 用纸巾水痕讨论毛细作用时，可一起看 [USGS 的毛细现象示例](https://www.usgs.gov/water-science-school/science/capillary-action-and-water)。水痕高度和吸进的水量是两个不同的观察指标。
@@ -60,11 +76,13 @@
 - [NASA 的月相图](https://science.nasa.gov/moon/moon-phases/) 可以用来对照月相手账。[TeachEngineering 齿轮探究活动](https://www.teachengineering.org/activities/nyu_getingear_activity1) 适合家长了解方向、圈数和齿数之间的关系。
 - 奇妙物理可参照 [OpenStax 单摆示例](https://openstax.org/books/college-physics-2e/pages/16-4-the-simple-pendulum)、[多伦多大学的骨牌演示](https://ugdemos.physics.utoronto.ca/db/demos/domino-chain-reaction) 和 [Science Buddies 摩擦力实验](https://www.sciencebuddies.org/stem-activities/slip-sliding-away-experimenting-with-friction)。
 - 地球实验可参照 USGS 的[地表径流](https://www.usgs.gov/water-science-school/science/surface-runoff-and-water-cycle)和[蒸发](https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle)示意，以及[美国国家公园管理局的地层叠置介绍](https://home.nps.gov/articles/geologic-principles-superposition-and-original-horizontality.htm)和 [NASA 的反照率演示](https://science.nasa.gov/svs/ice-albedo-black-soot-and-snow/)。
+- 星际基地可参照 NASA 的[火星车驾驶员访谈](https://www.nasa.gov/podcasts/on-a-mission/how-to-drive-a-mars-rover-s4e8/)、[日食种类](https://science.nasa.gov/eclipses/types/)、[观测安全](https://science.nasa.gov/eclipses/safety/)、[航天器供电](https://spaceplace.nasa.gov/what-powers-a-spacecraft/en/)、[下落时的空气阻力](https://www.grc.nasa.gov/WWW/k-12/VirtualAero/BottleRocket/airplane/termvr.html)和[从猎户座认识星空](https://science.nasa.gov/universe/stories/quick-reads/discovering-the-universe-through-the-constellation-orion/)。
+- 蓝湾港口可参照美国陆军工程兵团的[船闸操作图解](https://www.swt.usace.army.mil/Missions/Navigation/Locking.aspx)和 NOAA 的[声呐原理](https://oceanservice.noaa.gov/facts/sonar.html)、[海流观测](https://oceanservice.noaa.gov/facts/currentmon.html)。
 
 ## 保存与维护
 
 - 进度、每轮猜想、实测、改进、笔迹和文字只存当前浏览器的 localStorage。画板支持导出图片。清除站点数据会丢失本机记录，换浏览器、设备或域名不会自动同步。
 - 作品照片和语音单独保存在 IndexedDB，打开对应标签才读取。照片支持不超过 10 MB 的 JPG、PNG 或 WebP。建议只拍作品，不含人脸和姓名。录音最多 30 秒，需设备支持、可信上下文和麦克风授权，点“停止并保存”后再切换。两种附件均可单独删除。
 - 实践内容在 `src/config/maker/`。项目存档按主题标识和项目名关联，问答按项目和题序关联。已发布的项目改名、主题改标识或调整题序前，应先迁移旧记录。新主题还要补充匹配的演示及观察提示。
-- 探索岛关卡在 `src/config/maker/tasks.js` 和 `src/config/maker/labTasks.js`，每组六关和对应主题的实践项目顺序一致。调整时同步更新 `tests/trial.test.js` 的参考解法。
+- 探索岛关卡在 `src/config/maker/tasks.js`、`src/config/maker/labTasks.js` 和 `src/config/maker/expeditions.js`，每组六关和对应主题的实践项目顺序一致。调整时同步更新 `tests/trial.test.js` 的参考解法。
 - 运行 `node --test tests/maker.test.js tests/trial.test.js` 检查课量、双向关联、计数边界、多轮保存、关卡可解性与越界反馈。运行 `npm run build` 检查项目规则与生产构建。浏览器验收应覆盖书架搜索、跨页返回、短屏横竖切换、换条件、慢放、计时、刷新恢复、媒体授权与移除。

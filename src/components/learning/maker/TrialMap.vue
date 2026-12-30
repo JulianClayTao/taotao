@@ -71,7 +71,7 @@
 
     const props = defineProps({ initial: Object, stars: Array });
     const islands = workshops.filter((w) => w.groups[0].tip);
-    const firstLab = islands.find((w) => w.groups[0].id === 'mirror') || islands[0];
+    const firstLab = islands.find((w) => w.groups[0].id === 'rover') || islands[0];
     const popup = ref(null);
     const choice = shallowRef(props.initial.tip ? props.initial : firstLab.groups[0]);
     const emit = defineEmits(['close', 'choose']);
@@ -166,7 +166,7 @@
         }
         nav {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(6, minmax(0, 1fr));
             gap: 8px;
             button {
                 padding: 10px 2px;
@@ -261,14 +261,15 @@
                 gap: 11px;
             }
             nav {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 4px;
                 button {
                     font-size: clamp(12px, 3.4vw, 14px);
                     padding: 6px 1px;
                     small {
-                        display: block;
+                        display: inline;
                         font-size: 11px;
-                        margin: 3px 0 0;
+                        margin: 0 0 0 3px;
                     }
                 }
             }
@@ -332,12 +333,15 @@
             header button {
                 height: 31px;
             }
+            nav {
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 3px;
+            }
             nav button {
+                font-size: 12px;
                 padding: 5px 0;
                 small {
-                    display: inline;
-                    margin: 0 0 0 3px;
-                    font-size: 11px;
+                    display: none;
                 }
             }
             section .stops {

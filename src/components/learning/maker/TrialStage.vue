@@ -2,7 +2,7 @@
     <!-- 收起或放大时保留当前摆放和撤销栈 -->
     <div
         class="trial"
-        :class="{ zoom, won: state.won, folded: compact && !zoom }"
+        :class="{ zoom, won: state.won, folded: compact && !zoom, compact }"
         @keydown.esc="zoom = false"
     >
         <button v-if="compact && !zoom" class="resume" @click="zoom = true">
@@ -35,7 +35,8 @@
             </div>
 
             <div class="field" :class="kind">
-                <ExperimentBench
+                <component
+                    :is="experiment"
                     v-if="lab"
                     :kind="kind"
                     :data="data"
@@ -94,19 +95,26 @@
 
     import { trials } from '@/config/maker/tasks';
     import { labTasks } from '@/config/maker/labTasks';
+    import { expeditions } from '@/config/maker/expeditions';
     import { actTrial, trialGoal, startTrial, fewestPours } from '@/utils/learning/maker/trial';
 
     const props = defineProps({ project: { type: Object, required: true } });
     const ExperimentBench = defineAsyncComponent(() => import('./ExperimentBench.vue'));
+    const MissionDeck = defineAsyncComponent(() => import('./MissionDeck.vue'));
     const { group, trial } = props.project;
     const kind = group.id;
     const data = trials[kind][trial];
     const lab = !!labTasks[kind];
+    const experiment = expeditions[kind] ? MissionDeck : ExperimentBench;
     const board = ['leaf', 'pack', 'route', 'pipe'].includes(kind);
     const outdoors = ['bee', 'wind', 'moon'].includes(kind);
-    const landscape = window.matchMedia('(max-height: 445px)');
+    const landscape = window.matchMedia(
+        expeditions[kind] ? '(max-height: 560px)' : '(max-height: 445px)'
+    );
     const pocket = window.matchMedia(
-        '(min-height: 446px) and (max-width: 720px) and (max-height: 700px)'
+        expeditions[kind]
+            ? '(min-height: 446px) and (max-width: 720px) and (max-height: 825px)'
+            : '(min-height: 446px) and (max-width: 720px) and (max-height: 700px)'
     );
     const compact = ref(landscape.matches || pocket.matches);
     const zoom = ref(compact.value);
@@ -128,6 +136,10 @@
             return group.demo;
         }
         if (message.value) return message.value;
+        if (state.value.puzzle)
+            return state.value.peek
+                ? '记住图案的顺序，再盖住试试。'
+                : '照记忆复原，忘了可以再看一眼。';
         if (state.value.free) return '调整条件，按黄色按钮做实验。比一比前后两次的读数。';
         if (kind === 'bee' && state.value.from >= 0)
             return '小蜜蜂带上花粉了，找一朵花瓣一样的花。';
@@ -176,16 +188,14 @@
             }
             savedChallenge = { state: state.value, history: history.value, message: message.value };
             state.value = {
-                ...state.value,
-                free: true,
-                won: false,
-                runs: 0,
-                last: null,
-                before: null,
-                show: false
+                ...startTrial(kind, trial),
+                values: state.value.values.slice(),
+                free: true
             };
             history.value = [];
-            message.value = '自由试试看，改变一个条件，再比两次结果。';
+            message.value = ['stars', 'beacon'].includes(kind)
+                ? '自己排好图案，点“我出题”，请家人记住并复原。'
+                : '自由试试看，改变一个条件，再比两次结果。';
         },
 
         act(value) {
@@ -366,8 +376,8 @@
                 cursor: default;
             }
         }
-        @media (max-height: 445px) {
-            &.zoom {
+        @media (max-height: 560px) {
+            &.zoom.compact {
                 position: fixed;
                 inset: 5px;
                 z-index: 20;

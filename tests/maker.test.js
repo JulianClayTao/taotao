@@ -40,11 +40,11 @@ function setupStorage(t) {
     });
 }
 
-test('七个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
-    assert.equal(workshops.length, 7);
+test('九个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
+    assert.equal(workshops.length, 9);
     assert.deepEqual(
         workshops.map((w) => w.groups.length),
-        [5, 5, 5, 5, 5, 5, 5]
+        [5, 5, 5, 5, 5, 5, 5, 5, 5]
     );
     assert.deepEqual(
         themes.map((g) => g.id),
@@ -83,10 +83,20 @@ test('七个工坊各有 30 个项目，双条件演示和操作任务均有三�
             'dry',
             'layer',
             'sieve',
-            'albedo'
+            'albedo',
+            'rover',
+            'eclipse',
+            'solar',
+            'chute',
+            'stars',
+            'canal',
+            'echo',
+            'beacon',
+            'cargo',
+            'drift'
         ]
     );
-    assert.equal(activities.length, 210);
+    assert.equal(activities.length, 270);
     for (const group of themes) {
         if (group.tip) {
             assert.ok(group.tip.trim());
@@ -115,8 +125,8 @@ test('七个工坊各有 30 个项目，双条件演示和操作任务均有三�
     }
 });
 
-test('700 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
-    assert.equal(questions.length, 700);
+test('900 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
+    assert.equal(questions.length, 900);
     for (const list of [activities, questions]) {
         assert.equal(new Set(list.map((v) => v.id)).size, list.length);
         assert.equal(new Set(list.map((v) => v.title)).size, list.length);

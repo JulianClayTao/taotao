@@ -1,4 +1,6 @@
+import { missionGoal, checkMission, startMission, adjustMission } from './mission.js';
 import { lightNames } from '../../../config/lightLab.js';
+import { expeditions } from '../../../config/maker/expeditions.js';
 
 export const roadNames = ['冰面', '木板', '毛毡'];
 export const lengths = [9, 16, 25, 36, 64];
@@ -7,7 +9,7 @@ export const windNames = ['无风', '微风', '大风'];
 export const areas = ['小', '中', '大'];
 
 export function startExperiment(kind, data) {
-    let values = data.start?.slice() || [];
+    let values = expeditions[kind] ? startMission(kind, data) : data.start?.slice() || [];
     if (kind === 'domino') values = [0, ...data.placed, data.end];
     if (kind === 'albedo' || kind === 'runoff') values = [0, 0, 0, 0];
     if (kind === 'sieve') values = [1];
@@ -20,7 +22,14 @@ export function labGoal(kind, data, state) {
         if (kind === 'mirror') return '★ 星星点亮啦！';
         return '★ ' + state.last.label;
     }
+    if (state.puzzle) return '自由实验 · 记忆接力 ' + state.runs + ' 次';
     if (state.free) return '自由实验 · 已试 ' + state.runs + ' 次';
+    if (expeditions[kind]) {
+        const goal = missionGoal(kind, data, state);
+        if (data.goals?.length > 1)
+            return goal + ' · ' + (state.index + 1) + '/' + data.goals.length;
+        return goal;
+    }
     const goals = data.goals;
     if (kind === 'domino') return '让最后一块也倒下';
     if (kind === 'layer') return data.flipped ? '还原翻转前的岩层' : '从下往上叠岩层';
@@ -64,6 +73,7 @@ function toggle(values, at) {
 }
 
 function adjust(kind, data, state, at) {
+    if (expeditions[kind]) return adjustMission(kind, data, state, at);
     const v = state.values;
     switch (kind) {
         case 'mirror':
@@ -275,6 +285,11 @@ export function actExperiment(kind, data, state, at) {
         const next = { ...state, values: state.values.slice(), show: false };
         const message = adjust(kind, data, next, at);
         return message ? { state, message } : { state: next };
+    }
+    if (expeditions[kind]) {
+        const result = checkMission(kind, data, state);
+        if (typeof result === 'string') return { state, message: result };
+        return result;
     }
     if (kind === 'layer' && state.values.length < data.column.length)
         return {

@@ -1,3 +1,5 @@
+import { expeditions } from './expeditions.js';
+
 // 每行是一节课。进阶任务可以连续试验，按顺序命中所有目标才会亮星。
 export const labTasks = {
     // 镜面每次旋转 7.5 度，星星相隔 15 度，0 指向正上方。
@@ -89,5 +91,6 @@ export const labTasks = {
         { goals: [10, 4] },
         { goals: [6, 12, 8] },
         { goals: [10, 6, 12] }
-    ]
+    ],
+    ...expeditions
 };

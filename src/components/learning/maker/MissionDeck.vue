@@ -1,0 +1,401 @@
+<template>
+    <!-- 画面只显示本次操作。回放在本地移动帧指针，不会再次执行任务或写入星星 -->
+    <div class="bench expedition" :class="[kind, { space }]">
+        <div class="strip" v-if="frames.length">
+            <button aria-label="上一步回放" :disabled="!cursor" @click="playAction.seek(cursor - 1)"
+                >‹</button
+            >
+            <button
+                :disabled="frames.length < 2"
+                :aria-label="playing ? '暂停回放' : '播放回放'"
+                @click="playAction.toggle"
+                >{{ playing ? 'Ⅱ' : '▶' }}</button
+            >
+            <span :class="{ wrong: frame.error }">{{ frame.text }}</span>
+            <button
+                aria-label="下一步回放"
+                :disabled="cursor === frames.length - 1"
+                @click="playAction.seek(cursor + 1)"
+                >›</button
+            >
+        </div>
+        <div v-else-if="state.show" class="strip">
+            <span v-if="state.before">上次 {{ state.before.label }}</span>
+            <span>{{ state.last.setup }} · {{ state.last.label }}</span>
+        </div>
+        <div v-else class="strip"
+            ><span>{{ guide }}</span></div
+        >
+
+        <!-- 地图、操作装置和上一次的读数 -->
+        <div class="stage">
+            <component
+                :is="tool.scene"
+                :data="data"
+                :kind="kind"
+                :state="state"
+                :frame="frame"
+                :cursor="cursor"
+                @act="emit('act', $event)"
+            />
+        </div>
+        <div class="result" v-if="frames.length && state.free">
+            <span v-if="state.before">上次 {{ state.before.label }}</span
+            ><span>本次 {{ state.last.label }}</span>
+        </div>
+
+        <!-- 编排区，点任一旧指令删除，撤回可恢复 -->
+        <div v-if="sequence" class="sequence">
+            <span v-if="!values.length">点下面的按钮排指令</span>
+            <button
+                v-for="(v, i) in values"
+                :key="i"
+                :data-action="-i - 1"
+                :disabled="state.won"
+                :aria-label="'删除第' + (i + 1) + '步' + sequence[v]"
+                :class="{ here: step === i + 1, wrong: frame?.error && step === i + 1 }"
+                @click="emit('act', -i - 1)"
+                >{{ sequence[v] }}</button
+            >
+        </div>
+
+        <div class="tools">
+            <button
+                v-for="item in controls"
+                :key="item.id"
+                :data-action="item.id"
+                :disabled="state.won || item.disabled"
+                @click="emit('act', item.id)"
+                >{{ item.label }}</button
+            >
+            <button
+                v-if="!state.peek"
+                class="sunny"
+                data-action="run"
+                :disabled="state.won"
+                @click="emit('act', 'run')"
+                >{{ state.puzzle ? '核对' : tool.run }}</button
+            >
+        </div>
+    </div>
+</template>
+
+<script setup>
+    import { ref, watch, computed, onBeforeUnmount } from 'vue';
+
+    import SeaLab from './SeaLab.vue';
+    import SkyLab from './SkyLab.vue';
+    import RouteLab from './RouteLab.vue';
+    import SignalLab from './SignalLab.vue';
+
+    import { gateKeys, directions } from '@/utils/learning/maker/mission';
+
+    const props = defineProps({ kind: String, data: Object, state: Object });
+    const { kind, data } = props;
+    const space = ['stars', 'eclipse', 'rover', 'solar', 'chute'].includes(kind);
+    const tool = {
+        rover: {
+            scene: RouteLab,
+            keys: directions,
+            guide: '箭头走一格 · 最多 ' + data.limit + ' 步',
+            run: '出发'
+        },
+        eclipse: { scene: SkyLab, guide: '纸上模拟 · 不要直视太阳', run: '观察' },
+        solar: { scene: SkyLab, guide: '点亮太阳板，下方数字是每块能充的格数', run: '过夜' },
+        chute: { scene: SkyLab, guide: '蓝伞不变 · 调整橙伞，比到达先后', run: '放飞' },
+        stars: { scene: SignalLab, guide: '从金色点开始 · 点最后一颗退一步', run: '连线检查' },
+        canal: {
+            scene: SeaLab,
+            keys: gateKeys,
+            guide: '水面一样高才能过门 · 过后自动关门',
+            run: '开航'
+        },
+        echo: { scene: SeaLab, guide: '先点探测，往返每拍走一格，再标水深', run: '核对' },
+        beacon: { scene: SignalLab, guide: '亮和暗都占一格，点下面的格子换灯号', run: '发信' },
+        cargo: { scene: SeaLab, guide: '金箱固定 · 每箱得分等于离中心的格数', run: '试航' },
+        drift: { scene: RouteLab, guide: '一段走一列 · 点小舵切换方向', run: '启航' }
+    }[kind];
+    const sequence = tool.keys;
+    // 收起操作台再展开时，直接回到本轮最后一帧。
+    const cursor = ref(props.state.show ? (props.state.last.frames?.length || 1) - 1 : 0);
+    const playing = ref(false);
+    let timer;
+    const emit = defineEmits(['act']);
+    const values = computed(() => props.state.values);
+    const frames = computed(() => (props.state.show ? props.state.last.frames || [] : []));
+    const frame = computed(() => frames.value[cursor.value]);
+    const step = computed(() => frame.value?.step ?? cursor.value);
+    const guide = computed(() => {
+        if (props.state.puzzle)
+            return props.state.peek ? '交给下一位，看完点“盖住”' : '照记忆复原刚才的图案';
+        if (props.state.free && ['stars', 'beacon'].includes(kind))
+            return '自由创作 · 也能出题考考家人';
+        return tool.guide;
+    });
+    const controls = computed(() => {
+        if (props.state.free && ['stars', 'beacon'].includes(kind)) {
+            if (!props.state.puzzle) return [{ label: '我出题', id: 'set' }];
+            return [
+                { label: props.state.peek ? '盖住' : '再看一眼', id: 'peek' },
+                { label: '换人出题', id: 'edit' }
+            ];
+        }
+        const [a, b] = values.value;
+        if (sequence)
+            return sequence.map((label, id) => ({
+                label,
+                id,
+                disabled: values.value.length >= (data.limit || 12)
+            }));
+        if (kind === 'eclipse')
+            return [
+                { label: '← 左移', id: -1, disabled: a === -4 },
+                { label: b ? '换小圆' : '换大圆', id: 0 },
+                { label: '右移 →', id: 1, disabled: a === 4 }
+            ];
+        if (kind === 'chute')
+            return [
+                { label: '伞面 ' + a, id: 0 },
+                { label: '载荷 ' + b, id: 1 }
+            ];
+        if (kind === 'echo') {
+            const tools = [{ label: '探测', id: 'ping' }];
+            if (props.state.free) tools.push({ label: '换测点', id: 'site' });
+            return tools;
+        }
+        return [];
+    });
+
+    watch(frames, (list) => {
+        playAction.seek(0);
+        if (list.length < 2) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+            cursor.value = list.length - 1;
+        else playAction.toggle();
+    });
+
+    onBeforeUnmount(() => playAction.pause());
+
+    const playAction = {
+        pause() {
+            clearTimeout(timer);
+            playing.value = false;
+        },
+
+        seek(i) {
+            playAction.pause();
+            cursor.value = i;
+        },
+
+        toggle() {
+            if (playing.value) return playAction.pause();
+            if (frames.value.length < 2) return;
+            if (cursor.value >= frames.value.length - 1) cursor.value = 0;
+            playing.value = true;
+            playAction.schedule();
+        },
+
+        schedule() {
+            const delay = kind === 'solar' ? 950 : 560;
+            timer = setTimeout(() => {
+                cursor.value++;
+                if (cursor.value >= frames.value.length - 1) playAction.pause();
+                else playAction.schedule();
+            }, delay);
+        }
+    };
+</script>
+
+<style scoped lang="scss">
+    .expedition {
+        --main: #184260;
+        --glass: #ffffffb5;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        color: var(--main);
+        font-size: clamp(13px, 3.4cqw, 18px);
+        font-weight: 700;
+        background: linear-gradient(#a9e4ff, #fff7dc);
+        &.space {
+            --main: #fff8df;
+            --glass: #151d4394;
+            background:
+                radial-gradient(circle, #d6e3ff5c 1px, transparent 1.5px) 0 0/43px 43px,
+                radial-gradient(circle at 90% 16%, #654f98, transparent 53%),
+                linear-gradient(145deg, #142750, #34467b);
+        }
+        &.rover {
+            background: linear-gradient(#543b66, #c66850 68%, #88403b);
+        }
+        &.chute {
+            --main: #184260;
+            --glass: #ffffffad;
+            background: linear-gradient(#8cd9fc, #fff5d2);
+        }
+        &.beacon {
+            --main: #fff9db;
+            --glass: #11244dbd;
+            background: linear-gradient(#323f78, #975f88 72%, #265794);
+        }
+        &.echo {
+            --main: #fff;
+            --glass: #0e406cbb;
+            background: linear-gradient(#258fbd, #103660);
+        }
+        .stage {
+            flex: 1;
+            min-height: 0;
+            container-type: size;
+            display: grid;
+            grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+            place-items: center;
+            // 图形仅作演示，操作统一由按钮接收。防止超出画布的路径遮住相邻按钮。
+            :deep(svg) {
+                pointer-events: none;
+            }
+            :deep(svg:not([width])) {
+                display: block;
+                width: 100%;
+                height: 100%;
+                overflow: visible;
+            }
+        }
+        .strip,
+        .sequence,
+        .tools,
+        .result {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(4px, 1.4cqw, 10px);
+            padding: 6px;
+            text-align: center;
+            background: var(--glass);
+            line-height: 1.25;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .strip {
+            min-height: 39px;
+            span {
+                flex: 1;
+            }
+            .wrong {
+                color: #9d351e;
+                background: #ffead5;
+                border-radius: 6px;
+            }
+            button {
+                padding: 1px 4px;
+                width: 35px;
+                min-height: 31px;
+                font-size: 16px;
+            }
+        }
+        .tools {
+            background: transparent;
+            padding: 7px 3px 10px;
+            button {
+                padding: 6px clamp(8px, 2cqw, 15px);
+                min-height: clamp(35px, 10cqh, 46px);
+                min-width: clamp(39px, 11cqw, 63px);
+                font-size: clamp(14px, 3.5cqw, 18px);
+                white-space: nowrap;
+                &:not(.sunny) {
+                    background: white;
+                    color: #1b4263;
+                }
+            }
+        }
+        .sequence {
+            gap: 3px;
+            flex-wrap: wrap;
+            min-height: 42px;
+            button {
+                min-height: 27px;
+                padding: 2px 4px;
+                font-size: clamp(12px, 3.2cqw, 17px);
+                color: #193457;
+                background: #fff;
+                opacity: 1;
+                min-width: 24px;
+                &.here {
+                    background: #fbdf81;
+                }
+                &.wrong {
+                    background: #ff9b81;
+                }
+            }
+        }
+        &.rover .tools button:not(.sunny) {
+            font-size: 20px;
+        }
+        .result {
+            font-size: clamp(12px, 3cqw, 16px);
+            padding: 3px;
+        }
+        :deep(button:enabled:is(:focus-visible, :hover)) {
+            outline: 2px solid #f89724;
+            outline-offset: 1px;
+        }
+        @container (max-width:420px) or (max-height:315px) {
+            .strip,
+            .sequence {
+                padding: 3px;
+                min-height: 29px;
+                font-size: 12px;
+            }
+            .sequence button {
+                min-width: 22px;
+                padding: 2px;
+                font-size: 12px;
+                min-height: 23px;
+            }
+            .tools {
+                padding: 4px 2px;
+            }
+            .tools button,
+            .strip button {
+                min-height: 30px;
+                padding: 3px 6px;
+                font-size: 13px;
+            }
+            .result {
+                padding: 2px;
+            }
+        }
+        @container (max-height:285px) and (min-width:445px) {
+            &.rover,
+            &.canal {
+                display: grid;
+                grid-template: auto minmax(0, 1fr) auto auto/minmax(0, 1fr) minmax(248px, 48%);
+                .strip {
+                    grid-column: 1/-1;
+                    grid-row: 1;
+                }
+                .stage {
+                    grid-row: 2/5;
+                    grid-column: 1;
+                }
+                .sequence {
+                    grid-column: 2;
+                    grid-row: 2;
+                }
+                .result {
+                    grid-column: 2;
+                    grid-row: 3;
+                }
+                .tools {
+                    grid-column: 2;
+                    grid-row: 4;
+                }
+                .tools button {
+                    min-width: 32px;
+                }
+            }
+        }
+    }
+</style>

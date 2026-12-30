@@ -177,6 +177,7 @@
             <path d="M7 49L54 10L104 49Z" fill="#fff4d6" />
             <path d="M48 79V58H66V79" fill="#b06441" />
         </g>
+        <ExpeditionIcon v-else-if="expeditions[kind]" :kind="kind" />
         <g v-else>
             <path
                 d="M9 29L43 20L75 31L109 20V71L75 82L43 70L9 80Z"
@@ -192,5 +193,9 @@
 </template>
 
 <script setup>
+    import ExpeditionIcon from './ExpeditionIcon.vue';
+
+    import { expeditions } from '@/config/maker/expeditions';
+
     defineProps({ kind: { type: String, required: true } });
 </script>

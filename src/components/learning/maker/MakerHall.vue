@@ -717,7 +717,7 @@
                 grid-template-columns: 31% minmax(0, 1fr);
             }
         }
-        @media (min-height: 521px) and (max-width: 720px) and (max-height: 700px) {
+        @media (min-height: 521px) and (max-width: 720px) and (max-height: 825px) {
             .lesson :deep(:is(.work, .why-content):has(.trial.folded)) {
                 grid-template: 64px minmax(0, 1fr) / minmax(0, 1fr);
                 .response,
