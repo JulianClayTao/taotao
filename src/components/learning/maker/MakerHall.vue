@@ -11,11 +11,18 @@
         <template #settings>
             <nav class="routes" aria-label="选择工坊">
                 <button
-                    v-for="(shop, n) in workshops"
+                    v-for="(shop, n) in workshops.slice(0, 3)"
                     :key="shop.title"
                     :aria-pressed="n === current.section"
                     @click="hallAction.workshop(n)"
                     >{{ shop.label }}</button
+                >
+                <button
+                    class="island"
+                    :aria-pressed="!!current.group.tip"
+                    aria-haspopup="dialog"
+                    @click="mapOpen = true"
+                    >探索岛</button
                 >
                 <button @click="hallAction.other">{{ why ? '去实践' : '问一问' }} ↗</button>
             </nav>
@@ -51,6 +58,8 @@
                 :question="current"
                 @done="hallAction.complete"
                 @next="hallAction.next"
+                @star="hallAction.star"
+                @advance="hallAction.advance"
                 @open="hallAction.practice"
                 @stop="voiceAction.stop"
             />
@@ -61,6 +70,8 @@
                 :project="current"
                 @done="hallAction.complete"
                 @next="hallAction.next"
+                @star="hallAction.star"
+                @advance="hallAction.advance"
                 @question="hallAction.question"
                 @stop="voiceAction.stop"
                 @temporary="temporary = true"
@@ -151,11 +162,19 @@
                 <button @click="expanded = !expanded"
                     >{{ expanded ? '收起' : '选主题' }} · {{ matches.length }}</button
                 >
-                <span>★ {{ shelf.done.length }} / {{ items.length }}</span>
+                <span>{{ why ? '读过' : '实践' }} {{ shelf.done.length }}/{{ items.length }}</span>
                 <button @click="hallAction.random" :disabled="!matches.length">抽一个</button>
             </div>
         </template>
     </LessonFrame>
+    <!-- 探索岛的星星只反映屏幕任务，独立于实测记录 -->
+    <TrialMap
+        v-if="mapOpen"
+        :initial="current.group"
+        :stars="stars.done"
+        @close="mapOpen = false"
+        @choose="hallAction.choose"
+    />
     <FieldJournal
         v-if="notebook"
         :completed="shelf.done"
@@ -181,6 +200,7 @@
         questions,
         workshops,
         activities,
+        challenges,
         matchesTopic,
         projectQuestions
     } from '@/config/maker/catalog';
@@ -190,6 +210,7 @@
     import { recordStudy } from '@/services/learning/studyLog';
 
     const portion = 10;
+    const TrialMap = defineAsyncComponent(() => import('./TrialMap.vue'));
     const FieldJournal = defineAsyncComponent(() => import('./FieldJournal.vue'));
     const route = useRoute();
     const router = useRouter();
@@ -197,6 +218,8 @@
     const why = course === 'why';
     const lesson = lessons.find((v) => v.id === course);
     const items = why ? questions : activities;
+    const stars = ref(readShelf('trials', challenges));
+    const mapOpen = ref(false);
     const shelf = ref(readShelf(course, items));
     const year = Number(selectedYear());
     const first =
@@ -254,13 +277,34 @@
         }
     );
 
-    watch([expanded, notebook], () => voiceAction.stop());
+    watch([expanded, notebook, mapOpen], () => voiceAction.stop());
 
     onMounted(() => {
         if (route.query.topic === current.value.id) hallAction.save();
     });
 
     const hallAction = {
+        star(project) {
+            const id = project.id;
+            if (stars.value.done.includes(id)) return;
+            stars.value.done.push(id);
+            if (!saveShelf('trials', stars.value)) temporary.value = true;
+            recordStudy('maker', 'trial.' + id, 'completed');
+        },
+
+        advance(project) {
+            const index = challenges.indexOf(project);
+            const later = [...challenges.slice(index + 1), ...challenges.slice(0, index)];
+            const pool = later.filter((item) => level.value === -1 || item.level === level.value);
+            const next = pool.find((item) => !stars.value.done.includes(item.id)) || pool[0];
+            hallAction.backToActivity(why ? projectQuestions(next)[0] : next, level.value);
+        },
+
+        choose(project) {
+            mapOpen.value = false;
+            hallAction.backToActivity(why ? projectQuestions(project)[0] : project);
+        },
+
         save() {
             shelf.value.last = current.value.id;
             if (!saveShelf(course, shelf.value)) temporary.value = true;
@@ -388,6 +432,25 @@
         --control-radius: 10px;
         --tap: clamp(39px, 5.3vh, 47px);
         --paper: color-mix(in srgb, var(--tint) 46%, white);
+        :deep(.routes) {
+            button.island:not([aria-pressed='true']) {
+                background: #dcf6d2;
+                color: #25654e;
+                border: 1px solid #b2dbab;
+            }
+            @media (min-width: 761px) and (max-width: 1050px), (max-height: 520px) {
+                button {
+                    font-size: 14px;
+                    padding-inline: 6px;
+                }
+            }
+            @media (max-width: 495px) {
+                button {
+                    font-size: clamp(12px, 3.45vw, 14px);
+                    padding-inline: 1px;
+                }
+            }
+        }
         :deep(.lesson-heading h1::before) {
             background-image: var(--cover);
         }
@@ -397,6 +460,7 @@
             min-height: 0;
         }
         .lesson {
+            position: relative;
             height: 100%;
             display: flex;
             flex-direction: column;
@@ -570,7 +634,7 @@
                 &.expanded {
                     display: grid;
                     position: absolute;
-                    z-index: 5;
+                    z-index: 10;
                     inset: 0 0 54px auto;
                     width: min(100%, 390px);
                     height: auto;
@@ -589,6 +653,10 @@
                 justify-content: space-between;
                 gap: 4px;
                 font-weight: bold;
+                span {
+                    font-size: clamp(12px, 3.6vw, 16px);
+                    white-space: nowrap;
+                }
                 button {
                     font-size: 14px;
                     padding: 4px 12px;
@@ -616,10 +684,6 @@
                     }
                 }
             }
-            :deep(.routes button) {
-                font-size: 13px;
-                padding-inline: 5px;
-            }
         }
         @media (max-width: 760px) and (min-height: 521px) {
             :deep(.routes) {
@@ -631,6 +695,12 @@
                 display: none;
             }
         }
+        @media (max-width: 580px) and (max-height: 520px) {
+            :deep(.routes button) {
+                font-size: 12px;
+                padding-inline: 3px;
+            }
+        }
         @media (max-height: 700px) and (min-height: 521px) and (max-width: 720px) {
             :deep(.lesson-spread) {
                 .lesson-side {
@@ -639,6 +709,21 @@
             }
             .lesson {
                 gap: 4px;
+            }
+        }
+        // 小屏收起操作台后给实践步骤留出完整空间。
+        @media (max-height: 445px) {
+            .lesson :deep(:is(.work, .why-content):has(.trial.folded)) {
+                grid-template-columns: 31% minmax(0, 1fr);
+            }
+        }
+        @media (min-height: 521px) and (max-width: 720px) and (max-height: 700px) {
+            .lesson :deep(:is(.work, .why-content):has(.trial.folded)) {
+                grid-template: 64px minmax(0, 1fr) / minmax(0, 1fr);
+                .response,
+                .instruction {
+                    max-height: none;
+                }
             }
         }
         @media (max-height: 540px) {

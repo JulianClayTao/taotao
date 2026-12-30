@@ -1,10 +1,18 @@
 <template>
-    <!-- 模型只展示原理，孩子在右侧完成自己的实验 -->
+    <!-- 屏幕任务与原理演示共用操作区，实测步骤独立记录 -->
     <div class="work">
-        <ModelStage :project="project" />
+        <TrialStage
+            v-if="group.tip"
+            ref="stage"
+            :project="project"
+            @advance="emit('advance', project)"
+            @star="emit('star', project)"
+            @stop="emit('stop')"
+        />
+        <ModelStage v-else :project="project" />
         <div class="instruction" ref="panel">
             <template v-if="round.step === 0">
-                <b>材料篮 · 请大人陪同</b>
+                <b>{{ group.tip ? '线下实践' : '材料篮' }} · 请大人陪同</b>
                 <p>{{ props.project.supply }}</p>
                 <small>{{ group.safety }}</small>
                 <p class="query">{{ project.prompt }}</p>
@@ -117,9 +125,13 @@
     <!-- 每轮独立记录，允许重新设计 -->
     <footer>
         <div class="progress-steps">
-            <span v-for="(step, i) in steps" :key="step" :class="{ lit: i <= round.step }">{{
-                step
-            }}</span>
+            <span
+                v-for="(step, i) in steps"
+                :key="step"
+                :aria-current="i === round.step ? 'step' : undefined"
+                :class="{ lit: i <= round.step }"
+                >{{ step }}</span
+            >
         </div>
         <button v-if="round.step && round.step < 3" @click="taskAction.back">上一步</button>
         <button v-if="round.step === 3" @click="taskAction.again">再改一次</button>
@@ -130,7 +142,7 @@
 </template>
 
 <script setup>
-    import { ref, computed, onBeforeUnmount } from 'vue';
+    import { ref, computed, onBeforeUnmount, defineAsyncComponent } from 'vue';
 
     import ModelStage from './ModelStage.vue';
 
@@ -149,14 +161,16 @@
     const actions = ['开始动手', '记结果', '收进笔记', '下一项'];
     const options = [...props.project.options, '差不多', '还没想好'];
     const observations = [...props.project.options, '差不多', '看不清'];
+    const TrialStage = defineAsyncComponent(() => import('./TrialStage.vue'));
     const group = props.project.group;
     const related = projectQuestions(props.project);
     const remaining = ref(null);
     let timer;
+    const stage = ref(null);
     const panel = ref(null);
     const rounds = ref(readRounds(props.project));
 
-    const emit = defineEmits(['done', 'stop', 'next', 'question', 'temporary']);
+    const emit = defineEmits(['done', 'stop', 'next', 'question', 'temporary', 'star', 'advance']);
 
     const round = computed(() => rounds.value.at(-1));
 
@@ -177,11 +191,14 @@
     const reading = computed(() => {
         const r = round.value;
         const intro = [
+            stage.value?.reading,
             props.project.supply,
             group.safety,
             props.project.prompt,
             options.join('，')
-        ].join('。');
+        ]
+            .filter(Boolean)
+            .join('。');
         const index = nextStep.value;
         let doIt = '完成啦，请记录观察结果。' + group.demo;
         if (index !== -1) {
@@ -496,6 +513,16 @@
             button {
                 font-size: 13px;
                 padding: 4px 7px;
+            }
+        }
+    }
+    @media (max-width: 380px) {
+        footer .progress-steps span {
+            &:not([aria-current]) {
+                display: none;
+            }
+            &[aria-current] {
+                padding: 8px 5px;
             }
         }
     }

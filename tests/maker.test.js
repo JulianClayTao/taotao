@@ -40,11 +40,11 @@ function setupStorage(t) {
     });
 }
 
-test('三个工坊各有 30 个项目，每个模型有 3 档难度、两种观察条件', () => {
-    assert.equal(workshops.length, 3);
+test('五个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
+    assert.equal(workshops.length, 5);
     assert.deepEqual(
         workshops.map((w) => w.groups.length),
-        [5, 5, 5]
+        [5, 5, 5, 5, 5]
     );
     assert.deepEqual(
         themes.map((g) => g.id),
@@ -63,15 +63,30 @@ test('三个工坊各有 30 个项目，每个模型有 3 档难度、两种观�
             'ramp',
             'tower',
             'lever',
-            'drop'
+            'drop',
+            'bee',
+            'wind',
+            'rain',
+            'moon',
+            'leaf',
+            'pipe',
+            'jug',
+            'gear',
+            'pack',
+            'route'
         ]
     );
-    assert.equal(activities.length, 90);
+    assert.equal(activities.length, 150);
     for (const group of themes) {
-        assert.equal(new Set(group.modes).size, 2);
-        assert.ok([0, 1].includes(group.observe.answer));
-        assert.ok(group.observe.prompt.endsWith('？') && group.observe.hint);
-        for (const key of ['name', 'measure', 'action', 'demo', 'safety', 'materials'])
+        if (group.tip) {
+            assert.ok(group.tip.trim());
+        } else {
+            assert.equal(new Set(group.modes).size, 2);
+            assert.ok(group.action.trim());
+            assert.ok([0, 1].includes(group.observe.answer));
+            assert.ok(group.observe.prompt.endsWith('？') && group.observe.hint);
+        }
+        for (const key of ['name', 'measure', 'demo', 'safety', 'materials'])
             assert.ok(group[key].trim());
         const rows = activities.filter((v) => v.group === group);
         assert.deepEqual(
@@ -90,8 +105,8 @@ test('三个工坊各有 30 个项目，每个模型有 3 档难度、两种观�
     }
 });
 
-test('300 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
-    assert.equal(questions.length, 300);
+test('500 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
+    assert.equal(questions.length, 500);
     for (const list of [activities, questions]) {
         assert.equal(new Set(list.map((v) => v.id)).size, list.length);
         assert.equal(new Set(list.map((v) => v.title)).size, list.length);
@@ -112,9 +127,11 @@ test('300 个问题能往返到对应的实践课，支持搜索材料和生活�
 
 test('项目完成进度和科普阅读进度相互独立，读取时去重并清理失效标识', (t) => {
     setupStorage(t);
-    const id = activities[0].id;
+    const id = activities.at(-1).id;
+    assert.ok(saveShelf('trials', { done: [id, id], last: id }));
     assert.equal(saveShelf('maker', { done: [id, id, 'retired'], last: 'retired' }), true);
     assert.equal(saveShelf('why', { done: [id], last: questions[0].id }), true);
+    assert.deepEqual(readShelf('trials', activities), { done: [id], last: id });
     assert.deepEqual(readShelf('maker', activities), { done: [id], last: null });
     assert.deepEqual(readShelf('why', questions), { done: [], last: questions[0].id });
 });

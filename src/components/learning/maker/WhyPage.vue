@@ -1,13 +1,21 @@
 <template>
     <!-- 先观察，再解释，最后从三个问题里找出线索的主人 -->
     <div class="why-content">
-        <ModelStage ref="model" :project="question.project" />
+        <TrialStage
+            v-if="question.group.tip"
+            ref="model"
+            :project="question.project"
+            @advance="emit('advance', question.project)"
+            @star="emit('star', question.project)"
+            @stop="emit('stop')"
+        />
+        <ModelStage v-else ref="model" :project="question.project" />
         <section class="response" ref="panel">
             <b>{{ ['想一想', '原来如此', '线索找主人', '找到啦'][phase] }}</b>
             <template v-if="!phase">
                 <p>先说说你的想法，再听听答案。</p>
                 <button class="sunny" @click="whyAction.show">揭晓答案</button>
-                <div class="observe">
+                <div v-if="observe" class="observe">
                     <b>试试模型</b>
                     <p>{{ observe.prompt }}</p>
                     <div>
@@ -20,6 +28,11 @@
                         >
                     </div>
                     <small role="status">{{ hint }}</small>
+                </div>
+                <div v-else class="observe">
+                    <b>去探索岛试试</b>
+                    <p>{{ question.group.tip }}</p>
+                    <small>动手想一想，{{ question.project.prompt }}</small>
                 </div>
             </template>
             <p v-else>{{ clue.answer }}</p>
@@ -49,7 +62,7 @@
 </template>
 
 <script setup>
-    import { ref, computed, shallowRef } from 'vue';
+    import { ref, computed, shallowRef, defineAsyncComponent } from 'vue';
 
     import ModelStage from './ModelStage.vue';
 
@@ -57,6 +70,7 @@
     import { questions } from '@/config/maker/catalog';
 
     const props = defineProps({ question: { type: Object, required: true } });
+    const TrialStage = defineAsyncComponent(() => import('./TrialStage.vue'));
     const observe = props.question.group.observe;
     const model = ref(null);
     const panel = ref(null);
@@ -66,7 +80,7 @@
     const choices = shallowRef([]);
     const wrong = ref(false);
 
-    const emit = defineEmits(['done', 'next', 'open', 'stop']);
+    const emit = defineEmits(['done', 'next', 'open', 'stop', 'star', 'advance']);
 
     const practice = computed(() =>
         phase.value === 3 ? clue.value.project : props.question.project
@@ -78,6 +92,7 @@
     });
 
     const reading = computed(() => {
+        if (!phase.value && !observe) return model.value?.reading || props.question.group.tip;
         if (!phase.value)
             return [
                 '先说说你的想法。试试模型',

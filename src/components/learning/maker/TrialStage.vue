@@ -1,0 +1,340 @@
+<template>
+    <!-- 收起或放大时保留当前摆放和撤销栈 -->
+    <div
+        class="trial"
+        :class="{ zoom, won: state.won, folded: compact && !zoom }"
+        @keydown.esc="zoom = false"
+    >
+        <button v-if="compact && !zoom" class="resume" @click="zoom = true">
+            <TrialBadge :kind="kind" />
+            <span
+                >{{ state.won ? '查看成果' : '继续挑战' }}<small>{{ goal }}</small></span
+            >
+        </button>
+        <template v-else>
+            <div class="goal">
+                <strong aria-live="polite"
+                    ><svg
+                        v-if="kind === 'bee' && !state.won"
+                        viewBox="0 -4 100 100"
+                        aria-hidden="true"
+                    >
+                        <FlowerFace :type="data[state.index]" /></svg
+                    >{{ goal }}</strong
+                >
+                <button class="resize" :aria-pressed="zoom" @click="zoom = !zoom">{{
+                    zoom ? closeLabel : '放大'
+                }}</button>
+            </div>
+
+            <div class="field" :class="kind">
+                <GridTrial
+                    v-if="board"
+                    :kind="kind"
+                    :data="data"
+                    :state="state"
+                    @act="trialAction.act"
+                />
+                <FieldTrial
+                    v-else-if="outdoors"
+                    :kind="kind"
+                    :data="data"
+                    :state="state"
+                    @act="trialAction.act"
+                />
+                <MachineTrial
+                    v-else
+                    :kind="kind"
+                    :data="data"
+                    :state="state"
+                    @act="trialAction.act"
+                />
+            </div>
+
+            <div class="help">
+                <small role="status">{{ feedback }}</small>
+                <button v-if="!state.won" :disabled="!history.length" @click="trialAction.undo"
+                    >撤回</button
+                >
+                <button v-else class="sunny" @click="emit('advance')">下一关</button>
+                <button @click="trialAction.reset">{{ state.won ? '再玩' : '重来' }}</button>
+            </div>
+        </template>
+    </div>
+</template>
+<script setup>
+    import { ref, computed, onMounted, shallowRef, onBeforeUnmount } from 'vue';
+
+    import GridTrial from './GridTrial.vue';
+    import FieldTrial from './FieldTrial.vue';
+    import FlowerFace from './FlowerFace.vue';
+    import TrialBadge from './TrialBadge.vue';
+    import MachineTrial from './MachineTrial.vue';
+
+    import { trials } from '@/config/maker/tasks';
+    import { actTrial, trialGoal, startTrial, fewestPours } from '@/utils/learning/maker/trial';
+
+    const props = defineProps({ project: { type: Object, required: true } });
+    const { group, trial } = props.project;
+    const kind = group.id;
+    const data = trials[kind][trial];
+    const board = ['leaf', 'pack', 'route', 'pipe'].includes(kind);
+    const outdoors = ['bee', 'wind', 'moon'].includes(kind);
+    const landscape = window.matchMedia('(max-height: 445px)');
+    const pocket = window.matchMedia(
+        '(min-height: 446px) and (max-width: 720px) and (max-height: 700px)'
+    );
+    const compact = ref(landscape.matches || pocket.matches);
+    const zoom = ref(compact.value);
+    const history = shallowRef([]);
+    const message = ref('');
+    const state = shallowRef(startTrial(kind, trial));
+    const emit = defineEmits(['star', 'stop', 'advance']);
+    const closeLabel = computed(() => (state.value.won ? '回课堂' : '收起'));
+    const goal = computed(() => trialGoal(kind, trial, state.value));
+    const feedback = computed(() => {
+        if (state.value.won) {
+            if (kind === 'jug' || kind === 'rain') {
+                const count = state.value.pours;
+                const best = fewestPours(data);
+                if (count > best) return '用了 ' + count + ' 步，试试 ' + best + ' 步能做到吗？';
+                return count + ' 步刚刚好！' + group.demo;
+            }
+            return group.demo;
+        }
+        if (message.value) return message.value;
+        if (kind === 'bee' && state.value.from >= 0)
+            return '小蜜蜂带上花粉了，找一朵花瓣一样的花。';
+        if (kind === 'pack') {
+            const pieces = data[2].filter((_, i) => !state.value.blocks.includes(i));
+            return '还有 ' + pieces.join('、') + ' 格的纸块。点空位放下，点旧块取走。';
+        }
+        if ((kind === 'rain' || kind === 'jug') && state.value.pours > 0)
+            return (
+                '用了 ' +
+                state.value.pours +
+                ' 步。' +
+                (state.value.value > data[1] ? '超过红线了，舀出一些吧。' : '离红线还差几格？')
+            );
+        return group.tip;
+    });
+    const reading = computed(() => goal.value + '。' + feedback.value);
+
+    onMounted(() => {
+        landscape.addEventListener('change', trialAction.fit);
+        pocket.addEventListener('change', trialAction.fit);
+    });
+    onBeforeUnmount(() => {
+        landscape.removeEventListener('change', trialAction.fit);
+        pocket.removeEventListener('change', trialAction.fit);
+    });
+
+    const trialAction = {
+        fit() {
+            compact.value = landscape.matches || pocket.matches;
+            zoom.value = compact.value;
+        },
+
+        act(value) {
+            if (state.value.won) return;
+            emit('stop');
+            const result = actTrial(kind, trial, state.value, value);
+            message.value = result.message || '';
+            if (result.state === state.value) return;
+            history.value = [...history.value.slice(-39), state.value];
+            state.value = result.state;
+            if (state.value.won) emit('star');
+        },
+
+        undo() {
+            emit('stop');
+            state.value = history.value.at(-1);
+            history.value = history.value.slice(0, -1);
+            message.value = '';
+        },
+
+        reset() {
+            emit('stop');
+            state.value = startTrial(kind, trial);
+            history.value = [];
+            message.value = '';
+        }
+    };
+    defineExpose({ reading });
+</script>
+<style scoped lang="scss">
+    .trial {
+        container-type: size;
+        height: 100%;
+        min-height: 0;
+        min-width: 0;
+        display: grid;
+        grid-template: minmax(0, auto) minmax(0, 1fr) auto / minmax(0, 1fr);
+        overflow: hidden;
+        border-radius: 15px;
+        background: linear-gradient(#eafaff, var(--tint));
+        &.zoom {
+            position: absolute;
+            inset: 0;
+            height: auto;
+            z-index: 8;
+            border: 4px solid white;
+            box-shadow: 0 8px 24px #324f5936;
+        }
+        button.resume {
+            grid-row: 1/-1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            width: 100%;
+            gap: 6px;
+            background: var(--tint);
+            color: var(--accent);
+            padding: 4px 8px;
+            font-size: 15px;
+            line-height: 1.2;
+            svg {
+                width: 55px;
+                max-height: 100%;
+            }
+            small {
+                display: block;
+                font-size: 12px;
+                text-wrap: balance;
+                margin-top: 3px;
+            }
+            @media (max-height: 445px) {
+                flex-direction: column;
+                svg {
+                    height: 40%;
+                    width: 75%;
+                }
+            }
+        }
+        .goal,
+        .help {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            button {
+                font-size: 14px;
+                padding: 5px 10px;
+                min-height: 35px;
+                flex-shrink: 0;
+            }
+        }
+        .goal {
+            background: var(--accent);
+            color: white;
+            strong {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                font-size: clamp(15px, 3.7cqw, 23px);
+                svg {
+                    width: clamp(27px, 7cqw, 37px);
+                    flex-shrink: 0;
+                }
+            }
+            button.resize {
+                background: #ffffff25;
+                color: white;
+                border: 1px solid #ffffff90;
+                box-shadow: none;
+            }
+        }
+        .help {
+            background: #fffdf5;
+            border: 2px solid var(--tint);
+            border-radius: 0 0 14px 14px;
+            small {
+                font-size: clamp(13px, 2.8cqw, 17px);
+                margin-right: auto;
+                font-weight: 700;
+                line-height: 1.45;
+            }
+        }
+        .field {
+            position: relative;
+            min-height: 0;
+            container-type: size;
+            display: grid;
+            place-items: center;
+            grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+            overflow: hidden;
+            background: radial-gradient(#fff9 1.6px, transparent 2px) 0 0/22px 22px;
+            &.moon {
+                background: linear-gradient(155deg, #122748, #324780 80%, #785c91);
+            }
+            &.bee,
+            &.wind,
+            &.rain {
+                background: linear-gradient(#a7e4f7, #edfff4 82%);
+            }
+            &.gear {
+                background:
+                    radial-gradient(#ffffff25 1.6px, transparent 2px) 0 0/24px 24px,
+                    #294763;
+            }
+            &.pack {
+                background: #fce6cd;
+            }
+        }
+        &.won {
+            .goal {
+                background: #147050;
+            }
+            .field :deep(button.spot:disabled) {
+                opacity: 1;
+                cursor: default;
+            }
+        }
+        @media (max-height: 445px) {
+            &.zoom {
+                position: fixed;
+                inset: 5px;
+                z-index: 20;
+            }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+            &.won .goal strong {
+                animation: spark 0.46s ease-out;
+                transform-origin: left;
+            }
+        }
+        @container (max-height:195px) {
+            .help small {
+                max-height: 34px;
+                overflow-y: auto;
+            }
+        }
+        @container (max-height:360px) or (max-width:400px) {
+            .goal,
+            .help {
+                padding: 4px 7px;
+                gap: 5px;
+                button {
+                    padding: 4px 7px;
+                    min-height: 31px;
+                    font-size: 12px;
+                }
+                strong {
+                    font-size: 14px;
+                }
+                small {
+                    font-size: 12px;
+                    line-height: 1.35;
+                }
+            }
+        }
+    }
+    @keyframes spark {
+        50% {
+            transform: scale(1.08);
+            color: #ffef93;
+        }
+    }
+</style>

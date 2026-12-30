@@ -1,11 +1,15 @@
 import { crafts } from './crafts.js';
 import { homeLab } from './homeLab.js';
+import { outdoors } from './outdoors.js';
+import { inventions } from './inventions.js';
 import { engineering } from './engineering.js';
 
 export const workshops = [
     { title: '家庭实验室', label: '家庭实验', ink: '#106b74', tint: '#ccf2ef', groups: homeLab },
     { title: '创意手工坊', label: '创意手工', ink: '#913e65', tint: '#ffe0e9', groups: crafts },
-    { title: '工程实践', label: '工程实践', ink: '#89501d', tint: '#ffe9bf', groups: engineering }
+    { title: '工程实践', label: '工程实践', ink: '#89501d', tint: '#ffe9bf', groups: engineering },
+    { title: '自然观察', label: '自然观察', ink: '#25654e', tint: '#c9efce', groups: outdoors },
+    { title: '生活发明', label: '生活发明', ink: '#245887', tint: '#cfe9ff', groups: inventions }
 ];
 export const levels = ['启蒙', '进阶', '挑战'];
 export const themes = workshops.flatMap((w) => w.groups);
@@ -22,6 +26,7 @@ export const activities = workshops.flatMap((workshop, section) =>
                 id,
                 group,
                 section,
+                trial: group.tip ? i : null,
                 year,
                 level,
                 supply,
@@ -41,6 +46,8 @@ export const activities = workshops.flatMap((workshop, section) =>
     )
 );
 
+export const challenges = activities.filter((item) => item.trial !== null);
+
 export const questions = activities.flatMap((project) =>
     project.questions.map(([prompt, answer], index) => ({
         id: project.id + '-' + index,
@@ -51,7 +58,9 @@ export const questions = activities.flatMap((project) =>
         level: project.level,
         section: project.section,
         year: project.year,
-        lookup: [prompt, project.title, project.group.name].join(' ')
+        lookup: [prompt, project.title, project.group.name, workshops[project.section].title].join(
+            ' '
+        )
     }))
 );
 

@@ -14,9 +14,10 @@ export const lessons = [
         name: '小小创造家',
         path: '/learn/maker',
         artwork: { cover: makerBook, tint: '#c6f0dd', ink: '#166650' },
-        focus: '90 个项目 · 动手实践',
-        description: '在家做实验、做手工、搭工程，记录自己的猜想和作品。',
-        keywords: '动手 家庭实验室 创意手工坊 工程实践 实验笔记 科普 折纸 彩绘 小车 吸水',
+        focus: '150 项 · 探索岛 60 关',
+        description: '动手探索岛上完成 60 个挑战，到家中和大自然里做实验、搭工程、记笔记。',
+        keywords:
+            '动手 家庭实验室 创意手工坊 工程实践 实验笔记 科普 折纸 彩绘 小车 吸水 探索岛 自然观察 生活发明 蜜蜂 月相 传粉 齿轮 收纳 风向 量杯 水管',
         component: () => import('@/components/learning/maker/MakerHall.vue')
     },
     {
@@ -24,9 +25,10 @@ export const lessons = [
         name: '十万个为什么',
         path: '/learn/why',
         artwork: { cover: whyBook, tint: '#ffebb7', ink: '#834a17' },
-        focus: '300 问 · 原理探索',
+        focus: '500 问 · 原理探索',
         description: '动动模型，翻开答案，带着生活里的问题动手验证。',
-        keywords: '问答 百科 科普 好奇 生活 发现 原理 光影 力学 为什么',
+        keywords:
+            '问答 百科 科普 好奇 生活 发现 原理 光影 力学 为什么 探索岛 自然观察 生活发明 月亮 蜜蜂 叶片 齿轮',
         component: () => import('@/components/learning/maker/MakerHall.vue')
     },
     {
