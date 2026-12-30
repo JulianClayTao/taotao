@@ -22,14 +22,28 @@
                         <FlowerFace :type="data[state.index]" /></svg
                     >{{ goal }}</strong
                 >
+                <button
+                    v-if="lab"
+                    class="mode"
+                    :aria-pressed="!!state.free"
+                    @click="trialAction.mode"
+                    >{{ state.free ? '回闯关' : '自由实验' }}</button
+                >
                 <button class="resize" :aria-pressed="zoom" @click="zoom = !zoom">{{
                     zoom ? closeLabel : '放大'
                 }}</button>
             </div>
 
             <div class="field" :class="kind">
+                <ExperimentBench
+                    v-if="lab"
+                    :kind="kind"
+                    :data="data"
+                    :state="state"
+                    @act="trialAction.act"
+                />
                 <GridTrial
-                    v-if="board"
+                    v-else-if="board"
                     :kind="kind"
                     :data="data"
                     :state="state"
@@ -63,7 +77,14 @@
     </div>
 </template>
 <script setup>
-    import { ref, computed, onMounted, shallowRef, onBeforeUnmount } from 'vue';
+    import {
+        ref,
+        computed,
+        onMounted,
+        shallowRef,
+        onBeforeUnmount,
+        defineAsyncComponent
+    } from 'vue';
 
     import GridTrial from './GridTrial.vue';
     import FieldTrial from './FieldTrial.vue';
@@ -72,12 +93,15 @@
     import MachineTrial from './MachineTrial.vue';
 
     import { trials } from '@/config/maker/tasks';
+    import { labTasks } from '@/config/maker/labTasks';
     import { actTrial, trialGoal, startTrial, fewestPours } from '@/utils/learning/maker/trial';
 
     const props = defineProps({ project: { type: Object, required: true } });
+    const ExperimentBench = defineAsyncComponent(() => import('./ExperimentBench.vue'));
     const { group, trial } = props.project;
     const kind = group.id;
     const data = trials[kind][trial];
+    const lab = !!labTasks[kind];
     const board = ['leaf', 'pack', 'route', 'pipe'].includes(kind);
     const outdoors = ['bee', 'wind', 'moon'].includes(kind);
     const landscape = window.matchMedia('(max-height: 445px)');
@@ -88,6 +112,7 @@
     const zoom = ref(compact.value);
     const history = shallowRef([]);
     const message = ref('');
+    let savedChallenge;
     const state = shallowRef(startTrial(kind, trial));
     const emit = defineEmits(['star', 'stop', 'advance']);
     const closeLabel = computed(() => (state.value.won ? '回课堂' : '收起'));
@@ -103,6 +128,7 @@
             return group.demo;
         }
         if (message.value) return message.value;
+        if (state.value.free) return '调整条件，按黄色按钮做实验。比一比前后两次的读数。';
         if (kind === 'bee' && state.value.from >= 0)
             return '小蜜蜂带上花粉了，找一朵花瓣一样的花。';
         if (kind === 'pack') {
@@ -118,7 +144,11 @@
             );
         return group.tip;
     });
-    const reading = computed(() => goal.value + '。' + feedback.value);
+    const reading = computed(() => {
+        const { last, show } = state.value;
+        const readout = lab && show ? last.setup + '，' + last.label + '。' : '';
+        return goal.value + '。' + readout + feedback.value;
+    });
 
     onMounted(() => {
         landscape.addEventListener('change', trialAction.fit);
@@ -135,27 +165,57 @@
             zoom.value = compact.value;
         },
 
+        mode() {
+            emit('stop');
+            if (state.value.free) {
+                state.value = savedChallenge.state;
+                history.value = savedChallenge.history;
+                message.value = savedChallenge.message;
+                savedChallenge = null;
+                return;
+            }
+            savedChallenge = { state: state.value, history: history.value, message: message.value };
+            state.value = {
+                ...state.value,
+                free: true,
+                won: false,
+                runs: 0,
+                last: null,
+                before: null,
+                show: false
+            };
+            history.value = [];
+            message.value = '自由试试看，改变一个条件，再比两次结果。';
+        },
+
         act(value) {
             if (state.value.won) return;
             emit('stop');
             const result = actTrial(kind, trial, state.value, value);
+            const previous = message.value;
             message.value = result.message || '';
             if (result.state === state.value) return;
-            history.value = [...history.value.slice(-39), state.value];
+            history.value = [
+                ...history.value.slice(-39),
+                { state: state.value, message: previous }
+            ];
             state.value = result.state;
             if (state.value.won) emit('star');
         },
 
         undo() {
             emit('stop');
-            state.value = history.value.at(-1);
+            const previous = history.value.at(-1);
+            state.value = previous.state;
             history.value = history.value.slice(0, -1);
-            message.value = '';
+            message.value = previous.message;
         },
 
         reset() {
             emit('stop');
-            state.value = startTrial(kind, trial);
+            const fresh = startTrial(kind, trial);
+            if (state.value.free) fresh.free = true;
+            state.value = fresh;
             history.value = [];
             message.value = '';
         }
@@ -239,6 +299,13 @@
                     flex-shrink: 0;
                 }
             }
+            button.mode {
+                margin-left: auto;
+                color: #47340c;
+                border: 1px solid #f9d871;
+                background: #ffea9d;
+                box-shadow: none;
+            }
             button.resize {
                 background: #ffffff25;
                 color: white;
@@ -250,7 +317,10 @@
             background: #fffdf5;
             border: 2px solid var(--tint);
             border-radius: 0 0 14px 14px;
-            small {
+            small[role='status'] {
+                margin-top: 0;
+                min-height: 0;
+                color: #2f5150;
                 font-size: clamp(13px, 2.8cqw, 17px);
                 margin-right: auto;
                 font-weight: 700;
@@ -266,6 +336,10 @@
             grid-template: minmax(0, 1fr) / minmax(0, 1fr);
             overflow: hidden;
             background: radial-gradient(#fff9 1.6px, transparent 2px) 0 0/22px 22px;
+            &.mirror,
+            &.filter {
+                background: #18274a;
+            }
             &.moon {
                 background: linear-gradient(155deg, #122748, #324780 80%, #785c91);
             }
@@ -324,7 +398,7 @@
                 strong {
                     font-size: 14px;
                 }
-                small {
+                small[role='status'] {
                     font-size: 12px;
                     line-height: 1.35;
                 }

@@ -40,11 +40,11 @@ function setupStorage(t) {
     });
 }
 
-test('五个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
-    assert.equal(workshops.length, 5);
+test('七个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
+    assert.equal(workshops.length, 7);
     assert.deepEqual(
         workshops.map((w) => w.groups.length),
-        [5, 5, 5, 5, 5]
+        [5, 5, 5, 5, 5, 5, 5]
     );
     assert.deepEqual(
         themes.map((g) => g.id),
@@ -73,10 +73,20 @@ test('五个工坊各有 30 个项目，双条件演示和操作任务均有三�
             'jug',
             'gear',
             'pack',
-            'route'
+            'route',
+            'mirror',
+            'filter',
+            'glide',
+            'domino',
+            'swing',
+            'runoff',
+            'dry',
+            'layer',
+            'sieve',
+            'albedo'
         ]
     );
-    assert.equal(activities.length, 150);
+    assert.equal(activities.length, 210);
     for (const group of themes) {
         if (group.tip) {
             assert.ok(group.tip.trim());
@@ -105,8 +115,8 @@ test('五个工坊各有 30 个项目，双条件演示和操作任务均有三�
     }
 });
 
-test('500 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
-    assert.equal(questions.length, 500);
+test('700 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
+    assert.equal(questions.length, 700);
     for (const list of [activities, questions]) {
         assert.equal(new Set(list.map((v) => v.id)).size, list.length);
         assert.equal(new Set(list.map((v) => v.title)).size, list.length);
@@ -163,6 +173,27 @@ test('实测数量区分空格和零，数值相同与不确定也能记录，�
     assert.equal(clean.result, -1);
     assert.deepEqual(clean.counts, [null, null]);
     assert.deepEqual(readRounds(activities[0]), [newRound()]);
+});
+
+test('摆钟的十秒计次允许相同读数，海绵小镇仅水账本需要输入格数', (t) => {
+    setupStorage(t);
+    const swing = activities.find((row) => row.group.id === 'swing');
+    assert.equal(swing.seconds, 10);
+    assert.equal(hasCounts(swing), true);
+    const round = {
+        ...newRound(),
+        step: 3,
+        finished: true,
+        guess: 0,
+        checks: 7,
+        result: 2,
+        counts: [8, 8]
+    };
+    assert.ok(saveRounds(swing.id, [round]));
+    assert.deepEqual(readRounds(swing), [round]);
+    const rows = activities.filter((row) => row.group.id === 'runoff');
+    assert.equal(rows[4].seconds, 10);
+    assert.deepEqual(rows.map(hasCounts), [false, false, false, false, false, true]);
 });
 
 test('笔记按轮次隔离并沿用画板的笔迹校验，存储不可写时返回失败', (t) => {

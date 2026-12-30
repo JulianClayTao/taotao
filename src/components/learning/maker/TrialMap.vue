@@ -1,5 +1,5 @@
 <template>
-    <!-- 两片岛屿，共用同一份关卡与星星 -->
+    <!-- 按工坊切换地图，保留每个地点的星星 -->
     <Teleport to="body">
         <dialog
             ref="popup"
@@ -14,12 +14,18 @@
                     <b>★ {{ stars.length }} / {{ challenges.length }}</b>
                     <button aria-label="关闭探索岛" @click="emit('close')">×</button>
                 </header>
-                <section
-                    v-for="shop in workshops.slice(3)"
-                    :key="shop.title"
-                    :style="{ '--tone': shop.ink, '--tint': shop.tint }"
-                >
-                    <h3>{{ shop.title }}</h3>
+                <nav aria-label="切换探索工坊">
+                    <button
+                        v-for="item in islands"
+                        :key="item.title"
+                        :aria-pressed="item === shop"
+                        @click="choice = item.groups[0]"
+                    >
+                        {{ item.title }}
+                        <small>{{ earned[item.title] }} / {{ item.groups.length * 6 }}</small>
+                    </button>
+                </nav>
+                <section :style="{ '--tone': shop.ink, '--tint': shop.tint }">
                     <div class="stops">
                         <button
                             v-for="group in shop.groups"
@@ -43,12 +49,12 @@
                         <button
                             v-for="entry in rounds"
                             :key="entry.id"
-                            :class="{ earned: stars.includes(entry.id) }"
+                            :class="{ earned: starIds.has(entry.id) }"
                             @click="emit('choose', entry)"
                         >
                             <small>{{ levels[entry.level] }}</small
                             >{{ entry.title }}
-                            <b>{{ stars.includes(entry.id) ? '★' : '→' }}</b>
+                            <b>{{ starIds.has(entry.id) ? '★' : '→' }}</b>
                         </button>
                     </div>
                 </footer>
@@ -64,15 +70,29 @@
     import { levels, workshops, challenges } from '@/config/maker/catalog';
 
     const props = defineProps({ initial: Object, stars: Array });
+    const islands = workshops.filter((w) => w.groups[0].tip);
+    const firstLab = islands.find((w) => w.groups[0].id === 'mirror') || islands[0];
     const popup = ref(null);
-    const choice = shallowRef(props.initial.tip ? props.initial : challenges[0].group);
+    const choice = shallowRef(props.initial.tip ? props.initial : firstLab.groups[0]);
     const emit = defineEmits(['close', 'choose']);
+    const shop = computed(() =>
+        islands.find((w) => w.groups.some((g) => g.id === choice.value.id))
+    );
+    const starIds = computed(() => new Set(props.stars));
+    const earned = computed(() =>
+        Object.fromEntries(
+            islands.map((w) => [
+                w.title,
+                w.groups.reduce((total, g) => total + counts.value[g.id], 0)
+            ])
+        )
+    );
     const rounds = computed(() => challenges.filter((row) => row.group.id === choice.value.id));
     const counts = computed(() => {
         const tally = {};
         for (const item of challenges) {
             const id = item.group.id;
-            tally[id] = (tally[id] || 0) + Number(props.stars.includes(item.id));
+            tally[id] = (tally[id] || 0) + Number(starIds.value.has(item.id));
         }
         return tally;
     });
@@ -144,12 +164,27 @@
                 outline-offset: 1px;
             }
         }
+        nav {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            button {
+                padding: 10px 2px;
+                background: #ffffffbd;
+                small {
+                    font-size: 13px;
+                    opacity: 0.84;
+                    margin-left: 6px;
+                }
+                &[aria-pressed='true'] {
+                    background: #205767;
+                    color: #fff;
+                    border-color: #205767;
+                }
+            }
+        }
         section {
             color: var(--tone);
-            h3 {
-                font-size: 18px;
-                margin-bottom: 6px;
-            }
             .stops {
                 display: grid;
                 grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -225,6 +260,18 @@
                 padding: 10px;
                 gap: 11px;
             }
+            nav {
+                gap: 4px;
+                button {
+                    font-size: clamp(12px, 3.4vw, 14px);
+                    padding: 6px 1px;
+                    small {
+                        display: block;
+                        font-size: 11px;
+                        margin: 3px 0 0;
+                    }
+                }
+            }
             section .stops {
                 gap: 5px;
             }
@@ -276,14 +323,25 @@
             .atlas {
                 padding: 10px;
                 gap: 8px;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: 0.9fr 1.1fr;
             }
             header,
-            footer {
+            nav {
                 grid-column: 1/-1;
             }
-            section h3 {
-                font-size: 14px;
+            header button {
+                height: 31px;
+            }
+            nav button {
+                padding: 5px 0;
+                small {
+                    display: inline;
+                    margin: 0 0 0 3px;
+                    font-size: 11px;
+                }
+            }
+            section .stops {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
             section button {
                 font-size: 12px;
@@ -297,12 +355,21 @@
             }
             footer {
                 padding: 7px;
+                > div:first-child {
+                    display: none;
+                }
                 .rounds {
-                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                    margin-top: 0;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
                 }
                 button {
-                    font-size: 13px;
-                    padding: 6px;
+                    font-size: 12px;
+                    padding: 5px 2px;
+                    gap: 3px;
+                    small {
+                        font-size: 11px;
+                        padding: 2px;
+                    }
                 }
             }
         }

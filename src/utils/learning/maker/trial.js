@@ -1,4 +1,6 @@
+import { labGoal, actExperiment, startExperiment } from './experiment.js';
 import { phases, trials, flowers } from '../../../config/maker/tasks.js';
+import { labTasks } from '../../../config/maker/labTasks.js';
 
 const moves = [
     [0, -1],
@@ -34,6 +36,7 @@ function layout(kind, data, level) {
 
 export function startTrial(kind, level) {
     const data = trials[kind][level];
+    if (labTasks[kind]) return startExperiment(kind, data);
     switch (kind) {
         case 'bee':
             return { index: 0, from: -1, place: -1 };
@@ -218,6 +221,7 @@ function change(kind, data, s, at) {
 // 用户操作才产生下一帧状态，保留前一份小棋盘供撤回。提示不计入步数。
 export function actTrial(kind, level, state, at) {
     if (state.won) return { state };
+    if (labTasks[kind]) return actExperiment(kind, trials[kind][level], state, at);
     const next = structuredClone(state);
     const message = change(kind, trials[kind][level], next, at);
     // 操作只替换小数组或原始值，保留没有移动的棋盘。
@@ -230,6 +234,7 @@ export function actTrial(kind, level, state, at) {
 
 export function trialGoal(kind, level, state) {
     const data = trials[kind][level];
+    if (labTasks[kind]) return labGoal(kind, data, state);
     const [, b, c] = data;
     if (state.won) return '★ ' + discovery(kind, data, state);
     switch (kind) {

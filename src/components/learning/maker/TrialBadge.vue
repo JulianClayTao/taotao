@@ -81,6 +81,102 @@
             <path d="M20 28L60 10L101 28L62 47Z" fill="#ffdc85" />
             <path d="M41 19L81 37V52" stroke="#ffefc7" stroke-width="10" />
         </g>
+        <g v-else-if="kind === 'mirror'">
+            <path d="M8 59L57 58L73 16" stroke="#ec912f" stroke-width="7" fill="none" />
+            <rect
+                x="27"
+                y="51"
+                width="70"
+                height="16"
+                rx="6"
+                transform="rotate(-35 62 59)"
+                stroke="#246698"
+                fill="#88e6ff"
+            />
+            <path
+                d="M79 4L86 17L102 19L91 31L93 44L79 38L65 45L67 30L56 20L72 17Z"
+                stroke="#bd631f"
+                fill="#ffd958"
+            />
+        </g>
+        <g v-else-if="kind === 'filter'" stroke="#524564">
+            <circle cx="39" cy="36" r="26" fill="#ff6969" />
+            <circle cx="81" cy="36" r="26" fill="#44caa7" fill-opacity=".85" />
+            <circle cx="60" cy="59" r="26" fill="#5092f7" fill-opacity=".87" />
+            <path
+                d="M27 32Q29 22 40 21M71 29Q75 24 80 24M48 60Q48 52 55 50"
+                stroke="#fff"
+                fill="none"
+                stroke-width="5"
+            />
+        </g>
+        <g v-else-if="kind === 'glide'" stroke="#354f70">
+            <path d="M10 67H54M15 53H35" stroke="#44b6ce" stroke-width="5" />
+            <rect x="32" y="39" width="76" height="34" rx="14" fill="#7380aa" />
+            <path d="M34 54H106" stroke="#fff" stroke-width="6" />
+            <path d="M62 34V15H88" stroke="#cd473c" stroke-width="12" fill="none" />
+            <ellipse cx="70" cy="35" rx="35" ry="12" fill="#ff866a" />
+        </g>
+        <g v-else-if="kind === 'domino'" stroke="#4a506e">
+            <rect
+                x="14"
+                y="21"
+                width="23"
+                height="56"
+                rx="5"
+                fill="#ffb445"
+                transform="rotate(-23 25 75)"
+            />
+            <rect x="48" y="17" width="23" height="60" rx="5" fill="#56c7bd" />
+            <rect x="83" y="12" width="23" height="65" rx="5" fill="#fe7966" />
+            <path d="M60 32v1m0 24v1m34-25v1m0 19v1" stroke="#fff" stroke-width="8" />
+        </g>
+        <g v-else-if="kind === 'swing'" stroke="#594573">
+            <path d="M28 12V45M68 12L89 67" stroke-width="5" />
+            <rect x="9" y="6" width="99" height="13" rx="4" fill="#a68cdc" />
+            <circle cx="28" cy="46" r="16" fill="#65c3fa" />
+            <circle cx="89" cy="66" r="16" fill="#ffb449" />
+            <path d="M51 73Q59 78 71 77" stroke="#fd9853" fill="none" stroke-width="5" />
+        </g>
+        <g v-else-if="kind === 'runoff'">
+            <path
+                d="M28 48Q0 42 18 22Q21 17 34 19Q55 -5 72 18Q103 10 106 33Q107 49 87 48Z"
+                fill="#d9f4ff"
+                stroke="#38749a"
+            />
+            <path d="M38 54l-5 9m29-9l-5 9m29-9l-5 9" stroke="#2f9dc6" stroke-width="6" />
+            <rect x="14" y="71" width="92" height="12" rx="5" fill="#66c278" stroke="#277356" />
+        </g>
+        <g v-else-if="kind === 'dry'" stroke="#286e89">
+            <path d="M60 6C50 20 29 40 29 54A31 28 0 0 0 91 54Q91 38 60 6Z" fill="#58c7f5" />
+            <path d="M42 54Q42 43 50 39" stroke="#fff" stroke-width="7" />
+            <path
+                d="M10 65V18L3 29M107 62V15L99 27"
+                stroke="#649f9d"
+                stroke-width="5"
+                fill="none"
+            />
+        </g>
+        <g v-else-if="kind === 'layer'" stroke="#814a35">
+            <path d="M14 57L55 43L106 55V75L65 85L14 72Z" fill="#ed896c" />
+            <path d="M14 36L55 23L106 35V55L65 67L14 55Z" fill="#9dc8d6" />
+            <path d="M14 19L55 6L106 19V36L65 48L14 36Z" fill="#ffbf5c" />
+            <path d="M14 19L65 31L106 19M65 31V48" fill="none" />
+        </g>
+        <g v-else-if="kind === 'sieve'" stroke="#835443">
+            <circle cx="31" cy="24" r="14" fill="#9cadb9" />
+            <circle cx="62" cy="32" r="8" fill="#ed915d" />
+            <circle cx="88" cy="20" r="15" fill="#7ea0a5" />
+            <path d="M10 33L26 62H94L110 33" fill="#ffdf9c" />
+            <path d="M21 49H98M41 50V62M61 50V62M80 50V62" />
+            <circle cx="55" cy="77" r="7" fill="#ed915d" />
+        </g>
+        <g v-else-if="kind === 'albedo'" stroke="#a95336">
+            <circle cx="89" cy="24" r="18" fill="#ffcd42" />
+            <path d="M19 46H92V79H19Z" fill="#ffbd79" />
+            <path d="M7 49L54 10L104 49Z" fill="#fff4d6" />
+            <path d="M48 79V58H66V79" fill="#b06441" />
+        </g>
         <g v-else>
             <path
                 d="M9 29L43 20L75 31L109 20V71L75 82L43 70L9 80Z"

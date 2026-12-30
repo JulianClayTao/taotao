@@ -34,6 +34,12 @@
                             (record.guess === 2 ? '差不多' : '还不确定')
                         }}　·　{{ journalAction.outcome(record) }}</p
                     >
+                    <ObservationBars
+                        v-if="hasCounts(project)"
+                        :labels="project.options"
+                        :round="record"
+                        :previous="rows[number - 1]"
+                    />
                     <p v-if="record.change">改进 · {{ record.change }}</p>
                     <p v-if="number">上轮 · {{ journalAction.outcome(rows[number - 1]) }}</p>
                 </div>
@@ -68,10 +74,11 @@
     import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue';
 
     import LocalMedia from './LocalMedia.vue';
+    import ObservationBars from './ObservationBars.vue';
     import StudioSheet from '../curriculum/StudioSheet.vue';
 
     import { activities } from '@/config/maker/catalog';
-    import { readRounds, readDrawing, saveDrawing } from '@/services/learning/makerLog';
+    import { hasCounts, readRounds, readDrawing, saveDrawing } from '@/services/learning/makerLog';
 
     const props = defineProps({ initial: Object, live: Array, completed: Array });
     const tabs = ['画图和写字', '作品照片', '语音讲解'];
@@ -207,6 +214,9 @@
             border-radius: 11px;
             padding: 10px;
             overflow-wrap: anywhere;
+            .bars {
+                margin-top: 5px;
+            }
             b {
                 color: #19654e;
             }

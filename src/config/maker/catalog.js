@@ -1,5 +1,7 @@
 import { crafts } from './crafts.js';
 import { homeLab } from './homeLab.js';
+import { physics } from './physics.js';
+import { earthLab } from './earthLab.js';
 import { outdoors } from './outdoors.js';
 import { inventions } from './inventions.js';
 import { engineering } from './engineering.js';
@@ -9,7 +11,9 @@ export const workshops = [
     { title: '创意手工坊', label: '创意手工', ink: '#913e65', tint: '#ffe0e9', groups: crafts },
     { title: '工程实践', label: '工程实践', ink: '#89501d', tint: '#ffe9bf', groups: engineering },
     { title: '自然观察', label: '自然观察', ink: '#25654e', tint: '#c9efce', groups: outdoors },
-    { title: '生活发明', label: '生活发明', ink: '#245887', tint: '#cfe9ff', groups: inventions }
+    { title: '生活发明', label: '生活发明', ink: '#245887', tint: '#cfe9ff', groups: inventions },
+    { title: '奇妙物理', label: '奇妙物理', ink: '#5c4798', tint: '#e4ddff', groups: physics },
+    { title: '地球实验', label: '地球实验', ink: '#146574', tint: '#c5f0ee', groups: earthLab }
 ];
 export const levels = ['启蒙', '进阶', '挑战'];
 export const themes = workshops.flatMap((w) => w.groups);
@@ -27,6 +31,7 @@ export const activities = workshops.flatMap((workshop, section) =>
                 group,
                 section,
                 trial: group.tip ? i : null,
+                counted: group.counted,
                 year,
                 level,
                 supply,

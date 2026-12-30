@@ -43,7 +43,7 @@ export function newRound() {
 }
 
 export function hasCounts(project) {
-    return ['bridge', 'tower', 'fold', 'weave'].includes(project.group.id);
+    return project.counted || ['bridge', 'tower', 'fold', 'weave'].includes(project.group.id);
 }
 
 export function countLimit(project) {

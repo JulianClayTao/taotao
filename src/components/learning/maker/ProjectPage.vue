@@ -90,6 +90,11 @@
                             >＋</button
                         >
                     </div>
+                    <ObservationBars
+                        :labels="project.options"
+                        :round="round"
+                        :previous="rounds.at(-2)"
+                    />
                     <button v-if="round.counts.includes(null)" @click="taskAction.zero"
                         >空格记作 0</button
                     >
@@ -111,10 +116,17 @@
             <template v-else>
                 <b>★ 第 {{ rounds.length }} 轮 · {{ feedback }}</b>
                 <p>{{ project.prompt }}</p>
+                <ObservationBars
+                    v-if="hasCounts(project)"
+                    :labels="project.options"
+                    :round="round"
+                    :previous="rounds.at(-2)"
+                />
                 <p>{{ project.questions[0][1] }}</p>
-                <small v-if="round.result === 2 || round.result === 3"
-                    >这次还分不出高下。检查条件，再试一次看看。</small
+                <small v-if="round.result === 2"
+                    >两边很接近也是发现。再试一轮，结果还一样吗？</small
                 >
+                <small v-if="round.result === 3">没看清也可以记录。试试换一个观察位置。</small>
                 <button v-for="q in related" :key="q.id" @click="emit('question', q)"
                     >{{ q.title }} ↗</button
                 >
@@ -145,6 +157,7 @@
     import { ref, computed, onBeforeUnmount, defineAsyncComponent } from 'vue';
 
     import ModelStage from './ModelStage.vue';
+    import ObservationBars from './ObservationBars.vue';
 
     import { projectQuestions } from '@/config/maker/catalog';
     import {

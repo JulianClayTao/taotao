@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import { trials } from '../src/config/maker/tasks.js';
 import { challenges } from '../src/config/maker/catalog.js';
+import { labTasks } from '../src/config/maker/labTasks.js';
 import {
     actTrial,
     flowPath,
@@ -11,6 +12,7 @@ import {
     startTrial,
     fewestPours
 } from '../src/utils/learning/maker/trial.js';
+import { period, swingRun, experimentResult } from '../src/utils/learning/maker/experiment.js';
 
 // 每关一条实际操作路线，验证修改关卡后仍然可解。下标对应操作按钮或格子。
 const solutions = {
@@ -72,11 +74,91 @@ const solutions = {
         [4, 0, 1, 2, 6, 10, 6, 2, 3],
         [5, 0, 1, 2, 3, 8, 13, 8, 3, 4],
         [10, 5, 0, 1, 2, 3, 8, 13, 18, 13, 8, 3, 4]
+    ],
+    mirror: [
+        [1, 'run'],
+        [-1, -1, 'run'],
+        [1, 1, 1, 1, 'run', -1, -1, -1, 'run'],
+        [-1, -1, 'run', -1, -1, -1, 'run'],
+        [1, 1, 1, 1, 1, 1, 'run', -1, -1, -1, 'run', 1, 1, 'run'],
+        [-1, -1, -1, -1, 'run', 1, 1, 1, 1, 1, 'run', 1, 1, 1, 'run']
+    ],
+    filter: [
+        [1, 'run'],
+        [3, 'run'],
+        [3, 6, 'run', 3, 5, 'run'],
+        [1, 'run', 4, 'run'],
+        [3, 5, 'run', 3, 'run', 3, 6, 'run'],
+        [5, 'run', 3, 5, 'run', 5, 'run']
+    ],
+    glide: [
+        [0, 'run'],
+        [1, 'run'],
+        [1, 'run', 0, 'run'],
+        [1, 1, 'run', 1, 'run'],
+        [0, 0, 0, 'run', 0, 0, 1, 1, 'run', 0, 'run'],
+        [0, 0, 1, 'run', 0, 1, 'run', 0, 0, 'run']
+    ],
+    domino: [
+        [2, 'run'],
+        [1, 3, 'run'],
+        [1, 2, 'run'],
+        [1, 2, 4, 'run'],
+        [5, 4, 7, 6, 'run'],
+        [1, 2, 5, 6, 'run']
+    ],
+    swing: [
+        [-1, -1, 'run'],
+        [1, 1, 1, 'run'],
+        [-1, -1, 'run', 1, 1, 1, 'run'],
+        [1, 'run', 1, 1, 1, 'run'],
+        [-1, -1, -1, -1, 'run', 1, 1, 1, 'run'],
+        [1, 1, 'run', -1, -1, -1, 'run']
+    ],
+    runoff: [
+        [0, 'run'],
+        [0, 1, 2, 'run'],
+        [0, 1, 'run', 2, 'run'],
+        [0, 1, 2, 3, 'run', 0, 1, 2, 'run'],
+        [0, 1, 2, 'run', 0, 1, 'run', 0, 1, 3, 'run'],
+        [0, 1, 'run', 2, 3, 'run', 0, 1, 2, 3, 'run']
+    ],
+    dry: [
+        [0, 'run'],
+        [0, 0, 'run'],
+        [0, 'run', 0, 'run'],
+        [0, 1, 1, 'run', 0, 1, 'run'],
+        [0, 1, 'run', 0, 0, 1, 'run', 0, 1, 'run'],
+        [0, 'run', 0, 1, 1, 'run', 0, 1, 'run']
+    ],
+    layer: [
+        [0, 1, 'run'],
+        [1, 2, 0, 'run'],
+        [2, 1, 0, 2, 'run'],
+        [1, 0, 2, 0, 1, 'run'],
+        [2, 0, 1, 2, 1, 'run'],
+        [1, 0, 2, 2, 1, 0, 'run']
+    ],
+    sieve: [
+        [1, 'run'],
+        [1, 1, 'run'],
+        [1, 1, 'run', -1, -1, 'run'],
+        [1, 'run', 1, 1, 'run'],
+        [1, 1, 'run', 1, 'run', -1, -1, -1, 'run'],
+        [1, 1, 1, 'run', -1, -1, 'run', 1, 'run']
+    ],
+    albedo: [
+        [0, 'run'],
+        [0, 1, 2, 3, 'run'],
+        [0, 1, 'run', 2, 'run'],
+        [0, 1, 2, 'run', 0, 1, 2, 'run'],
+        [0, 'run', 1, 2, 3, 'run', 0, 1, 'run'],
+        [0, 1, 2, 'run', 0, 1, 'run', 0, 1, 3, 'run']
     ]
 };
 
-test('探索岛 60 关和实践项目一一对应，每关都能从初始状态完成', () => {
-    assert.equal(challenges.length, 60);
+test('探索岛 120 关和实践项目一一对应，每关都能从初始状态完成', () => {
+    assert.equal(challenges.length, 120);
     assert.deepEqual(Object.keys(trials), Object.keys(solutions));
     for (const [kind, rows] of Object.entries(trials)) {
         const lessons = challenges.filter((v) => v.group.id === kind);
@@ -105,6 +187,72 @@ test('探索岛 60 关和实践项目一一对应，每关都能从初始状态�
             assert.equal(actTrial(kind, level, current, steps[0]).state, current, title);
         }
     }
+});
+
+test('自由实验能重放所有成功方案，不会点亮关卡或覆盖上次读数', () => {
+    for (const [kind, rows] of Object.entries(labTasks)) {
+        for (const level of rows.keys()) {
+            let current = { ...startTrial(kind, level), free: true };
+            const steps = solutions[kind][level];
+            for (const at of steps) {
+                const { state } = actTrial(kind, level, current, at);
+                assert.ok(!state.won);
+                assert.equal(state.index, 0);
+                assert.match(trialGoal(kind, level, state), /自由实验/);
+                if (at === 'run') {
+                    assert.equal(state.before, current.last);
+                    assert.equal(state.runs, current.runs + 1);
+                } else assert.equal(state.last, current.last);
+                current = state;
+            }
+            assert.equal(current.runs, steps.filter((at) => at === 'run').length);
+        }
+    }
+});
+
+test('自由实验只交换地块位置时，保留两次布局并解释模型读数', () => {
+    for (const kind of ['runoff', 'albedo']) {
+        let current = { ...startTrial(kind, 0), free: true };
+        for (const at of [0, 'run', 0, 1]) current = actTrial(kind, 0, current, at).state;
+        const { state, message } = actTrial(kind, 0, current, 'run');
+        assert.equal(state.before.value, state.last.value);
+        assert.notEqual(state.before.layout, state.last.layout);
+        assert.match(message, /换了位置/);
+    }
+});
+
+test('上下限和未完成的剖面只显示提醒，不清空原记录', () => {
+    for (const [kind, steps, at] of [
+        ['layer', [1], 'run'],
+        ['sieve', [], -1],
+        ['mirror', [1, 1, 1, 1], 1],
+        ['domino', [1], 2],
+        ['swing', [1], 1]
+    ]) {
+        let current = startTrial(kind, 0);
+        for (const move of steps) current = actTrial(kind, 0, current, move).state;
+        const result = actTrial(kind, 0, current, at);
+        assert.equal(result.state, current);
+        assert.ok(result.message);
+    }
+});
+
+test('模型符合光路筛选、距离比、单摆周期和水量边界', () => {
+    const sample = (kind, values) => experimentResult(kind, labTasks[kind][0], values).value;
+    assert.equal(sample('filter', [3, 6]), 2);
+    assert.equal(sample('filter', [6, 3]), 2);
+    assert.equal(sample('filter', [1, 4]), 0);
+    assert.equal(sample('glide', [4, 1]), 4 * sample('glide', [2, 1]));
+    assert.equal(period(64), 2 * period(16));
+    assert.equal(swingRun(16, 64).count, 8);
+    assert.equal(swingRun(64, 16).count, 2);
+    assert.equal(swingRun(25, 9).count, 2);
+    assert.equal(sample('runoff', [1, 1, 1, 1]), 0);
+    assert.equal(experimentResult('runoff', trials.runoff[5], [1, 1, 1, 1]).value, 4);
+    assert.equal(sample('domino', [0, 1, 4]), 2);
+    assert.equal(sample('sieve', [2]), 2);
+    assert.equal(sample('albedo', [1, 0, 0, 1]), sample('albedo', [1, 1, 0, 0]));
+    assert.ok(sample('dry', [0, 0]) > sample('dry', [1, 0]));
 });
 
 test('原地再访、猜错风向、量杯溢出、隔行跳跃和重叠摆放给出反馈且不增加操作', () => {
