@@ -12,6 +12,7 @@
                 <label v-if="completed.length"
                     ><input type="checkbox" v-model="include" />带上最近记录</label
                 >
+                <b v-else-if="sketch?.data">附探索图纸</b>
                 <b v-else>{{ sketch ? '附当前摆法' : '空白实验单' }}</b>
                 <button @click="sheetAction.print">打印 / 存 PDF</button>
                 <button aria-label="关闭实验单" @click="emit('close')">×</button>
@@ -68,7 +69,8 @@
                 </section>
                 <section>
                     <h2>05　画下发现</h2>
-                    <PlanGrid v-if="sketch" :kind="project.group.id" :sketch="sketch" />
+                    <TownSheet v-if="sketch?.data" :kind="project.group.id" :sketch="sketch" />
+                    <PlanGrid v-else-if="sketch" :kind="project.group.id" :sketch="sketch" />
                     <div v-else class="sketch">
                         <span>我只改变了 ____________________</span>
                         <span>我还想试 ______________________</span>
@@ -83,6 +85,7 @@
     import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 
     import PlanGrid from './PlanGrid.vue';
+    import TownSheet from './TownSheet.vue';
 
     import { levels } from '@/config/maker/catalog';
     import { hasCounts, roundOutcome } from '@/services/learning/makerLog';

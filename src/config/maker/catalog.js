@@ -1,9 +1,11 @@
 import { canals } from './canals.js';
+import { cinema } from './cinema.js';
 import { crafts } from './crafts.js';
 import { animals } from './animals.js';
 import { blueBay } from './blueBay.js';
 import { homeLab } from './homeLab.js';
 import { physics } from './physics.js';
+import { traffic } from './traffic.js';
 import { earthLab } from './earthLab.js';
 import { machines } from './machines.js';
 import { outdoors } from './outdoors.js';
@@ -29,7 +31,9 @@ export const workshops = [
     { title: '动物观察站', label: '动物观察', ink: '#256341', tint: '#d8f3bc', groups: animals },
     { title: '科学侦探社', label: '科学侦探', ink: '#3e5095', tint: '#dee5ff', groups: detectives },
     { title: '水力工坊', label: '水力工坊', ink: '#096986', tint: '#c2eff9', groups: canals },
-    { title: '建筑工地', label: '建筑工地', ink: '#91502d', tint: '#ffe3b6', groups: buildings }
+    { title: '建筑工地', label: '建筑工地', ink: '#91502d', tint: '#ffe3b6', groups: buildings },
+    { title: '光影片场', label: '光影片场', ink: '#604496', tint: '#e9e0ff', groups: cinema },
+    { title: '交通小镇', label: '交通小镇', ink: '#126453', tint: '#c8f1df', groups: traffic }
 ];
 export const levels = ['启蒙', '进阶', '挑战'];
 export const themes = workshops.flatMap((w) => w.groups);
@@ -55,14 +59,14 @@ export const activities = workshops.flatMap((workshop, section) =>
                 seconds: group.seconds,
                 minutes: 5 + level * 5 + (i % 2) * 5,
                 ...entry,
-                lookup: [
+                lookup: indexText([
                     entry.title,
                     group.name,
                     workshop.title,
                     supply,
                     entry.prompt,
                     ...entry.steps
-                ].join(' ')
+                ])
             };
         })
     )
@@ -80,9 +84,12 @@ export const questions = activities.flatMap((project) =>
         level: project.level,
         section: project.section,
         year: project.year,
-        lookup: [prompt, project.title, project.group.name, workshops[project.section].title].join(
-            ' '
-        )
+        lookup: indexText([
+            prompt,
+            project.title,
+            project.group.name,
+            workshops[project.section].title
+        ])
     }))
 );
 
@@ -91,10 +98,15 @@ export function starterLevel(year) {
     return year >= 2 ? 1 : 0;
 }
 
-export function matchesTopic(item, query) {
+function indexText(parts) {
+    return parts.join(' ').normalize('NFKC').toLowerCase();
+}
+
+// 查询词只拆一次，避免每次输入都重新规范化整本题库。
+export function topicMatcher(query) {
     const terms = query.trim().normalize('NFKC').toLowerCase().replace(/\?$/, '').split(/\s+/);
-    const text = item.lookup.toLowerCase();
-    return terms.every((term) => text.includes(term));
+    if (!terms[0]) return () => true;
+    return (item) => terms.every((term) => item.lookup.includes(term));
 }
 
 export function projectQuestions(project) {

@@ -11,6 +11,8 @@
                 nature,
                 water,
                 construction,
+                cinema,
+                town,
                 clues
             }
         ]"
@@ -44,6 +46,7 @@
         <!-- 地图、操作装置和上一次的读数 -->
         <div class="stage">
             <component
+                ref="scene"
                 :is="tool.scene"
                 :data="state.blueprint?.clues || data"
                 :kind="kind"
@@ -90,6 +93,9 @@
                 @click="emit('act', 'run')"
                 >{{ runLabel }}</button
             >
+            <button v-if="kind === 'reel'" :disabled="!scene" @click="scene?.save()"
+                >保存动画</button
+            >
         </div>
     </div>
 </template>
@@ -103,6 +109,8 @@
     import SignalLab from './SignalLab.vue';
 
     import { siteTasks } from '@/config/maker/siteTasks';
+    import { townTasks } from '@/config/maker/townTasks';
+    import { townControls } from '@/utils/learning/maker/town';
     import { fieldGoal } from '@/utils/learning/maker/field';
     import { gateKeys, directions } from '@/utils/learning/maker/mission';
     import { siteControls } from '@/utils/learning/maker/worksite';
@@ -123,11 +131,28 @@
     const BuildLab = defineAsyncComponent(() => import('./BuildLab.vue'));
     const ShadeLab = defineAsyncComponent(() => import('./ShadeLab.vue'));
     const BoxLab = defineAsyncComponent(() => import('./BoxLab.vue'));
+    const LensLab = defineAsyncComponent(() => import('./LensLab.vue'));
+    const ColorLab = defineAsyncComponent(() => import('./ColorLab.vue'));
+    const ReelLab = defineAsyncComponent(() => import('./ReelLab.vue'));
+    const RollLab = defineAsyncComponent(() => import('./RollLab.vue'));
+    const RailLab = defineAsyncComponent(() => import('./RailLab.vue'));
+    const CityLab = defineAsyncComponent(() => import('./CityLab.vue'));
+    const MetroLab = defineAsyncComponent(() => import('./MetroLab.vue'));
     const { kind, data } = props;
     const mechanical = ['cam', 'belt', 'slider', 'marble', 'crane'].includes(kind);
     const art = ['rosette', 'tiles', 'blocks', 'press', 'fax'].includes(kind);
     const space = ['stars', 'eclipse', 'rover', 'solar', 'chute'].includes(kind);
     const tool = {
+        pinhole: { scene: LensLab, guide: '改变花和幕布到小孔的距离', run: '拍照' },
+        bend: { scene: LensLab, guide: '瞄准星心 · 读数要相同，角度从竖线算', run: '照一照' },
+        gel: { scene: ColorLab, guide: '点红、绿、蓝，配出上方样本色', run: '亮灯' },
+        vista: { scene: ColorLab, guide: '树和山原本对齐，看它们相差几格', run: '移镜头' },
+        reel: { scene: ReelLab, guide: '每列点一格 · 碰星星，跳过木栏', run: '放映' },
+        spokes: { scene: RollLab, guide: '让轮心停在旗杆处 · 红点从地面出发', run: '滚一滚' },
+        rail: { scene: RailLab, guide: '点三个圆箭头，选择向上或向下', run: '发车' },
+        cross: { scene: CityLab, guide: '双是两队各来一辆 · 点下排安排放行', run: '放行' },
+        bus: { scene: CityLab, guide: '点站牌选人数 · 先下车，再上车', run: '开车' },
+        metro: { scene: MetroLab, guide: '从 1 出发 · 线上是分钟，点旧站退回', run: '出发' },
         jet: { scene: StreamLab, guide: '调整出水孔高度，让水落进金桶', run: '放水' },
         vessel: { scene: StreamLab, guide: '点相邻杯之间的阀门 · 绿色开，红色关', run: '通水' },
         noria: { scene: BucketLab, guide: '点轮边装斗 · 从顶部开始顺时针转', run: '转一圈' },
@@ -184,11 +209,14 @@
         cargo: { scene: SeaLab, guide: '金箱固定 · 每箱得分等于离中心的格数', run: '试航' },
         drift: { scene: RouteLab, guide: '一段走一列 · 点小舵切换方向', run: '启航' }
     }[kind];
+    const cinema = [LensLab, ColorLab, ReelLab].includes(tool.scene);
+    const town = !!townTasks[kind] && !cinema;
     const water = [StreamLab, BucketLab, DewLab].includes(tool.scene);
     const construction = [BuildLab, ShadeLab, BoxLab].includes(tool.scene);
     const nature = tool.scene === WildLab || tool.scene === TravelLab;
     const clues = tool.scene === ClueLab || tool.scene === LogicLab;
     const slowReplay =
+        (townTasks[kind] && !['reel', 'spokes', 'vista', 'rail'].includes(kind)) ||
         kind === 'vessel' ||
         kind === 'awning' ||
         kind === 'skyline' ||
@@ -196,6 +224,7 @@
         tool.scene === TravelLab ||
         ['solar', 'press'].includes(kind);
     const sequence = tool.keys;
+    const scene = ref(null);
     // 收起操作台再展开时，直接回到本轮最后一帧。
     const cursor = ref(props.state.show ? (props.state.last.frames?.length || 1) - 1 : 0);
     const playing = ref(false);
@@ -211,6 +240,8 @@
         return tool.run;
     });
     const guide = computed(() => {
+        if (props.state.free && kind === 'reel') return '每列选一个高度，放映后保存自己的动画';
+        if (props.state.free && kind === 'gel') return '任意开关三色灯，看看能调出几种颜色';
         if (props.state.blueprint)
             return kind === 'blocks'
                 ? '照两张剪影搭楼，摆法可以不同'
@@ -237,6 +268,7 @@
         return tool.guide;
     });
     const controls = computed(() => {
+        if (townTasks[kind]) return townControls(kind, data, props.state);
         if (siteTasks[kind] && !sequence) return siteControls(kind, data, props.state) || [];
         if (props.state.free && ['stars', 'beacon'].includes(kind)) {
             if (!props.state.puzzle) return [{ label: '我出题', id: 'set' }];
@@ -348,7 +380,9 @@
         },
 
         schedule() {
-            const delay = slowReplay ? 950 : 560;
+            let delay = slowReplay ? 950 : 560;
+            if (kind === 'reel') delay = 320;
+            if (kind === 'spokes') delay = 185;
             timer = setTimeout(() => {
                 cursor.value++;
                 if (cursor.value >= frames.value.length - 1) playAction.pause();
@@ -371,6 +405,28 @@
         font-size: clamp(13px, 3.4cqw, 18px);
         font-weight: 700;
         background: linear-gradient(#a9e4ff, #fff7dc);
+        &.cinema {
+            --main: #49386d;
+            background: linear-gradient(#d4ddff, #fae4ff 80%, #ffecd4);
+            &.gel {
+                background: linear-gradient(#e4d8ff, #afcafa);
+            }
+            &.vista,
+            &.reel {
+                background: linear-gradient(#abe5fc, #fff5cf 78%, #c8e8ac);
+            }
+        }
+        &.town {
+            --main: #18465c;
+            background: linear-gradient(#b8eaff, #ffefb8 80%, #b2dfad);
+            &.rail,
+            &.metro {
+                background: linear-gradient(#c4f2e5, #f6f2c6);
+            }
+            &.cross {
+                background: linear-gradient(#c5e4fc, #f1faff);
+            }
+        }
         &.water {
             --main: #164968;
             background: linear-gradient(#afe4fa, #e6fbf7 66%, #a2e5df);

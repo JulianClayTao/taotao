@@ -1,4 +1,5 @@
 import { siteTasks } from './siteTasks.js';
+import { townTasks } from './townTasks.js';
 import { fieldTasks } from './fieldTasks.js';
 import { studioTasks } from './studioTasks.js';
 
@@ -112,5 +113,6 @@ export const expeditions = {
     ],
     ...studioTasks,
     ...fieldTasks,
-    ...siteTasks
+    ...siteTasks,
+    ...townTasks
 };

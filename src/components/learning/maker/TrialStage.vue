@@ -95,6 +95,7 @@
 
     import { trials } from '@/config/maker/tasks';
     import { labTasks } from '@/config/maker/labTasks';
+    import { townTasks } from '@/config/maker/townTasks';
     import { expeditions } from '@/config/maker/expeditions';
     import { actTrial, trialGoal, startTrial, fewestPours } from '@/utils/learning/maker/trial';
 
@@ -125,6 +126,8 @@
     const emit = defineEmits(['star', 'stop', 'advance']);
     const closeLabel = computed(() => (state.value.won ? '回课堂' : '收起'));
     const sketch = computed(() => {
+        if (townTasks[kind])
+            return { data, values: state.value.values.slice(), free: state.value.free };
         if (!['cube', 'brace', 'mason'].includes(kind)) return null;
         return {
             values: state.value.values.slice(),

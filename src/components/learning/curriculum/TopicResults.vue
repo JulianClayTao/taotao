@@ -52,7 +52,7 @@
     import { useRouter } from 'vue-router';
 
     import { lessons } from '@/config/learning';
-    import { questions, activities, matchesTopic } from '@/config/maker/catalog';
+    import { questions, activities, topicMatcher } from '@/config/maker/catalog';
     import { years, validYear } from '@/config/curriculum/paths';
     import { findTopics } from '@/utils/learning/topicSearch';
 
@@ -72,12 +72,13 @@
     const emit = defineEmits(['open', 'ready', 'search']);
     const matches = computed(() => {
         const results = findTopics(props.keyword);
+        const matchesSearch = topicMatcher(props.keyword);
         for (const [id, items] of [
             ['maker', activities],
             ['why', questions]
         ]) {
             for (const item of items) {
-                if (!matchesTopic(item, props.keyword)) continue;
+                if (!matchesSearch(item)) continue;
                 const { year, title } = item;
                 const isWhy = id === 'why';
                 results.push({

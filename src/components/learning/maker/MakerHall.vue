@@ -216,7 +216,7 @@
         workshops,
         activities,
         challenges,
-        matchesTopic,
+        topicMatcher,
         projectQuestions
     } from '@/config/maker/catalog';
     import { useLessonVoice } from '@/hooks/useLessonVoice';
@@ -272,14 +272,15 @@
         topic: current.value.id,
         title: current.value.title
     }));
-    const matches = computed(() =>
-        items.filter((row) => {
+    const matches = computed(() => {
+        const matchesSearch = topicMatcher(search.value);
+        return items.filter((row) => {
             if (theme.value && row.group.id !== theme.value) return false;
             if (level.value !== -1 && level.value !== row.level) return false;
             if (onlyDone.value && !shelf.value.done.includes(row.id)) return false;
-            return matchesTopic(row, search.value);
-        })
-    );
+            return matchesSearch(row);
+        });
+    });
     const visible = computed(() =>
         matches.value.slice(offset.value * portion, (offset.value + 1) * portion)
     );

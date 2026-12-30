@@ -5,6 +5,7 @@ import { trials } from '../src/config/maker/tasks.js';
 import { challenges } from '../src/config/maker/catalog.js';
 import { labTasks } from '../src/config/maker/labTasks.js';
 import { boxNets, siteTasks } from '../src/config/maker/siteTasks.js';
+import { townTasks } from '../src/config/maker/townTasks.js';
 import {
     actTrial,
     flowPath,
@@ -13,6 +14,8 @@ import {
     startTrial,
     fewestPours
 } from '../src/utils/learning/maker/trial.js';
+import { beam, shift, imageScale } from '../src/utils/learning/maker/optics.js';
+import { queues, rideBus, dispatch, wheelPoint } from '../src/utils/learning/maker/transit.js';
 import { netKey, paperFaces } from '../src/utils/learning/maker/paperFold.js';
 import { period, swingRun, experimentResult } from '../src/utils/learning/maker/experiment.js';
 import { jetDistance } from '../src/utils/learning/maker/hydraulics.js';
@@ -478,11 +481,91 @@ const solutions = {
         [0, 2, 1, 2, 2, 3, 'run'],
         [1, 4, 3, 4, 'run'],
         [0, 3, 2, 4, 'run']
+    ],
+    pinhole: [
+        [2, 'run'],
+        [2, 2, 2, 2, 'run'],
+        [-1, 2, 2, 'run'],
+        [1, 2, 'run'],
+        [-1, 2, 2, 2, 2, 'run'],
+        [-1, -1, 2, 2, 2, 2, 'run']
+    ],
+    bend: [
+        [1, 'run'],
+        [1, 1, 'run'],
+        [1, 1, 1, -2, 'run'],
+        [1, 2, 2, 3, 'run'],
+        [1, 1, 2, 3, 'run'],
+        [1, 1, 1, 2, 2, 3, 'run']
+    ],
+    gel: [
+        [0, 'run'],
+        [0, 1, 'run'],
+        [1, 2, 3, 'run'],
+        [0, 2, 4, 5, 'run'],
+        [0, 1, 2, 3, 4, 8, 'run'],
+        [0, 2, 4, 5, 6, 7, 'run']
+    ],
+    vista: [
+        [2, 'run'],
+        [2, 2, 'run'],
+        [2, 2, 'run'],
+        [2, 'run'],
+        [2, 2, 2, 'run'],
+        [-1, 2, 2, 2, 'run']
+    ],
+    reel: [
+        [5, 'run'],
+        [5, 10, 13, 'run'],
+        [6, 11, 14, 'run'],
+        [6, 11, 15, 18, 'run'],
+        [5, 10, 13, 21, 'run'],
+        [6, 11, 14, 22, 26, 'run']
+    ],
+    spokes: [
+        [2, 'run'],
+        [2, 2, 'run'],
+        [1, 2, 2, 2, 'run'],
+        [1, 1, 2, 2, 2, 'run'],
+        [1, 1, 1, 2, 2, 2, 2, 'run'],
+        [1, 1, 1, 2, 2, 2, 2, 2, 'run']
+    ],
+    rail: [
+        [1, 'run'],
+        [0, 'run'],
+        [0, 2, 'run'],
+        [1, 'run'],
+        [0, 2, 'run'],
+        [0, 1, 2, 'run']
+    ],
+    cross: [
+        [0, 'run'],
+        [1, 2, 'run'],
+        [0, 1, 'run'],
+        [0, 2, 3, 'run'],
+        [0, 2, 4, 'run'],
+        [0, 1, 2, 5, 'run']
+    ],
+    bus: [
+        [0, 1, 'run'],
+        [0, 1, 2, 'run'],
+        [0, 0, 1, 2, 2, 'run'],
+        [0, 1, 1, 2, 2, 3, 3, 'run'],
+        [0, 1, 1, 3, 3, 3, 4, 4, 'run'],
+        [0, 1, 1, 2, 2, 2, 3, 4, 4, 4, 5, 5, 5, 'run']
+    ],
+    metro: [
+        [1, 3, 'run'],
+        [2, 3, 'run'],
+        [1, 2, 3, 'run'],
+        [2, 1, 3, 'run'],
+        [1, 2, 3, 'run'],
+        [2, 1, 3, 4, 5, 'run']
     ]
 };
 
-test('探索岛 360 关和实践项目一一对应，每关都能从初始状态完成', () => {
-    assert.equal(challenges.length, 360);
+test('探索岛 420 关和实践项目一一对应，每关都能从初始状态完成', () => {
+    assert.equal(challenges.length, 420);
     assert.deepEqual(Object.keys(trials), Object.keys(solutions));
     for (const [kind, rows] of Object.entries(trials)) {
         const lessons = challenges.filter((v) => v.group.id === kind);
@@ -550,6 +633,83 @@ function playSequence(kind, level, moves, free = false) {
     for (const move of moves) state = actTrial(kind, level, state, move).state;
     return state;
 }
+
+test('片场和交通小镇都需要实际操作，每个任务默认不能过关', () => {
+    for (const [kind, rows] of Object.entries(townTasks)) {
+        for (const level of rows.keys())
+            assert.ok(!playSequence(kind, level, ['run']).won, kind + level);
+    }
+});
+
+test('小孔两侧等比例时影像不变，折射角从法线起算，横移产生相对视差', () => {
+    assert.equal(imageScale([4, 2]), imageScale([2, 1]));
+    assert.equal(beam([0, 4, 0]).offset, 0);
+    const water = beam([3, 2, 0]);
+    assert.ok(water.angle < 45 && water.angle > 0);
+    assert.ok(beam([3, 2, 1]).offset < water.offset);
+    assert.equal(beam([3, 4, 0]).offset, 2 * water.offset);
+    assert.deepEqual(shift([2, 3]), { near: 18, far: 6, gap: 12 });
+    assert.deepEqual(playSequence('pinhole', 0, [1, -2]).values, [4, 1]);
+});
+
+test('三色幕独立叠加，自由放映不检查星位，闯关时不能绕过高度差或改首尾', () => {
+    assert.equal(playSequence('gel', 0, [0, 1, 2, 'run'], true).last.label, '白');
+    assert.ok(!playSequence('gel', 2, [0, 1, 2, 'run']).won);
+    assert.deepEqual(playSequence('reel', 0, [3, 11]).values, [0, 0, 0]);
+    const high = playSequence('reel', 1, [10, 'run']);
+    assert.ok(!high.won);
+    assert.ok(high.last.frames[2].error);
+    const free = playSequence('reel', 0, [3, 11, 'run'], true);
+    assert.equal(free.last.frames[2].height, 3);
+    assert.ok(!free.last.frames.some((f) => f.error));
+});
+
+test('滚动半圈时红点升高一个直径，不同轮子可以到同一位置', () => {
+    assert.equal(wheelPoint([4, 1]).y, 4);
+    assert.ok(Math.abs(wheelPoint([4, 2]).y) < 1e-9);
+    assert.equal(wheelPoint([3, 4]).distance, wheelPoint([2, 6]).distance);
+});
+
+test('道岔只翻转走过的支线，可以切换模式并且不修改初始开关', () => {
+    const d = townTasks.rail[5];
+    const v = [0, 1, 1];
+    const { frames } = dispatch(d, v);
+    assert.deepEqual(
+        frames.filter((f) => f.step === 2).map((f) => f.stop),
+        [2, 4, 1, 3]
+    );
+    assert.deepEqual(frames[3].switches, [1, 0, 1]);
+    assert.deepEqual(v, [0, 1, 1]);
+    assert.equal(playSequence('rail', 5, ['switch', 'run'], true).last.setup, '固定轨道');
+    const open = playSequence('rail', 5, ['run'], true);
+    assert.ok(!open.last.frames.some((f) => f.error));
+    const editing = actTrial('rail', 5, open, 'edit').state;
+    assert.equal(editing.show, false);
+    assert.deepEqual(editing.values, d.start);
+});
+
+test('路口空放不积攒机会，队伍曾超限即使最后清空也不能通过', () => {
+    assert.equal(queues(townTasks.cross[0], [0, 1]).frames[0].moved, false);
+    const jam = queues({ flow: '双双空空', cap: 1 }, [1, 1, 0, 0]);
+    assert.deepEqual(jam.frames.at(-1).waiting, [0, 0]);
+    assert.equal(jam.hit, false);
+});
+
+test('巴士到站先下后上，满座停止，不能重复送同一人', () => {
+    const first = rideBus(townTasks.bus[1], [1, 1, 1]);
+    assert.equal(first.frames[2].riders.length, 1);
+    assert.equal(first.frames.at(-1).total, 3);
+    assert.deepEqual(first.frames.at(-1).riders, []);
+    const full = rideBus(townTasks.bus[1], [2, 1, 1]);
+    assert.ok(full.frames.at(-1).error);
+    assert.equal(full.frames.at(-1).total, 2);
+});
+
+test('地铁看总用时和必经站，旧站可退回，同样快的路线都能过关', () => {
+    assert.ok(playSequence('metro', 5, [1, 3, 4, 5, 'run']).won);
+    assert.ok(!playSequence('metro', 4, [1, 3, 'run']).won);
+    assert.deepEqual(playSequence('metro', 5, [5, 1, 2, 1]).values, [0, 1]);
+});
 
 test('水力和建筑都需要孩子操作，初始摆法不能直接通关', () => {
     for (const [kind, tasks] of Object.entries(siteTasks)) {

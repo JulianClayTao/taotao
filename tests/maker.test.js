@@ -7,8 +7,8 @@ import {
     questions,
     workshops,
     activities,
-    matchesTopic,
     starterLevel,
+    topicMatcher,
     projectQuestions
 } from '../src/config/maker/catalog.js';
 import {
@@ -40,11 +40,11 @@ function setupStorage(t) {
     });
 }
 
-test('十五个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
-    assert.equal(workshops.length, 15);
+test('十七个工坊各有 30 个项目，双条件演示和操作任务均有三档难度', () => {
+    assert.equal(workshops.length, 17);
     assert.deepEqual(
         workshops.map((w) => w.groups.length),
-        Array(15).fill(5)
+        Array(17).fill(5)
     );
     assert.deepEqual(
         themes.map((g) => g.id),
@@ -123,10 +123,20 @@ test('十五个工坊各有 30 个项目，双条件演示和操作任务均有�
             'brace',
             'awning',
             'cube',
-            'skyline'
+            'skyline',
+            'pinhole',
+            'bend',
+            'gel',
+            'vista',
+            'reel',
+            'spokes',
+            'rail',
+            'cross',
+            'bus',
+            'metro'
         ]
     );
-    assert.equal(activities.length, 450);
+    assert.equal(activities.length, 510);
     for (const group of themes) {
         if (group.tip) {
             assert.ok(group.tip.trim());
@@ -161,8 +171,8 @@ test('十五个工坊各有 30 个项目，双条件演示和操作任务均有�
     }
 });
 
-test('1500 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
-    assert.equal(questions.length, 1500);
+test('1700 个问题能往返到对应的实践课，支持搜索材料和生活现象', () => {
+    assert.equal(questions.length, 1700);
     for (const list of [activities, questions]) {
         assert.equal(new Set(list.map((v) => v.id)).size, list.length);
         assert.equal(new Set(list.map((v) => v.title)).size, list.length);
@@ -173,12 +183,14 @@ test('1500 个问题能往返到对应的实践课，支持搜索材料和生活
         for (const q of related) {
             assert.equal(q.project, project);
             assert.ok(q.title.endsWith('？') && q.answer.trim());
-            assert.ok(matchesTopic(q, project.title));
-            assert.ok(matchesTopic(q, q.title));
+            assert.ok(topicMatcher(project.title)(q));
+            assert.ok(topicMatcher(q.title)(q));
         }
     }
-    assert.ok(matchesTopic(activities[0], '塑料片  纸巾'));
-    assert.equal(questions.find((q) => matchesTopic(q, '潜艇为什么'))?.project.title, '小盖子变船');
+    assert.ok(topicMatcher('塑料片  纸巾')(activities[0]));
+    assert.equal(questions.find(topicMatcher('潜艇为什么'))?.project.title, '小盖子变船');
+    assert.equal(questions.filter(topicMatcher('  ')).length, questions.length);
+    assert.equal(activities.find(topicMatcher('交通小镇 地铁 六站'))?.title, '六站快线');
 });
 
 test('项目完成进度和科普阅读进度相互独立，读取时去重并清理失效标识', (t) => {

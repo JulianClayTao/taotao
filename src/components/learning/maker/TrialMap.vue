@@ -71,7 +71,7 @@
 
     const props = defineProps({ initial: Object, stars: Array });
     const islands = workshops.filter((w) => w.groups[0].tip);
-    const firstLab = islands.find((w) => w.groups[0].id === 'jet') || islands[0];
+    const firstLab = islands.find((w) => w.groups[0].id === 'pinhole') || islands[0];
     const popup = ref(null);
     const choice = shallowRef(props.initial.tip ? props.initial : firstLab.groups[0]);
     const emit = defineEmits(['close', 'choose']);
@@ -166,11 +166,11 @@
         }
         nav {
             display: grid;
-            grid-template-columns: repeat(12, minmax(0, 1fr));
+            grid-template-columns: repeat(7, minmax(0, 1fr));
             gap: 4px;
             font-size: clamp(12px, 1.55vw, 15px);
             button {
-                padding: 7px 2px;
+                padding: 6px 2px;
                 background: #ffffffbd;
                 small {
                     font-size: 13px;
@@ -263,10 +263,8 @@
                 gap: 11px;
             }
             nav {
-                grid-template-columns: repeat(4, minmax(0, 1fr));
-                gap: 4px;
                 button {
-                    font-size: clamp(12px, 3.4vw, 14px);
+                    font-size: clamp(12px, 2.4vw, 14px);
                     padding: 6px 1px;
                     small {
                         font-size: 11px;
@@ -312,9 +310,12 @@
                 }
             }
         }
-        @media (min-width: 425px) and (max-width: 820px) {
+        @media (max-width: 484px) {
             nav {
-                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                button {
+                    font-size: clamp(11px, 3vw, 13px);
+                }
             }
         }
         @media (max-width: 365px) {
@@ -356,7 +357,7 @@
                 height: 31px;
             }
             nav {
-                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-columns: repeat(7, minmax(0, 1fr));
                 gap: 3px;
             }
             nav button {

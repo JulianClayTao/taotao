@@ -1,7 +1,9 @@
+import { testTown, townGoal, adjustTown } from './town.js';
 import { runField, fieldGoal, startField, adjustField } from './field.js';
 import { runStudio, studioGoal, describeArt, startStudio, adjustStudio } from './studio.js';
 import { runSite, siteGoal, startSite, adjustSite } from './worksite.js';
 import { siteTasks } from '../../../config/maker/siteTasks.js';
+import { townTasks } from '../../../config/maker/townTasks.js';
 import { fieldTasks } from '../../../config/maker/fieldTasks.js';
 import { studioTasks } from '../../../config/maker/studioTasks.js';
 
@@ -36,6 +38,7 @@ export function startMission(kind, data) {
 }
 
 export function missionGoal(kind, data, state) {
+    if (townTasks[kind]) return townGoal(kind, data);
     if (siteTasks[kind]) return siteGoal(kind, data);
     if (fieldTasks[kind]) return fieldGoal(kind, data);
     if (studioTasks[kind]) return studioGoal(kind, data, state);
@@ -67,6 +70,7 @@ export function missionGoal(kind, data, state) {
 }
 
 export function adjustMission(kind, data, next, at) {
+    if (townTasks[kind]) return adjustTown(kind, data, next, at);
     if (siteTasks[kind]) return adjustSite(kind, data, next, at);
     if (fieldTasks[kind]) return adjustField(kind, data, next, at);
     if (studioTasks[kind]) return adjustStudio(kind, data, next, at);
@@ -325,6 +329,7 @@ function sail(data, values) {
 
 // 只在按下执行键时读取这一轮，调整条件和回放不会重复计星。
 export function runMission(kind, data, values, index, state = { values }) {
+    if (townTasks[kind]) return testTown(kind, data, values, state);
     if (siteTasks[kind]) return runSite(kind, data, values);
     if (fieldTasks[kind]) return runField(kind, data, state);
     if (studioTasks[kind]) return runStudio(kind, data, values, index);
